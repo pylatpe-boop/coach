@@ -5,9 +5,11 @@ let view = "home", step = 0, message = "";
 
 // kind: text, one, multi
 const QUESTIONS = [
-  { title: "Blessures anciennes et actuelles", fields: [{ id: "injuries", kind: "text", label: "Décrivez-les, avec le côté et la date approximative. Écrivez « aucune » s'il n'y en a pas." }] },
+  { title: "Blessures anciennes et actuelles", fields: [{ id: "injuries", kind: "text", label: "Décrivez-les, avec le côté et la date approximative. Écrivez « aucune » s'il n'y en a pas." },
+    { id: "injuryZones", kind: "multi", label: "Zones concernées par ces blessures", options: [...Rules.ZONES, "Aucune"] }] },
   { title: "Opérations chirurgicales", fields: [
     { id: "surgery", kind: "text", label: "Lesquelles, et quand ? Écrivez « aucune » s'il n'y en a pas." },
+    { id: "surgeryZones", kind: "multi", label: "Zones opérées", options: [...Rules.ZONES, "Aucune"] },
     { id: "hardware", kind: "one", label: "Avez-vous du matériel chirurgical en place (plaque, vis, clou…) ?", options: ["Oui", "Non", "Je ne sais pas"] }] },
   { title: "Douleurs", fields: [
     { id: "pain", kind: "multi", label: "Où ressentez-vous des douleurs ?", options: [...Rules.ZONES, "Aucune"] },
@@ -89,18 +91,6 @@ function form(key) {
   }).join("")}<button class="main" data-go="home">Terminé</button><p class="muted">Enregistré au fur et à mesure.</p>`;
 }
 
-// Profil de départ : remplit uniquement les champs encore vides, jamais la santé.
-function importStarter(text) {
-  let d;
-  try { d = JSON.parse(text); } catch (e) { return false; }
-  if (!d || d.app !== "mon-coach-profil") return false;
-  Object.keys(FORMS).forEach(key => FORMS[key][1].forEach(([id]) => {
-    const v = d[key] && d[key][id];
-    if (v && !asList(D()[key][id]).length) D()[key][id] = v;
-  }));
-  return Store.save();
-}
-
 function health() {
   const c = last();
   return `${back()}<h1>Santé et limitations</h1>
@@ -138,12 +128,14 @@ function summary(a) {
   ${Rules.needsDoctor(a) ? `<div class="warn">Douleur forte ou en aggravation : demandez un avis médical avant de vous entraîner.</div>` : ""}`;
 }
 
+const zonesDone = a => !!(a.injuryZones?.length && a.surgeryZones?.length);
 function recap() {
   const a = D().draft, m = missing(a);
   return `${back("Corriger mes réponses", "correct")}<h1>Vérifiez avant de valider</h1>
   ${m.length ? `<div class="warn"><b>Informations manquantes</b><br>${m.map(esc).join("<br>")}</div>` : `<p class="ok">Toutes les questions nécessaires ont une réponse.</p>`}
   ${summary(a)}
   <label class="check"><input type="checkbox" id="agree">J'ai relu et ces informations sont exactes.</label>
+  ${zonesDone(a) ? "" : `<div class="warn">Pour valider, cochez les zones des questions 1 et 2, ou « Aucune ».</div>`}
   <button class="main" id="validate" data-act="validate" disabled>Valider mon bilan</button>`;
 }
 
@@ -151,12 +143,10 @@ let shown = 0;
 const past = () => { const b = D().checkups[shown]; return `${back("Retour à la santé", "health")}<h1>Bilan du ${fmt(b.date)}</h1>${summary(b.answers)}`; };
 
 function backup() {
-  return `${back()}<h1>Sauvegarde</h1><p class="muted">Version 2</p>
+  return `${back()}<h1>Sauvegarde</h1><p class="muted">Version 3</p>
   <p>Exportez un fichier pour ne pas perdre vos données.</p>
   <div class="warn">Ce fichier contient vos données de santé et n'est pas chiffré. Rangez-le dans un endroit privé et ne le mettez jamais sur GitHub.</div>
   <button class="main" data-act="export">Exporter mes données</button>
-  <label for="starter">Importer mon profil de départ</label><input type="file" id="starter" class="btn" accept=".json,application/json">
-  <p class="muted">Complète seulement les champs vides.</p>
   <label for="file">Restaurer depuis un fichier</label><input type="file" id="file" class="btn" accept=".json,application/json">
   <p class="muted">La restauration remplace les données actuelles.</p>`;
 }
@@ -233,11 +223,8 @@ app.addEventListener("input", e => {
 });
 app.addEventListener("change", e => {
   const t = e.target;
-  if (t.id === "agree") document.getElementById("validate").disabled = !t.checked;
+  if (t.id === "agree") document.getElementById("validate").disabled = !t.checked || !zonesDone(D().draft);
   if (t.id === "months") { D().settings.months = Number(t.value); Store.save(); }
-  if (t.id === "starter" && t.files[0]) {
-    t.files[0].text().then(text => { message = importStarter(text) ? "Profil complété. Vérifiez les trois modules." : "Ce fichier n'est pas un profil de départ."; render(); });
-  }
   if (t.id === "file" && t.files[0]) {
     const file = t.files[0];
     if (!confirm("Remplacer toutes les données actuelles par ce fichier ?")) { t.value = ""; return; }
