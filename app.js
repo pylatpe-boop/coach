@@ -50,23 +50,55 @@ function home() {
   ${card("health", "Santé et limitations", health, !c || due() || D().draft)}
   ${c && Rules.needsDoctor(c.answers) ? `<div class="warn">Votre dernier bilan signale une douleur forte ou en aggravation. Demandez un avis médical avant de vous entraîner.</div>` : ""}
   ${card("identity", "Identité sportive", D().identity.weight ? "Renseignée" : "Âge, taille, poids, niveau")}
-  ${card("goals", "Objectifs", D().goals.main ? "Renseignés" : "Recomposition, muscle, objectifs intermédiaires")}
+  ${card("goals", "Objectifs", asList(D().goals.main).length ? "Renseignés" : "Recomposition, muscle, objectifs intermédiaires")}
   ${card("availability", "Disponibilités", D().availability.sessions ? "Renseignées" : "Jours, durée, contraintes")}
   ${card("backup", "Sauvegarde", D().lastBackup ? `Dernier export le ${fmt(D().lastBackup)}` : "Aucun export pour le moment")}
   <button class="link" data-go="tutorial">Revoir le tutoriel</button>`;
 }
 
+const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => String(a + i));
 const FORMS = {
-  identity: ["Identité sportive", [["sex", "Sexe"], ["age", "Âge", "number"], ["height", "Taille (cm)", "number"], ["weight", "Poids (kg)", "number"], ["level", "Niveau sportif"], ["history", "Expérience et historique sportif", "area"]]],
-  goals: ["Objectifs", [["main", "Objectif principal", "area"], ["steps", "Objectifs intermédiaires", "area"]]],
-  availability: ["Disponibilités", [["sessions", "Séances par semaine", "number"], ["days", "Jours disponibles"], ["minutes", "Durée d'une séance (minutes)", "number"], ["constraints", "Contraintes ponctuelles", "area"]]]
+  identity: ["Identité sportive", [
+    ["sex", "Sexe", "one", ["Homme", "Femme", "Non précisé"]],
+    ["age", "Âge", "select", range(16, 90)],
+    ["height", "Taille (cm)", "select", range(140, 210)],
+    ["weight", "Poids (kg)", "select", range(40, 180)],
+    ["level", "Niveau sportif", "one", ["Débutant", "Reprise après une pause", "Intermédiaire", "Confirmé"]],
+    ["sports", "Activités déjà pratiquées", "multi", ["Musculation", "Kettlebell", "Course", "Sports collectifs", "Arts martiaux", "Autre"]],
+    ["history", "Précisions (facultatif)", "area"]]],
+  goals: ["Objectifs", [
+    ["main", "Objectifs principaux", "multi", ["Recomposition corporelle", "Perdre du gras", "Prendre du muscle", "Gagner en force", "Améliorer le cardio", "Gagner en mobilité"]],
+    ["steps", "Objectifs intermédiaires", "multi", ["Être régulier 4 semaines", "Réduire le tour de taille", "Progresser en charges", "Faire plus de répétitions", "Finir une séance complète"]],
+    ["notes", "Précisions (facultatif)", "area"]]],
+  availability: ["Disponibilités", [
+    ["sessions", "Séances par semaine", "one", range(1, 6)],
+    ["days", "Jours disponibles", "multi", ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"]],
+    ["minutes", "Durée d'une séance (minutes)", "one", ["20", "30", "30 à 45", "45", "60"]],
+    ["constraints", "Contraintes ponctuelles (facultatif)", "area"]]]
 };
+const asList = v => Array.isArray(v) ? v : v ? [String(v)] : [];
 function form(key) {
   const [title, fields] = FORMS[key];
-  return `${back()}<h1>${title}</h1>${fields.map(([id, label, type]) => {
-    const v = esc(D()[key][id]);
-    return `<div><label for="${id}">${label}</label>${type === "area" ? `<textarea id="${id}" data-form="${key}" rows="3">${v}</textarea>` : `<input id="${id}" data-form="${key}" type="${type || "text"}" ${type ? 'inputmode="decimal" min="0"' : ""} value="${v}">`}</div>`;
+  return `${back()}<h1>${title}</h1>${fields.map(([id, label, type, options]) => {
+    const v = D()[key][id];
+    if (type === "area") return `<div><label for="${id}">${label}</label><textarea id="${id}" data-form="${key}" rows="3">${esc(v)}</textarea></div>`;
+    // Une ancienne saisie libre reste proposée tant qu'elle n'est pas remplacée.
+    const all = [...new Set([...options, ...asList(v)])];
+    if (type === "select") return `<div><label for="${id}">${label}</label><select id="${id}" data-form="${key}"><option value="">Choisir</option>${all.map(o => `<option ${String(v) === o ? "selected" : ""}>${esc(o)}</option>`).join("")}</select></div>`;
+    return `<p><b>${label}</b></p><div class="grid">${all.map(o => `<button aria-pressed="${type === "multi" ? asList(v).includes(o) : String(v) === o}" data-profile="${key}" data-id="${id}" data-kind="${type}" data-value="${esc(o)}">${esc(o)}</button>`).join("")}</div>`;
   }).join("")}<button class="main" data-go="home">Terminé</button><p class="muted">Enregistré au fur et à mesure.</p>`;
+}
+
+// Profil de départ : remplit uniquement les champs encore vides, jamais la santé.
+function importStarter(text) {
+  let d;
+  try { d = JSON.parse(text); } catch (e) { return false; }
+  if (!d || d.app !== "mon-coach-profil") return false;
+  Object.keys(FORMS).forEach(key => FORMS[key][1].forEach(([id]) => {
+    const v = d[key] && d[key][id];
+    if (v && !asList(D()[key][id]).length) D()[key][id] = v;
+  }));
+  return Store.save();
 }
 
 function health() {
@@ -119,10 +151,12 @@ let shown = 0;
 const past = () => { const b = D().checkups[shown]; return `${back("Retour à la santé", "health")}<h1>Bilan du ${fmt(b.date)}</h1>${summary(b.answers)}`; };
 
 function backup() {
-  return `${back()}<h1>Sauvegarde</h1>
+  return `${back()}<h1>Sauvegarde</h1><p class="muted">Version 2</p>
   <p>Exportez un fichier pour ne pas perdre vos données.</p>
   <div class="warn">Ce fichier contient vos données de santé et n'est pas chiffré. Rangez-le dans un endroit privé et ne le mettez jamais sur GitHub.</div>
   <button class="main" data-act="export">Exporter mes données</button>
+  <label for="starter">Importer mon profil de départ</label><input type="file" id="starter" class="btn" accept=".json,application/json">
+  <p class="muted">Complète seulement les champs vides.</p>
   <label for="file">Restaurer depuis un fichier</label><input type="file" id="file" class="btn" accept=".json,application/json">
   <p class="muted">La restauration remplace les données actuelles.</p>`;
 }
@@ -163,6 +197,11 @@ app.addEventListener("click", e => {
   else if (d.go === "tutorial") { slide = 0; go("tutorial"); }
   else if (d.go) go(d.go);
   else if (d.view) { shown = Number(d.view); go("past"); }
+  else if (d.profile) {
+    const o = D()[d.profile], v = d.value, list = asList(o[d.id]);
+    o[d.id] = d.kind === "one" ? v : list.includes(v) ? list.filter(x => x !== v) : [...list, v];
+    Store.save(); const y = scrollY; render(); scrollTo(0, y);
+  }
   else if (d.field) {
     const a = D().draft, v = d.value;
     if (d.kind === "one") a[d.field] = v;
@@ -196,6 +235,9 @@ app.addEventListener("change", e => {
   const t = e.target;
   if (t.id === "agree") document.getElementById("validate").disabled = !t.checked;
   if (t.id === "months") { D().settings.months = Number(t.value); Store.save(); }
+  if (t.id === "starter" && t.files[0]) {
+    t.files[0].text().then(text => { message = importStarter(text) ? "Profil complété. Vérifiez les trois modules." : "Ce fichier n'est pas un profil de départ."; render(); });
+  }
   if (t.id === "file" && t.files[0]) {
     const file = t.files[0];
     if (!confirm("Remplacer toutes les données actuelles par ce fichier ?")) { t.value = ""; return; }
