@@ -1,0 +1,209 @@
+const app = document.getElementById("app");
+const D = () => Store.data;
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let view = "home", step = 0, message = "";
+
+// kind: text, one, multi
+const QUESTIONS = [
+  { title: "Blessures anciennes et actuelles", fields: [{ id: "injuries", kind: "text", label: "Décrivez-les, avec le côté et la date approximative. Écrivez « aucune » s'il n'y en a pas." }] },
+  { title: "Opérations chirurgicales", fields: [
+    { id: "surgery", kind: "text", label: "Lesquelles, et quand ? Écrivez « aucune » s'il n'y en a pas." },
+    { id: "hardware", kind: "one", label: "Avez-vous du matériel chirurgical en place (plaque, vis, clou…) ?", options: ["Oui", "Non", "Je ne sais pas"] }] },
+  { title: "Douleurs", fields: [
+    { id: "pain", kind: "multi", label: "Où ressentez-vous des douleurs ?", options: [...Rules.ZONES, "Aucune"] },
+    { id: "intensity", kind: "range", label: "Intensité habituelle (0 à 10)" },
+    { id: "worsening", kind: "one", label: "Une douleur est-elle nouvelle, inhabituelle ou en aggravation ?", options: ["Oui", "Non"] }] },
+  { title: "Mobilité", fields: [{ id: "mobility", kind: "multi", label: "Quelles articulations bougent moins bien ?", options: [...Rules.ZONES, "Aucune"] }] },
+  { title: "Stabilité", fields: [{ id: "stability", kind: "multi", label: "Quelles articulations vous semblent instables ?", options: [...Rules.ZONES, "Aucune"] }] },
+  { title: "Mouvements difficiles", fields: [{ id: "moves", kind: "text", label: "Quels mouvements sont difficiles ou inconfortables ?" }] },
+  { title: "Contre-indications", fields: [{ id: "contra", kind: "text", label: "Quelles contre-indications connaissez-vous ? Écrivez « aucune connue » si besoin." }] },
+  { title: "Suivi médical et kinésithérapie", fields: [
+    { id: "followup", kind: "one", label: "Un professionnel de santé a-t-il évalué vos limites ?", options: ["Oui, évalué avec des consignes", "Rendez-vous prévu", "Non, pas encore"] },
+    { id: "care", kind: "text", label: "Suivi actuel (médecin, kiné, fréquence)" }] },
+  { title: "Restrictions des professionnels", fields: [
+    { id: "restrictions", kind: "text", label: "Recopiez les consignes telles quelles. Écrivez « aucune reçue » si besoin." },
+    { id: "cleared", kind: "multi", label: "Zones que le professionnel a clairement autorisées à l'exercice", options: Rules.AREAS, help: "Ne cochez que ce qui vous a été dit explicitement. Sans effet si la question 8 n'indique pas une évaluation." }] },
+  { title: "Autres éléments", fields: [{ id: "other", kind: "text", label: "Autre chose qui influence votre pratique ? (traitement, essoufflement, malaise…)" }] }
+];
+const OPTIONAL = ["care", "other", "cleared", "intensity"];
+
+const missing = a => QUESTIONS.flatMap((q, i) => q.fields
+  .filter(f => !OPTIONAL.includes(f.id) && !(Array.isArray(a[f.id]) ? a[f.id].length : String(a[f.id] ?? "").trim()))
+  .map(f => `Question ${i + 1} : ${f.label}`));
+
+function go(v) { view = v; message = ""; render(); scrollTo(0, 0); }
+const last = () => D().checkups[D().checkups.length - 1];
+function due() {
+  if (!last()) return false;
+  const d = new Date(last().date); d.setMonth(d.getMonth() + Number(D().settings.months || 3));
+  return d < new Date();
+}
+const fmt = iso => new Date(iso).toLocaleDateString("fr-FR");
+const back = (label = "Retour au profil", action = "home") => `<button class="link" data-go="${action}">‹ ${label}</button>`;
+
+function home() {
+  const c = last();
+  const health = D().draft ? "Questionnaire commencé : à terminer" : !c ? "À compléter : nécessaire avant tout programme" : due() ? "Bilan à renouveler" : `Validé le ${fmt(c.date)}`;
+  const card = (v, title, sub, hi) => `<button class="card${hi ? " hi" : ""}" data-go="${v}"><b>${title}</b><span class="muted">${sub}</span></button>`;
+  return `<h1>Mon profil</h1>
+  <p class="muted">Vos données restent sur cet appareil.</p>
+  ${card("health", "Santé et limitations", health, !c || due() || D().draft)}
+  ${c && Rules.needsDoctor(c.answers) ? `<div class="warn">Votre dernier bilan signale une douleur forte ou en aggravation. Demandez un avis médical avant de vous entraîner.</div>` : ""}
+  ${card("identity", "Identité sportive", D().identity.weight ? "Renseignée" : "Âge, taille, poids, niveau")}
+  ${card("goals", "Objectifs", D().goals.main ? "Renseignés" : "Recomposition, muscle, objectifs intermédiaires")}
+  ${card("availability", "Disponibilités", D().availability.sessions ? "Renseignées" : "Jours, durée, contraintes")}
+  ${card("backup", "Sauvegarde", D().lastBackup ? `Dernier export le ${fmt(D().lastBackup)}` : "Aucun export pour le moment")}
+  <button class="link" data-go="tutorial">Revoir le tutoriel</button>`;
+}
+
+const FORMS = {
+  identity: ["Identité sportive", [["sex", "Sexe"], ["age", "Âge", "number"], ["height", "Taille (cm)", "number"], ["weight", "Poids (kg)", "number"], ["level", "Niveau sportif"], ["history", "Expérience et historique sportif", "area"]]],
+  goals: ["Objectifs", [["main", "Objectif principal", "area"], ["steps", "Objectifs intermédiaires", "area"]]],
+  availability: ["Disponibilités", [["sessions", "Séances par semaine", "number"], ["days", "Jours disponibles"], ["minutes", "Durée d'une séance (minutes)", "number"], ["constraints", "Contraintes ponctuelles", "area"]]]
+};
+function form(key) {
+  const [title, fields] = FORMS[key];
+  return `${back()}<h1>${title}</h1>${fields.map(([id, label, type]) => {
+    const v = esc(D()[key][id]);
+    return `<div><label for="${id}">${label}</label>${type === "area" ? `<textarea id="${id}" data-form="${key}" rows="3">${v}</textarea>` : `<input id="${id}" data-form="${key}" type="${type || "text"}" ${type ? 'inputmode="decimal" min="0"' : ""} value="${v}">`}</div>`;
+  }).join("")}<button class="main" data-go="home">Terminé</button><p class="muted">Enregistré au fur et à mesure.</p>`;
+}
+
+function health() {
+  const c = last();
+  return `${back()}<h1>Santé et limitations</h1>
+  <p class="muted">10 questions. Ce questionnaire ne pose aucun diagnostic.</p>
+  <button class="main" data-act="start">${D().draft ? "Reprendre le questionnaire" : c ? "Refaire un bilan" : "Commencer"}</button>
+  <p class="muted">Refaites un bilan en cas de blessure, de nouvelle douleur, d'évolution de la mobilité ou de changement médical.</p>
+  <label for="months">Rappel de bilan régulier</label>
+  <select id="months">${[1, 3, 6].map(m => `<option value="${m}" ${Number(D().settings.months) === m ? "selected" : ""}>Tous les ${m} mois</option>`).join("")}</select>
+  ${D().checkups.length ? `<h2>Historique des bilans</h2>` : ""}
+  ${D().checkups.map((b, i) => `<button class="card" data-view="${i}"><b>Bilan du ${fmt(b.date)}</b><span class="muted">${esc(Rules.blocked(b.answers).join(", ") || "Aucune zone exclue")}</span></button>`).reverse().join("")}`;
+}
+
+function question() {
+  const q = QUESTIONS[step], a = D().draft;
+  const field = f => {
+    if (f.kind === "text") return `<label for="${f.id}">${f.label}</label><textarea id="${f.id}" data-answer rows="4">${esc(a[f.id])}</textarea>`;
+    if (f.kind === "range") return `<label for="${f.id}">${f.label} : <span id="out">${a[f.id] === undefined ? "non indiquée" : esc(a[f.id])}</span></label><input type="range" id="${f.id}" data-answer min="0" max="10" value="${esc(a[f.id] ?? 0)}">`;
+    const on = o => f.kind === "multi" ? (a[f.id] || []).includes(o) : a[f.id] === o;
+    return `<p><b>${f.label}</b></p>${f.help ? `<p class="muted">${f.help}</p>` : ""}<div class="${f.options.length > 3 ? "grid" : "list"}">${f.options.map(o => `<button aria-pressed="${on(o)}" data-field="${f.id}" data-kind="${f.kind}" data-value="${esc(o)}">${o}</button>`).join("")}</div>`;
+  };
+  return `${back(step ? "Question précédente" : "Quitter (réponses gardées)", step ? "prev" : "health")}
+  <p class="muted">Question ${step + 1} sur ${QUESTIONS.length}</p><div class="bar"><i style="width:${(step + 1) * 10}%"></i></div>
+  <h1>${q.title}</h1>${q.fields.map(field).join("")}
+  <button class="main" data-act="next">${step === QUESTIONS.length - 1 ? "Voir le récapitulatif" : "Continuer"}</button>`;
+}
+
+function summary(a) {
+  return `<div class="card"><dl>${QUESTIONS.flatMap(q => q.fields.map(f => {
+    const v = a[f.id];
+    const text = Array.isArray(v) ? v.join(", ") : v;
+    return `<dt>${q.title} · ${f.label.split(" Écrivez")[0]}</dt><dd>${esc(text) || "Sans réponse"}</dd>`;
+  })).join("")}</dl></div>
+  <h2>Zones exclues du programme</h2>
+  <div class="warn">${esc(Rules.blocked(a).join(", ") || "Aucune zone exclue.")}<br><br>Un exercice qui sollicite une zone exclue ne sera pas proposé automatiquement. L'application ne sait pas interpréter vos textes libres : relisez vos consignes.</div>
+  ${Rules.needsDoctor(a) ? `<div class="warn">Douleur forte ou en aggravation : demandez un avis médical avant de vous entraîner.</div>` : ""}`;
+}
+
+function recap() {
+  const a = D().draft, m = missing(a);
+  return `${back("Corriger mes réponses", "correct")}<h1>Vérifiez avant de valider</h1>
+  ${m.length ? `<div class="warn"><b>Informations manquantes</b><br>${m.map(esc).join("<br>")}</div>` : `<p class="ok">Toutes les questions nécessaires ont une réponse.</p>`}
+  ${summary(a)}
+  <label class="check"><input type="checkbox" id="agree">J'ai relu et ces informations sont exactes.</label>
+  <button class="main" id="validate" data-act="validate" disabled>Valider mon bilan</button>`;
+}
+
+let shown = 0;
+const past = () => { const b = D().checkups[shown]; return `${back("Retour à la santé", "health")}<h1>Bilan du ${fmt(b.date)}</h1>${summary(b.answers)}`; };
+
+function backup() {
+  return `${back()}<h1>Sauvegarde</h1>
+  <p>Exportez un fichier pour ne pas perdre vos données.</p>
+  <div class="warn">Ce fichier contient vos données de santé et n'est pas chiffré. Rangez-le dans un endroit privé et ne le mettez jamais sur GitHub.</div>
+  <button class="main" data-act="export">Exporter mes données</button>
+  <label for="file">Restaurer depuis un fichier</label><input type="file" id="file" class="btn" accept=".json,application/json">
+  <p class="muted">La restauration remplace les données actuelles.</p>`;
+}
+
+const SLIDES = [
+  ["Votre profil", "Remplissez vos informations. Elles restent sur votre iPhone."],
+  ["La santé d'abord", "Répondez aux 10 questions, vérifiez le récapitulatif, puis validez. Une zone non clarifiée reste exclue."],
+  ["Sauvegardez", "Exportez régulièrement un fichier depuis « Sauvegarde »."],
+  ["Si la douleur change", "Arrêtez, demandez un avis médical, puis refaites un bilan."]
+];
+let slide = 0;
+const tutorial = () => `<p class="muted">Tutoriel ${slide + 1} sur ${SLIDES.length} · moins d'une minute</p><h1>${SLIDES[slide][0]}</h1><p>${SLIDES[slide][1]}</p>
+  <button class="main" data-act="slide">${slide === SLIDES.length - 1 ? "C'est compris" : "Suivant"}</button><button data-act="skip">Passer</button>`;
+
+function render() {
+  const pages = { home, health, question, recap, past, backup, tutorial, identity: () => form("identity"), goals: () => form("goals"), availability: () => form("availability") };
+  app.innerHTML = (Store.error ? `<div class="warn">${Store.error} Restaurez une sauvegarde depuis « Sauvegarde ».</div>` : "") + (message ? `<div class="warn" role="status">${esc(message)}</div>` : "") + pages[view]();
+}
+
+async function exportData() {
+  const name = `mon-coach-${new Date().toISOString().slice(0, 10)}.json`;
+  const file = new File([Store.export()], name, { type: "application/json" });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file] });
+    else {
+      const l = document.createElement("a"); l.href = URL.createObjectURL(file); l.download = name; l.click();
+      setTimeout(() => URL.revokeObjectURL(l.href), 1000);
+    }
+    D().lastBackup = new Date().toISOString(); Store.save(); message = "Export effectué."; render();
+  } catch (e) { if (e.name !== "AbortError") { message = "Export impossible."; render(); } }
+}
+
+app.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const d = b.dataset;
+  if (d.go === "prev") { step--; go("question"); }
+  else if (d.go === "correct") { step = 0; go("question"); }
+  else if (d.go === "tutorial") { slide = 0; go("tutorial"); }
+  else if (d.go) go(d.go);
+  else if (d.view) { shown = Number(d.view); go("past"); }
+  else if (d.field) {
+    const a = D().draft, v = d.value;
+    if (d.kind === "one") a[d.field] = v;
+    else {
+      let list = a[d.field] || [];
+      list = list.includes(v) ? list.filter(x => x !== v) : v === "Aucune" ? [v] : [...list.filter(x => x !== "Aucune"), v];
+      a[d.field] = list;
+    }
+    Store.save(); const y = scrollY; render(); scrollTo(0, y);
+  }
+  else if (d.act === "start") {
+    // Un nouveau bilan reprend le précédent, sauf les autorisations, à reconfirmer.
+    if (!D().draft) { D().draft = last() ? JSON.parse(JSON.stringify(last().answers)) : {}; if (last()) { delete D().draft.followup; delete D().draft.cleared; delete D().draft.worsening; } Store.save(); }
+    step = 0; go("question");
+  }
+  else if (d.act === "next") { if (step < QUESTIONS.length - 1) { step++; go("question"); } else go("recap"); }
+  else if (d.act === "validate") {
+    D().checkups.push({ date: new Date().toISOString(), answers: D().draft, missing: missing(D().draft).length });
+    D().draft = null; const ok = Store.save(); go("health"); message = ok ? "Bilan validé et enregistré." : "Bilan non enregistré."; render();
+  }
+  else if (d.act === "export") exportData();
+  else if (d.act === "slide" && slide < SLIDES.length - 1) { slide++; render(); }
+  else if (d.act === "slide" || d.act === "skip") { D().tutorialSeen = true; Store.save(); go("home"); }
+});
+app.addEventListener("input", e => {
+  const t = e.target;
+  if (t.dataset.form) { D()[t.dataset.form][t.id] = t.value; Store.save(); }
+  else if ("answer" in t.dataset) { D().draft[t.id] = t.value; if (t.type === "range") document.getElementById("out").textContent = t.value; Store.save(); }
+});
+app.addEventListener("change", e => {
+  const t = e.target;
+  if (t.id === "agree") document.getElementById("validate").disabled = !t.checked;
+  if (t.id === "months") { D().settings.months = Number(t.value); Store.save(); }
+  if (t.id === "file" && t.files[0]) {
+    const file = t.files[0];
+    if (!confirm("Remplacer toutes les données actuelles par ce fichier ?")) { t.value = ""; return; }
+    file.text().then(text => { message = Store.restore(text) ? "Données restaurées." : "Ce fichier n'est pas une sauvegarde valide."; render(); });
+  }
+});
+
+if (!D().tutorialSeen && !Store.error) view = "tutorial";
+render();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist();

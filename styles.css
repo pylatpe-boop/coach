@@ -1,0 +1,27 @@
+*{box-sizing:border-box}
+body{margin:0;background:#0b0d10;color:#eef1f4;font:17px/1.4 -apple-system,system-ui,sans-serif}
+main{max-width:480px;margin:auto;padding:calc(env(safe-area-inset-top) + 16px) 18px calc(env(safe-area-inset-bottom) + 28px);display:flex;flex-direction:column;gap:12px}
+h1{font-size:28px;margin:4px 0;line-height:1.2}
+h2{font-size:18px;margin:8px 0 0}
+p{margin:0}
+.muted{color:#a3adb8;font-size:15px}
+.card{display:block;width:100%;text-align:left;background:#161a20;border:2px solid #161a20;border-radius:18px;padding:16px;color:inherit;font:inherit}
+.card.hi{border-color:#c6f24e}
+.card b{display:block;font-size:18px}
+.warn{background:#2a2112;border-radius:14px;padding:14px;font-size:15px}
+.ok{color:#c6f24e}
+.bar{height:6px;background:#262c35;border-radius:3px}
+.bar i{display:block;height:6px;background:#c6f24e;border-radius:3px}
+button,.btn{font-family:inherit;font-size:17px;min-height:52px;border-radius:14px;border:2px solid #262c35;background:#161a20;color:#eef1f4;padding:8px 14px;cursor:pointer}
+button.main{background:#c6f24e;border-color:#c6f24e;color:#0b0d10;font-weight:700}
+button.main:disabled{background:#8a939e;border-color:#8a939e}
+button.link{background:none;border:0;color:#c6f24e;align-self:flex-start;padding:0;min-height:44px}
+button[aria-pressed=true]{border-color:#c6f24e;background:#222b14}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.list{display:flex;flex-direction:column;gap:8px}
+label{font-weight:600;display:block;margin-top:6px}
+input[type=text],input[type=number],textarea,select{width:100%;font-family:inherit;font-size:17px;min-height:48px;border-radius:12px;border:2px solid #262c35;background:#161a20;color:#eef1f4;padding:10px;margin-top:6px}
+input[type=range]{width:100%;height:44px;accent-color:#c6f24e}
+.check{display:flex;gap:12px;align-items:center;min-height:52px;font-weight:400}
+.check input{width:28px;height:28px;flex-shrink:0;accent-color:#c6f24e}
+dl{margin:0}dt{font-size:13px;color:#a3adb8;margin-top:10px}dt:first-child{margin-top:0}dd{margin:2px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
