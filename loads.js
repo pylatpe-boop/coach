@@ -7,22 +7,26 @@ const Loads = (() => {
   const has = e => ["kb", "db", "bar", "machine"].includes(kind(e)) && e.cat !== "Cardio";
   const adjustable = () => Equipment.get().items.includes("Haltères réglables");
   const owned = key => Object.entries(Equipment.get()[key]).filter(([, n]) => Number(n) > 0).map(([w]) => Number(w)).sort((a, b) => a - b);
-  function list(e) {
+  // all : toutes les charges d'une salle, sinon celles que l'on possède.
+  function list(e, all) {
     if (!has(e)) return [];
     const k = kind(e);
-    if (k === "kb") return owned("kettlebells");
-    if (k === "db") return adjustable() ? [...new Set([...DUMBBELLS, ...owned("dumbbells")])].sort((a, b) => a - b) : owned("dumbbells");
+    const any = all || !Exercises.usable(e);
+    if (k === "kb") return any ? [...new Set([4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 28, 32, ...owned("kettlebells")])].sort((a, b) => a - b) : owned("kettlebells");
+    if (k === "db") return any || adjustable() ? [...new Set([...DUMBBELLS, ...owned("dumbbells")])].sort((a, b) => a - b) : owned("dumbbells");
     return k === "bar" ? range(5, 250, 2.5) : range(2.5, 200, 2.5);
   }
   // Dernière charge réellement utilisée pour cet exercice.
   const last = id => (D().sessions || []).flatMap(s => s.log || []).reverse().find(x => x.id === id && x.kg)?.kg;
   // Barre, machine, haltères réglables : rien n'est imposé, la première charge se choisit.
   function pick(e, kg) {
-    const l = list(e);
-    if (l.includes(kg)) return kg;
+    if (list(e, D().allGear).includes(kg)) return kg;
+    const l = list(e), mine = Exercises.usable(e);
     const before = last(e.id);
     if (l.includes(before)) return before;
-    return kind(e) === "kb" || (kind(e) === "db" && !adjustable()) ? l[0] ?? null : null;
+    if (!mine) return null;
+    if (kind(e) === "kb") return l.filter(w => w <= kg).at(-1) ?? l[0] ?? null;
+    return kind(e) === "db" && !adjustable() ? l[0] ?? null : null;
   }
   // Une charge vide reste vide, sauf pour les kettlebells.
   const fix = (e, kg) => kg || kind(e) === "kb" ? pick(e, kg) : null;
@@ -35,7 +39,7 @@ const Loads = (() => {
   const text = (e, kg) => `${fr(kg)} ${unit(e)}`;
   function select(attr, e, kg) {
     const k = kind(e), empty = !kg || k === "bar" || k === "machine" || (k === "db" && adjustable());
-    return `<select ${attr} aria-label="Charge">${empty ? `<option value="">Charge (kg)</option>` : ""}${list(e).map(w => `<option value="${w}" ${w === kg ? "selected" : ""}>${text(e, w)}</option>`).join("")}</select>`;
+    return `<select ${attr} aria-label="Charge">${empty ? `<option value="">Charge (kg)</option>` : ""}${list(e, D().allGear).map(w => `<option value="${w}" ${w === kg ? "selected" : ""}>${text(e, w)}</option>`).join("")}</select>`;
   }
   return { has, list, pick, fix, up, down, text, select, fr };
 })();

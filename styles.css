@@ -111,3 +111,4 @@ details select{margin-top:8px}
 .an-bar i{flex:1;height:10px;background:#262c35;border-radius:6px;overflow:hidden}
 .an-bar i b{display:block;height:100%;background:#c6f24e;font-size:0}
 .an-bar em{font-style:normal;width:3ch;text-align:right;font-size:14px}
+button.stop{background:#c62f2f;border-color:#c62f2f;color:#fff;font-weight:700}
