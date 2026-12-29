@@ -115,7 +115,59 @@ const Exercises = (() => {
     return `<polyline points="${pts(points)}" stroke="#c6f24e" stroke-width="2" stroke-dasharray="3 6" opacity=".7"/>`;
   }
 
-  let current = null, filter = "all", playing = true, slow = false, phase = 0, previous = null;
+  // Deuxième point de vue, calculé à partir de la vue de profil pour rester synchronisé.
+  const VIEWS = {
+    squat: { name: "Face", cue: "Les genoux suivent la direction des pointes de pieds." },
+    goblet: { name: "Face", cue: "Genoux dans l'axe des pieds, coudes vers l'intérieur des genoux en bas." },
+    lunge: { name: "Face", cue: "Pieds à la largeur des hanches, genou avant au-dessus du pied." },
+    swing: { name: "Face", cue: "Pieds larges : la kettlebell passe entre les jambes." },
+    press: { name: "Face", cue: "Le bras monte à la verticale sans pencher le buste." },
+    pushup: { name: "Dessus", cue: "Coudes à environ 45 degrés du buste, pas écartés en croix." },
+    deadbug: { name: "Dessus", cue: "Bras et jambe opposés s'allongent, le buste ne bouge pas." }
+  };
+  const clamp = v => Math.min(1, Math.max(0, v));
+  const stroke = (l, w, color) => `<polyline points="${pts(l)}" stroke="${color}" stroke-width="${w}"/>`;
+  const weight = (x, y) => `<g stroke="#c6f24e" stroke-width="3"><circle cx="${x}" cy="${y + 3}" r="5" fill="none"/><circle cx="${x}" cy="${y + 13}" r="8" fill="#c6f24e"/></g>`;
+  const ball = p => `<circle cx="${p[0]}" cy="${p[1]}" r="13" fill="#eef1f4"/>`;
+
+  function front(ex, s) {
+    const [shy, hipy, handy] = [s.sh[1], s.hip[1], s.arm[2][1]];
+    const deep = clamp((hipy - 121) / 50);
+    const lunge = ex.id === "lunge", wide = ex.id === "swing" ? 18 : lunge ? -16 : 8;
+    const leg = (side, l, color) => stroke([[120 + side * 13, hipy], [120 + side * (lunge ? 14 : 14 + wide / 2 + deep * (ex.id === "swing" ? 12 : 24)), l[1][1]], [120 + side * (14 + wide), l[2][1]]], 14, color);
+    const legs = lunge ? leg(-1, s.leg2, "#5b6470") + leg(1, s.leg, "#eef1f4") : leg(-1, s.leg, "#eef1f4") + leg(1, s.leg, "#eef1f4");
+    const torso = stroke([[120, shy + 4], [120, hipy]], 30, "#c9d0d8") + stroke([[98, shy + 4], [142, shy + 4]], 12, "#c9d0d8") + stroke([[108, hipy], [132, hipy]], 14, "#c9d0d8");
+    const arm = (side, elbow, hand) => stroke([[120 + side * 23, shy + 4], elbow, hand], 10, "#9fb0c3");
+    let arms = "", load = "";
+    if (ex.id === "swing" || ex.id === "goblet") {
+      const spread = ex.id === "goblet" ? 30 : 16;
+      arms = [-1, 1].map(k => arm(k, [120 + k * spread, (shy + handy) / 2 + (ex.id === "goblet" ? 16 : 0)], [120 + k * 4, handy])).join("");
+      load = weight(120, handy);
+    } else if (ex.id === "press") {
+      const up = clamp((shy - handy + 10) / 71);
+      const hand = [150 - up * 4, handy];
+      arms = arm(-1, [92, shy + 34], [90, shy + 62]) + arm(1, [158 - up * 10, shy + 36 - up * 64], hand);
+      load = weight(hand[0], hand[1]);
+    } else {
+      arms = [-1, 1].map(k => arm(k, [120 + k * (31 - deep * 3), (shy + handy) / 2 + deep * 14], [120 + k * (32 - deep * 22), handy])).join("");
+    }
+    return legs + torso + ball([120, s.head[1]]) + arms + load;
+  }
+
+  function top(ex, s) {
+    const y = 110, push = ex.id === "pushup";
+    const depth = push ? clamp((s.sh[1] - 153) / 39) : 0;
+    const limbArm = (side, l, color) => stroke([[s.sh[0], y + side * 22], [l[1][0], y + side * (push ? 30 + depth * 20 : 26)], [l[2][0], y + side * (push ? 34 : 26)]], 10, color);
+    const limbLeg = (side, l, color) => stroke([[s.hip[0], y + side * 11], [l[1][0], y + side * 14], [l[2][0], y + side * 15]], 13, color);
+    const torso = stroke([[s.sh[0], y], [s.hip[0], y]], 32, "#c9d0d8") + stroke([[s.sh[0], y - 20], [s.sh[0], y + 20]], 13, "#c9d0d8");
+    const body = limbLeg(-1, s.leg2, "#7d8896") + limbLeg(1, s.leg, "#eef1f4");
+    const arms = limbArm(-1, s.arm2, "#7d8896") + limbArm(1, s.arm, "#9fb0c3");
+    // En pompes les bras sont sous le buste ; en dead bug ils sont au-dessus.
+    return body + (push ? arms + torso : torso + arms) + ball([s.head[0], y]);
+  }
+  const altFigure = (ex, s) => VIEWS[ex.id].name === "Face" ? front(ex, s) : top(ex, s);
+
+  let current = null, alt = false, filter = "all", playing = true, slow = false, phase = 0, previous = null;
   const hasKb = () => Object.values(Equipment.get().kettlebells).some(n => Number(n) > 0);
   const tags = ex => [ex.kb ? "Kettlebell" : "Poids du corps", ex.legs ? "sollicite les jambes" : ""].filter(Boolean).join(" · ");
 
@@ -129,7 +181,8 @@ const Exercises = (() => {
   function detail() {
     const ex = current, ul = items => `<ul>${items.map(i => `<li>${i}</li>`).join("")}</ul>`;
     return `<button class="link" data-ex="close">‹ Tous les exercices</button><h1>${ex.name}</h1><p class="muted">${tags(ex)}</p>
-    <div class="card center"><svg id="ex-svg" viewBox="0 -16 240 248" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Animation : ${ex.name}"><path d="M10 221H230" stroke="#3a424d" stroke-width="3"/>${trail(ex)}<g id="ex-figure"></g></svg><div id="ex-label"></div></div>
+    ${VIEWS[ex.id] ? `<div class="grid"><button data-ex="view" data-v="side" aria-pressed="${!alt}">Profil</button><button data-ex="view" data-v="alt" aria-pressed="${alt}">${VIEWS[ex.id].name}</button></div>` : ""}
+    <div class="card center"><svg id="ex-svg" viewBox="0 -16 240 248" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Animation : ${ex.name}">${alt && VIEWS[ex.id].name === "Dessus" ? "" : `<path d="M10 221H230" stroke="#3a424d" stroke-width="3"/>`}${alt ? "" : trail(ex)}<g id="ex-figure"></g></svg><div id="ex-label"></div>${alt ? `<p class="muted">${VIEWS[ex.id].cue}</p>` : ""}</div>
     <div class="grid"><button data-ex="play">${playing ? "Pause" : "Lecture"}</button><button data-ex="slow" aria-pressed="${slow}">Ralenti</button></div>
     <button data-ex="step">Étape suivante</button>
     <h2>Exécution</h2>${ul(ex.how)}
@@ -141,7 +194,7 @@ const Exercises = (() => {
     const g = document.getElementById("ex-figure");
     if (!g || !current) return;
     const { s, index } = at(current, phase);
-    g.innerHTML = figure(current, s);
+    g.innerHTML = alt ? altFigure(current, s) : figure(current, s);
     document.getElementById("ex-label").textContent = current.labels[index];
   }
   function loop(time) {
@@ -158,12 +211,13 @@ const Exercises = (() => {
 
   function click(d) {
     if (d.ex === "filter") filter = d.v;
-    else if (d.ex === "open") { current = LIST.find(e => e.id === d.id); phase = 0; playing = true; slow = false; }
+    else if (d.ex === "open") { current = LIST.find(e => e.id === d.id); phase = 0; playing = true; slow = false; alt = false; }
+    else if (d.ex === "view") alt = d.v === "alt";
     else if (d.ex === "close") current = null;
     else if (d.ex === "play") playing = !playing;
     else if (d.ex === "slow") slow = !slow;
     else if (d.ex === "step") { playing = false; const n = current.frames.length; phase = ((Math.floor(phase * n + 0.001) + 1) % n) / n; }
     const y = scrollY; render(); scrollTo(0, d.ex === "open" || d.ex === "close" ? 0 : y);
   }
-  return { html: () => current ? detail() : list(), click, draw, reset: () => { current = null; }, LIST, at, figure, trail };
+  return { html: () => current ? detail() : list(), click, draw, reset: () => { current = null; }, LIST, at, figure, trail, VIEWS, altFigure };
 })();
