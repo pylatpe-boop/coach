@@ -43,7 +43,7 @@ function due() {
   return d < new Date();
 }
 const fmt = iso => new Date(iso).toLocaleDateString("fr-FR");
-const back = (label = "Retour", action = PARENT[view] || "home") => `<button class="link" data-go="${action}">‹ ${label}</button>`;
+const back = (label = "Retour", action = !D().tutorialSeen && (view === "equipment" || view === "backup") ? (view === "equipment" ? "about" : "welcome") : PARENT[view] || "home") => `<button class="link" data-go="${action}">‹ ${label}</button>`;
 
 function profile() {
   const c = last();
@@ -60,13 +60,13 @@ function profile() {
   ${card("equipment", "Matériel", Equipment.count() ? `${Equipment.count()} élément(s)` : "Kettlebells, élastiques, accessoires")}
   ${card("settings", "Réglages", "Son, échauffement, repos, rappel de sauvegarde")}
   ${card("backup", "Sauvegarde", D().lastBackup ? `Dernier export le ${fmt(D().lastBackup)}` : "Aucun export pour le moment")}
-  <button class="link" data-go="tutorial">Revoir le tutoriel</button>`;
+  <button class="link" data-go="tutorial">Revoir le tutoriel</button><button class="link" data-go="welcome">Revoir l'écran de bienvenue</button>`;
 }
 
 const TABS = [["home", "Aujourd'hui"], ["exercises", "Exercices"], ["progress", "Progrès"], ["profile", "Profil"]];
-const PARENT = { identity: "profile", goals: "profile", availability: "profile", equipment: "profile", backup: "profile", flemme: "home", mine: "home", settings: "profile", coach: "home", routes: "home", program: "home", health: "profile", history: "progress" };
+const PARENT = { welcome: "profile", about: "welcome", identity: "profile", goals: "profile", availability: "profile", equipment: "profile", backup: "profile", flemme: "home", mine: "home", settings: "profile", coach: "home", routes: "home", program: "home", health: "profile", history: "progress" };
 const nav = () => {
-  if (view === "tutorial" || view === "question" || view === "recap" || (view === "session" && Session.inProgress())) return "";
+  if (!D().tutorialSeen || view === "welcome" || view === "about" || view === "tutorial" || view === "question" || view === "recap" || (view === "session" && Session.inProgress())) return "";
   const tab = TABS.some(t => t[0] === view) ? view : PARENT[view] || "home";
   return `<nav>${TABS.map(([v, t]) => `<button data-go="${v}" ${tab === v ? 'aria-current="page"' : ""}>${t}</button>`).join("")}</nav>`;
 };
@@ -94,7 +94,9 @@ const FORMS = {
 const asList = v => Array.isArray(v) ? v : v ? [String(v)] : [];
 function form(key) {
   const [title, fields] = FORMS[key];
-  return `${back()}<h1>${title}</h1>${fields.map(([id, label, type, options]) => {
+  return `${back()}<h1>${title}</h1>${fields.map(f => field(key, f)).join("")}<button class="main" data-go="profile">Terminé</button><p class="muted">Enregistré au fur et à mesure.</p>`;
+}
+function field(key, [id, label, type, options]) {
     const v = D()[key][id];
     if (type === "area") return `<div><label for="${id}">${label}</label><textarea id="${id}" data-form="${key}" rows="3">${esc(v)}</textarea></div>`;
     if (type === "kg") {
@@ -107,7 +109,6 @@ function form(key) {
     const all = [...new Set([...options, ...asList(v)])];
     if (type === "select") return `<div><label for="${id}">${label}</label><select id="${id}" data-form="${key}"><option value="">Choisir</option>${all.map(o => `<option ${String(v) === o ? "selected" : ""}>${esc(o)}</option>`).join("")}</select></div>`;
     return `<p><b>${label}</b></p><div class="grid">${all.map(o => `<button aria-pressed="${type === "multi" ? asList(v).includes(o) : String(v) === o}" data-profile="${key}" data-id="${id}" data-kind="${type}" data-value="${esc(o)}">${esc(o)}</button>`).join("")}</div>`;
-  }).join("")}<button class="main" data-go="profile">Terminé</button><p class="muted">Enregistré au fur et à mesure.</p>`;
 }
 
 function health() {
@@ -162,9 +163,9 @@ let shown = 0;
 const past = () => { const b = D().checkups[shown]; return `${back("Retour à la santé", "health")}<h1>Bilan du ${fmt(b.date)}</h1>${summary(b.answers)}`; };
 
 function backup() {
-  return `${back()}<h1>Sauvegarde</h1><p class="muted">Version 22</p>
+  return `${back()}<h1>Sauvegarde</h1><p class="muted">Version 23</p>
   <p>Exportez un fichier pour ne pas perdre vos données.</p>
-  <div class="warn">Ce fichier contient vos données de santé et n'est pas chiffré. Rangez-le dans un endroit privé et ne le mettez jamais sur GitHub.</div>
+  <div class="warn">Ce fichier contient vos données personnelles et n'est pas chiffré. Rangez-le dans un endroit privé et ne le mettez jamais sur GitHub.</div>
   <button class="main" data-act="export">Exporter mes données</button>
   <label for="file">Restaurer depuis un fichier</label><input type="file" id="file" class="btn" accept=".json,application/json">
   <p class="muted">La restauration remplace les données actuelles.</p>`;
@@ -174,8 +175,9 @@ const SLIDES = [
   ["Quatre onglets", "Aujourd'hui : votre séance. Exercices, Progrès pour vos mesures et records, Profil pour vos informations."],
   ...(HEALTH ? [["La santé d'abord", "Répondez aux 10 questions, vérifiez le récapitulatif, puis validez. Une zone non clarifiée reste exclue."]] : []),
   ["Votre matériel", "Ouvrez « Matériel » et ajoutez ce que vous possédez avec les boutons."],
+  ["Vos charges", "Sur les exercices avec kettlebell, haltères, barre ou machine, choisissez les kilos. La dernière charge est reproposée."],
   ["Le chronomètre", "Réglez tours, effort et repos, puis Démarrer. Gardez l'application affichée."],
-  ["Le programme", "Depuis Aujourd'hui, créez un cycle de 4, 6 ou 8 semaines. La prochaine séance vous attend à l'accueil."],
+  ["Le programme", "Depuis Aujourd'hui, créez un cycle de 4, 6 ou 8 semaines, à la maison ou en salle. La prochaine séance vous attend à l'accueil."],
   ["Parcours kettlebell", "Cinq séances prêtes de 20 à 30 minutes, à lancer depuis Aujourd'hui."],
   ["Mon coach et vos progrès", "Le coach commente vos séances sur Aujourd'hui. L'analyse détaillée est dans Progrès."],
   ["Échauffement", "Il précède chaque séance et un retour au calme la termine. Les deux se désactivent ou se passent."],
@@ -190,7 +192,7 @@ const tutorial = () => `<p class="muted">Tutoriel ${slide + 1} sur ${SLIDES.leng
   <button class="main" data-act="slide">${slide === SLIDES.length - 1 ? "C'est compris" : "Suivant"}</button><button data-act="skip">Passer</button>`;
 
 function render() {
-  const pages = { mine: Mine.page, settings: Settings.page, coach: Coach.page, preview: Preview.page, routes: Routes.page, program: Program.page, flemme: Dashboard.flemme, profile, progress: Dashboard.progress, session: Session.html, history: Session.history, exercises: Exercises.html, equipment: Equipment.html, timer: Timer.html, home: Dashboard.home, health, question, recap, past, backup, tutorial, identity: () => form("identity"), goals: () => form("goals"), availability: () => form("availability") };
+  const pages = { welcome: Welcome.page, about: Welcome.about, mine: Mine.page, settings: Settings.page, coach: Coach.page, preview: Preview.page, routes: Routes.page, program: Program.page, flemme: Dashboard.flemme, profile, progress: Dashboard.progress, session: Session.html, history: Session.history, exercises: Exercises.html, equipment: Equipment.html, timer: Timer.html, home: Dashboard.home, health, question, recap, past, backup, tutorial, identity: () => form("identity"), goals: () => form("goals"), availability: () => form("availability") };
   app.innerHTML = (Store.error ? `<div class="warn">${Store.error} Restaurez une sauvegarde depuis « Sauvegarde ».</div>` : "") + (message ? `<div class="warn" role="status">${esc(message)}</div>` : "") + pages[view]() + nav();
   if (view === "preview") Preview.draw();
   if (view === "timer") Timer.paint();
@@ -218,6 +220,7 @@ app.addEventListener("click", e => {
   if (d.db) Dashboard.click(d);
   else if (d.se) Session.click(d);
   else if (d.pg) Program.click(d);
+  else if (d.wc) Welcome.click(d);
   else if (d.rt) Routes.click(d);
   else if (d.pv) Preview.click(d);
   else if (d.my) Mine.click(d);
@@ -257,7 +260,7 @@ app.addEventListener("click", e => {
   }
   else if (d.act === "export") exportData();
   else if (d.act === "slide" && slide < SLIDES.length - 1) { slide++; render(); }
-  else if (d.act === "slide" || d.act === "skip") { D().tutorialSeen = true; Store.save(); go("home"); }
+  else if (d.act === "slide" || d.act === "skip") { if (!D().tutorialSeen) delete D().plan; D().tutorialSeen = true; Store.save(); go("home"); }
 });
 app.addEventListener("input", e => {
   const t = e.target;
@@ -287,7 +290,7 @@ app.addEventListener("change", e => {
   }
 });
 
-if (!D().tutorialSeen && !Store.error) view = "tutorial";
+if (!D().tutorialSeen && !Store.error) view = "welcome";
 render();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist();

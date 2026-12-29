@@ -30,14 +30,15 @@ const Session = (() => {
   const live = () => D().live || null;
   let swapping = false, menu = false, phase = 0, previous = null, lastSecond = -1, lock = null, saved = false;
 
-  const item = id => ({ id, kg: ex(id).kb ? weights()[0] || null : null, band: ex(id).band ? String(Equipment.get().bands[0]?.color || "Sans couleur") : null });
+  const item = id => ({ id, kg: Loads.pick(ex(id), null), band: ex(id).band ? String(Equipment.get().bands[0]?.color || "Sans couleur") : null });
   function template(name) { return TEMPLATES[name][weights().length ? 2 : 1].map(item); }
   function plan() {
     let p = D().plan;
-    if (!p || !FORMATS[p.format] || !Array.isArray(p.items)) p = D().plan = { format: "series", template: "upper", items: template("upper"), values: {} };
+    const wanted = D().content || "upper";
+    if (!p || !FORMATS[p.format] || !Array.isArray(p.items)) p = D().plan = { format: "series", template: wanted, items: template(wanted), values: {} };
     p.items = p.items.filter(i => ex(i.id) && Exercises.usable(ex(i.id)));
     p.items.forEach(i => { if (ex(i.id).band && !bandColors().includes(i.band)) i.band = bandColors()[0]; });
-    p.items.forEach(i => { if (ex(i.id).kb && !weights().includes(i.kg)) i.kg = weights()[0]; });
+    p.items.forEach(i => { i.kg = Loads.fix(ex(i.id), i.kg); });
     Object.entries(PARAMS).forEach(([k, [, min, max, , def]]) => { const n = Number(p.values[k]); p.values[k] = Number.isFinite(n) && p.values[k] !== undefined ? Math.min(max, Math.max(min, Math.round(n))) : def; });
     return p;
   }
@@ -155,7 +156,6 @@ const Session = (() => {
   const stepper = (key, value, label) => `<p><b>${label}</b></p><div class="row stepper"><button data-se="adj" data-k="${key}" data-d="-1" aria-label="Diminuer : ${label}">−</button><b>${value}</b><button data-se="adj" data-k="${key}" data-d="1" aria-label="Augmenter : ${label}">+</button></div>`;
   const legsTag = e => e.legs ? "sollicite les jambes" : "";
   const options = (skip, placeholder) => `<option value="">${placeholder}</option>` + Exercises.CATS.map(c => `<optgroup label="${c}">${available().filter(e => e.id !== skip && Exercises.catOf(e) === c).sort((a, b) => a.name.localeCompare(b.name, "fr")).map(e => `<option value="${e.id}">${e.name}${e.legs ? " (jambes)" : ""}</option>`).join("")}</optgroup>`).join("");
-  const kgSelect = (attr, value, label) => `<select ${attr} aria-label="${label}">${weights().map(w => `<option value="${w}" ${w === value ? "selected" : ""}>${w} kg</option>`).join("")}</select>`;
 
   function prepare() {
     const p = plan(), list = p.items.length ? steps(p) : [];
@@ -178,7 +178,7 @@ const Session = (() => {
 
   const bandColors = () => Equipment.get().bands.map(b => String(b.color || "Sans couleur"));
   const bandSelect = (attr, value) => `<select ${attr} aria-label="Élastique">${bandColors().map(c => `<option value="${esc(c)}" ${c === value ? "selected" : ""}>Élastique ${esc(c)}</option>`).join("")}</select>`;
-  const loadSelect = (e, it, attr) => e.kb ? kgSelect(attr, it.kg, "Charge") : e.band ? bandSelect(attr, it.band) : "";
+  const loadSelect = (e, it, attr) => Loads.has(e) ? Loads.select(attr, e, it.kg) : e.band ? bandSelect(attr, it.band) : "";
 
   const animation = e => `<div class="se-anim">${Exercises.viewButtons("se")}<svg id="se-svg" viewBox="0 -16 240 248" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Animation : ${e.name}" data-id="${e.id}"><g id="se-figure"></g></svg>
       <div id="se-label" class="muted"></div></div>`;
@@ -213,7 +213,7 @@ const Session = (() => {
       extra = `<p class="center">${target}</p>${sel}`;
       main = `<button class="main big" data-se="minute" ${l.log[l.i] ? "disabled" : ""}>${l.log[l.i] ? "Minute validée" : "Fait"}</button>`;
     } else if (s.type === "amrap") {
-      extra = `<div class="se-list">${l.items.map((i, n) => `<button data-se="show" data-k="${n}" aria-pressed="${n === k}">${ex(i.id).name} · ${ex(i.id).hold ? `${l.values.hold} s` : `${l.values.reps}${perSide(ex(i.id)) ? "/côté" : ""}`}${i.kg ? ` · ${i.kg} kg` : ""}</button>`).join("")}</div>`;
+      extra = `<div class="se-list">${l.items.map((i, n) => `<button data-se="show" data-k="${n}" aria-pressed="${n === k}">${ex(i.id).name} · ${ex(i.id).hold ? `${l.values.hold} s` : `${l.values.reps}${perSide(ex(i.id)) ? "/côté" : ""}`}${i.kg ? ` · ${Loads.fr(i.kg)} kg` : ""}</button>`).join("")}</div>`;
       main = `<button class="main big" data-se="round">Tour terminé (${l.rounds})</button>`;
     } else if (s.type === "rest") main = `<button class="main big" data-se="more">+ 15 secondes</button>`;
     else if (s.type === "prep") main = `<button class="main big" data-se="next">Commencer maintenant</button>`;
@@ -238,7 +238,7 @@ const Session = (() => {
   // Regroupe les séries enregistrées par exercice.
   function summary(entries) {
     const by = {};
-    entries.filter(Boolean).forEach(x => { if (ex(x.id)) (by[x.id] = by[x.id] || []).push(`${x.seconds ? `${Number(x.seconds)} s` : `${Number(x.reps)} rép.`}${x.kg ? ` à ${Number(x.kg)} kg` : ""}${x.band ? ` (élastique ${esc(x.band)})` : ""}`); });
+    entries.filter(Boolean).forEach(x => { if (ex(x.id)) (by[x.id] = by[x.id] || []).push(`${x.seconds ? `${Number(x.seconds)} s` : `${Number(x.reps)} rép.`}${x.kg ? ` à ${Loads.fr(Number(x.kg))} kg` : ""}${x.band ? ` (élastique ${esc(x.band)})` : ""}`); });
     return Object.entries(by).map(([id, v]) => `<p><b>${ex(id).name}</b> <span class="muted">${v.join(" · ")}</span></p>`).join("") || `<p class="muted">Aucune série validée.</p>`;
   }
   const choice = (key, list, value) => `<div class="grid">${list.map((t, i) => `<button data-se="note" data-k="${key}" data-v="${i}" aria-pressed="${value === i}">${t}</button>`).join("")}</div>`;
@@ -346,7 +346,7 @@ const Session = (() => {
   }
   function change(t) {
     const what = t.dataset.sev, k = Number(t.dataset.k);
-    const set = i => { if (ex(i.id).kb) i.kg = Number(t.value); else i.band = t.value; };
+    const set = i => { if (Loads.has(ex(i.id))) i.kg = t.value ? Number(t.value) : null; else i.band = t.value; };
     if (what === "load") set(plan().items[k]);
     else if (what === "add" && t.value) plan().items.push(item(t.value));
     else if (what === "liveload") set(live().items[k]);

@@ -54,8 +54,8 @@
     ["dbcalf", "Mollets avec haltères", "Mollets", pair(P(st, { arm: [92, 60], hx: .3 }), P(st, { h: [120, 111], arm: [92, 60], f: [120, 202], hx: .3 })), "Haltères le long du corps.|Montez sur les pointes.|Redescendez."]
   ]);
   add("Jambes", "bar", [
-    ["backsquat", "Squat barre", "Cuisses, fessiers, gainage", squatArm([140, 22], { hx: .42 }), "Barre posée sur le haut du dos.|Descendez en contrôlant.|Poussez dans le sol."],
-    ["frontsquat", "Front squat", "Cuisses, gainage", squatArm([5, 16], { hx: .24 }), "Barre devant, sur les épaules.|Coudes hauts, descendez.|Remontez."],
+    ["backsquat", "Squat barre", "Cuisses, fessiers, gainage", squatArm([140, 22], { hx: .42 }), "Barre posée sur le haut du dos.|Descendez en contrôlant.|Poussez dans le sol.", { tip: "Utilisez un rack avec des sécurités." }],
+    ["frontsquat", "Front squat", "Cuisses, gainage", squatArm([5, 16], { hx: .24 }), "Barre devant, sur les épaules.|Coudes hauts, descendez.|Remontez.", { tip: "Utilisez un rack avec des sécurités." }],
     ["barrdl", "Soulevé de terre roumain", "Arrière des cuisses, fessiers", hinge({ hx: .24 }), "Barre devant les cuisses.|Reculez les hanches, barre proche.|Redressez-vous."],
     ["bardl", "Soulevé de terre barre", "Dos, fessiers, cuisses", pair(P(st, { h: [95, 160], t: -32, hand: [146, 190], hx: .28 }), P(st, { hand: [128, 122], hx: .28 })), "Barre au-dessus du milieu des pieds.|Gainez puis poussez le sol.|Redescendez avec contrôle."],
     ["barlunge", "Fente arrière barre", "Cuisses, fessiers", lunge([140, 22], { hx: .42 }), "Barre sur le haut du dos.|Reculez un pied et descendez.|Revenez."],

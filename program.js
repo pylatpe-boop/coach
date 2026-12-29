@@ -16,8 +16,21 @@ const Program = (() => {
       ["EMOM haut", "emom", EMOM],
       ["Circuit complet", "circuit", [["swing", "goodmorning"], PUSH, ["squat"], ROW, ["plank"]]]]]
   };
+  // Programmes « Salle » : barre et machines d'abord, haltères ou poids du corps en repli.
+  const PRESS = ["Pousser", "series", [["benchpress", "dbbench", "chestmachine", "dbfloor", "pushup"], ["ohp", "dbpress", "press", "pike"], ["pecdeck", "dbfly", "pushwide"], ["cablepush", "dbskull", "dboverext", "triceps", "pushdiamond"], ["crunch", "deadbug"]]];
+  const PULL = ["Tirer", "series", [["latpull", "pullup", "dbonerow", "bandpulldown", "revsnow"], ["cablerow", "barrow", "dbrow", "row", "prony"], ["dbrear", "facepull", "bandpull", "superman"], ["barcurl", "cablecurl", "dbcurl", "curl2"], ["plank"]]];
+  PLANS.gymupper = ["Salle : haut du corps", [PRESS, PULL,
+    ["Force haut", "series", [["closebench", "dbincline", "chestmachine", "pushup"], ["barrow", "dbrow", "cablerow", "row"], ["dblateral", "bandlateral", "press"], ["barshrug", "dbshrug", "prony"], ["deadbug"]]],
+    ["Bras et gainage", "series", [["dbpress", "ohp", "press", "pike"], ["chinup", "latpull", "bandpulldown", "revsnow"], ["hammer", "bandhammer", "curl2"], ["dbkick", "cablepush", "triceps", "pushdiamond"], ["reversecrunch", "crunch"]]]]];
+  PLANS.gymfull = ["Salle : corps complet", [
+    ["Jambes", "series", [["backsquat", "legpress", "dbsquat", "goblet", "squat"], ["barrdl", "dbrdl", "deadlift", "goodmorning"], ["legext", "dblunge", "splitsquat"], ["legcurl", "singlebridge", "bridge"], ["plank"]]],
+    PRESS, PULL,
+    ["Corps complet", "series", [["legpress", "frontsquat", "dbsquat", "goblet", "squat"], ["dbbench", "chestmachine", "pushup"], ["cablerow", "barrow", "dbrow", "row"], ["barthrust", "bridge"], ["deadbug"]]]]];
+  const isGym = c => c.startsWith("gym");
+  const hasGym = () => Exercises.LIST.some(e => ["bar", "machine"].includes(e.eq) && e.cat !== "Cardio" && Exercises.usable(e));
+  const wanted = () => draft.content || D().content || null;
   const FORMAT = { series: "Séries", circuit: "Circuit", emom: "EMOM", amrap: "AMRAP" };
-  let draft = { weeks: 6, content: "upper" };
+  let draft = { weeks: 6, content: null };
 
   const ex = id => Exercises.LIST.find(e => e.id === id);
   const get = () => D().program || null;
@@ -28,15 +41,16 @@ const Program = (() => {
   const profileMinutes = () => { const n = String(D().availability.minutes || "30").match(/\d+/g).map(Number); return Math.round(n.reduce((a, b) => a + b, 0) / n.length); };
   const profileDays = () => Math.min(6, Math.max(1, Number(D().availability.sessions) || 4));
 
-  function values(format, minutes, n) {
+  function values(format, minutes, n, gym) {
     const v = { sets: minutes <= 22 ? 2 : minutes <= 40 ? 3 : 4, reps: format === "emom" ? 8 : format === "amrap" ? 8 : 10, rest: 75, hold: 30, work: 30, pause: 20, rounds: 3, minutes: minutes <= 22 ? 12 : minutes <= 40 ? 16 : 20 };
+    if (gym) { v.reps = 8; v.rest = 90; }
     if (format === "circuit") v.rounds = Math.min(6, Math.max(2, Math.round(minutes * 60 * .7 / (n * (v.work + v.pause)))));
     return v;
   }
   const lastUsed = id => sessions().flatMap(s => s.items || []).reverse().find(i => i.id === id);
   function fit(item) {
     const e = ex(item.id), bands = Equipment.get().bands.map(b => String(b.color || "Sans couleur"));
-    item.kg = e.kb ? (weights().includes(item.kg) ? item.kg : weights()[0] ?? null) : null;
+    item.kg = Loads.pick(e, item.kg);
     item.band = e.band ? (bands.includes(item.band) ? item.band : bands[0] ?? null) : null;
     return item;
   }
@@ -51,9 +65,10 @@ const Program = (() => {
     }).filter(Boolean);
   }
   function create() {
-    const minutes = profileMinutes();
-    D().program = { id: String(Date.now()), created: new Date().toISOString(), weeks: draft.weeks, content: draft.content, perWeek: profileDays(),
-      days: PLANS[draft.content][1].map(([name, format, slots], i) => { const items = build(slots), v = values(format, minutes, items.length); return { key: KEYS[i], name, format, items, values: v, base: { ...v }, since: "" }; }) };
+    const minutes = profileMinutes(), content = wanted();
+    if (!content || (isGym(content) && !hasGym())) return;
+    D().program = { id: String(Date.now()), created: new Date().toISOString(), weeks: draft.weeks, content, perWeek: profileDays(),
+      days: PLANS[content][1].map(([name, format, slots], i) => { const items = build(slots), v = values(format, minutes, items.length, isGym(content)); return { key: KEYS[i], name, format, items, values: v, base: { ...v }, gym: isGym(content), since: "" }; }) };
     Store.save();
   }
   // Après un changement de matériel, un exercice devenu impossible est remplacé.
@@ -79,11 +94,11 @@ const Program = (() => {
     return { p, day, week, index: i, why };
   }
   function lighter(day) {
-    const v = { ...day.values }, list = weights();
+    const v = { ...day.values };
     if (day.format === "series") { v.sets = Math.max(1, v.sets - 1); v.reps = Math.max(5, v.reps - 2); }
     else if (day.format === "circuit") v.rounds = Math.max(1, v.rounds - 1);
     else { v.minutes = Math.max(6, Math.round(v.minutes * .7)); v.reps = Math.max(4, v.reps - 2); }
-    return { values: v, items: day.items.map(i => ({ ...i, kg: i.kg ? list[Math.max(0, list.indexOf(i.kg) - 1)] : null })) };
+    return { values: v, items: day.items.map(i => ({ ...i, kg: i.kg ? Loads.down(ex(i.id), i.kg) : null })) };
   }
   // Données de lancement : light vaut true pour la version allégée.
   function custom(n, light) {
@@ -93,12 +108,12 @@ const Program = (() => {
 
   // Une hausse est proposée après deux réussites notées : effort « Soutenu » au plus, aucune douleur.
   function step(day) {
-    const v = { ...day.values }, items = day.items.map(i => ({ ...i })), list = weights(), name = `Séance ${day.key}`;
+    const v = { ...day.values }, items = day.items.map(i => ({ ...i })), name = `Séance ${day.key}`;
     const heavier = () => {
-      const c = items.filter(i => i.kg && list.indexOf(i.kg) < list.length - 1).sort((a, b) => a.kg - b.kg)[0];
+      const c = items.filter(i => i.kg && Loads.up(ex(i.id), i.kg)).sort((a, b) => a.kg - b.kg)[0];
       if (!c) return "";
-      const from = c.kg; c.kg = list[list.indexOf(from) + 1];
-      return `${ex(c.id).name} : ${from} → ${c.kg} kg`;
+      const from = c.kg; c.kg = Loads.up(ex(c.id), from);
+      return `${ex(c.id).name} : ${Loads.fr(from)} → ${Loads.fr(c.kg)} kg`;
     };
     let text = "";
     if (day.format === "circuit") {
@@ -106,7 +121,7 @@ const Program = (() => {
       else if ((text = heavier())) v.rounds = day.base.rounds;
       else if (v.work < 45) { text = `effort ${v.work} → ${v.work + 5} s`; v.work += 5; }
     } else {
-      const top = day.format === "series" ? 14 : 12, add = day.format === "series" ? 2 : 1;
+      const top = day.format === "series" && !day.gym ? 14 : 12, add = day.format === "series" ? 2 : 1;
       if (v.reps < top) { text = `${v.reps} → ${v.reps + add} répétitions`; v.reps += add; }
       else if ((text = heavier())) v.reps = day.base.reps;
       else if (day.format === "series" && v.sets < 5) { text = `${v.sets} → ${v.sets + 1} séries`; v.sets++; v.reps = day.base.reps; }
@@ -160,14 +175,15 @@ const Program = (() => {
   const choices = (key, list) => `<div class="grid">${list.map(([v, t]) => `<button data-pg="${key}" data-v="${v}" aria-pressed="${String(draft[key]) === String(v)}">${t}</button>`).join("")}</div>`;
   function creation() {
     return `${tutorial(true)}<p><b>Durée du cycle</b></p>${choices("weeks", [[4, "4 semaines"], [6, "6 semaines"], [8, "8 semaines"]])}
-      <p><b>Contenu</b></p>${choices("content", Object.entries(PLANS).map(([k, v]) => [k, v[0]]))}
+      <p><b>Contenu</b></p><div class="grid">${Object.entries(PLANS).map(([k, v]) => `<button data-pg="content" data-v="${k}" aria-pressed="${wanted() === k}" ${isGym(k) && !hasGym() ? "disabled" : ""}>${v[0]}</button>`).join("")}</div>
+      ${hasGym() ? "" : `<p class="muted">Les programmes « Salle » demandent une barre ou des machines.</p><button class="link" data-go="equipment">Ouvrir « Matériel » ›</button>`}
       <p class="muted">${profileDays()} séance(s) par semaine d'environ ${profileMinutes()} min, d'après votre profil. Seul votre matériel est utilisé.</p>
       <button class="link" data-go="availability">Changer mes disponibilités ›</button>
       <div class="warn">L'application ne filtre rien selon votre santé. Même sans exercice de jambes, les pompes et le gainage prennent appui sur les jambes : passez ce qui ne vous convient pas.</div>
-      <button class="main" data-pg="create">Créer mon programme</button>`;
+      <button class="main" data-pg="create" ${wanted() && (!isGym(wanted()) || hasGym()) ? "" : "disabled"}>Créer mon programme</button>`;
   }
   const swap = (day, i, k) => `<select data-pgv="swap" data-k="${day.key}" data-i="${k}" aria-label="Exercice ${k + 1} de la séance ${day.key}">${Exercises.CATS.map(c => {
-    const list = Exercises.LIST.filter(e => Exercises.usable(e) && Exercises.catOf(e) === c && (e.id === i.id || get().content === "full" || !["Jambes", "Cardio"].includes(c))).sort((a, b) => a.name.localeCompare(b.name, "fr"));
+    const list = Exercises.LIST.filter(e => Exercises.usable(e) && Exercises.catOf(e) === c && (e.id === i.id || get().content.endsWith("full") || !["Jambes", "Cardio"].includes(c))).sort((a, b) => a.name.localeCompare(b.name, "fr"));
     return list.length ? `<optgroup label="${c}">${list.map(e => `<option value="${e.id}" ${e.id === i.id ? "selected" : ""}>${e.name}</option>`).join("")}</optgroup>` : "";
   }).join("")}</select>`;
   function page() {
@@ -182,7 +198,7 @@ const Program = (() => {
       ${n.finished ? `<p class="ok">Programme terminé.</p>${Analysis.cycle(p)}<button class="main" data-pg="stop">Préparer un nouveau programme</button>` : proposalCards()}
       <div class="card">${weeks}</div>
       <h2>Les séances</h2>${p.days.map(day => { repair(day); return `<details ${n.day?.key === day.key ? "open" : ""}><summary>${day.key} · ${day.name}</summary><p class="muted">${FORMAT[day.format]} · ${summaryLine(day)}</p><button data-pg="look" data-k="${day.key}">Aperçu de la séance ${day.key}</button>
-        ${day.items.map((i, k) => `${swap(day, i, k)}${i.kg ? `<p class="muted">Charge : ${i.kg} kg</p>` : ""}`).join("")}</details>`; }).join("")}
+        ${day.items.map((i, k) => `${swap(day, i, k)}${i.kg ? `<p class="muted">Charge : ${Loads.text(ex(i.id), i.kg)}</p>` : ""}`).join("")}</details>`; }).join("")}
       ${tutorial(false)}
       ${n.finished ? "" : `<button data-pg="stop">Arrêter ce programme</button>`}`;
   }

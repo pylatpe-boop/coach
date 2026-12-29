@@ -24,7 +24,7 @@ const Preview = (() => {
       ${Session.toggles(!!c.flemme)}
       <button class="main" data-pv="start">Démarrer</button>
       ${items.map((i, k) => { const e = ex(i.id); return `<div class="card pv"><svg class="pv-fig" data-id="${e.id}" viewBox="0 -16 240 248" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Animation : ${e.name}"></svg>
-        <div><b>${k + 1}. ${e.name}</b><span class="muted">${c.flemme ? (e.id === "overshoulder" ? "Droite puis gauche" : "Dans l'enchaînement") : target(c.format, c.values, e)}${i.kg ? `<br>${i.kg} kg` : ""}${i.band ? `<br>Élastique ${esc(i.band)}` : ""}${e.legs ? "<br>Sollicite les jambes" : ""}</span></div>
+        <div><b>${k + 1}. ${e.name}</b><span class="muted">${c.flemme ? (e.id === "overshoulder" ? "Droite puis gauche" : "Dans l'enchaînement") : target(c.format, c.values, e)}${i.kg ? `<br>${Loads.text(e, i.kg)}` : ""}${i.band ? `<br>Élastique ${esc(i.band)}` : ""}${e.legs ? "<br>Sollicite les jambes" : ""}</span></div>
         <details><summary>Consignes</summary><ul>${e.how.map(h => `<li>${h}</li>`).join("")}</ul></details></div>`; }).join("")}
       <div class="warn">Douleur inhabituelle, croissante ou persistante : arrêtez et demandez un avis médical.</div>`;
   }

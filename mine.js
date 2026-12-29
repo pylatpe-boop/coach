@@ -6,7 +6,7 @@ const Mine = (() => {
   const weights = () => Object.entries(Equipment.get().kettlebells).filter(([, n]) => Number(n) > 0).map(([w]) => Number(w)).sort((a, b) => a - b);
   // Seuls les exercices encore possibles avec le matériel actuel sont lancés.
   function launch(s) {
-    const items = s.items.filter(i => ex(i.id) && Exercises.usable(ex(i.id))).map(i => ({ ...i, kg: ex(i.id).kb ? (weights().includes(i.kg) ? i.kg : weights()[0]) : null }));
+    const items = s.items.filter(i => ex(i.id) && Exercises.usable(ex(i.id))).map(i => ({ ...i, kg: Loads.fix(ex(i.id), i.kg) }));
     return { title: s.name, format: s.format, values: { ...s.values }, items };
   }
   // Bloc ajouté sous la préparation d'une séance libre.
