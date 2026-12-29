@@ -1,4 +1,6 @@
 const app = document.getElementById("app");
+// Module santé masqué à la demande de l'utilisateur. Le code et les bilans sont conservés : remettre true pour le réafficher.
+const HEALTH = false;
 const D = () => Store.data;
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let view = "home", step = 0, message = "";
@@ -49,8 +51,8 @@ function home() {
   const card = (v, title, sub, hi) => `<button class="card${hi ? " hi" : ""}" data-go="${v}"><b>${title}</b><span class="muted">${sub}</span></button>`;
   return `<h1>Mon profil</h1>
   <p class="muted">Vos données restent sur cet appareil.</p>
-  ${card("health", "Santé et limitations", health, !c || due() || D().draft)}
-  ${c && Rules.needsDoctor(c.answers) ? `<div class="warn">Votre dernier bilan signale une douleur forte ou en aggravation. Demandez un avis médical avant de vous entraîner.</div>` : ""}
+  ${HEALTH ? card("health", "Santé et limitations", health, !c || due() || D().draft) : ""}
+  ${HEALTH && c && Rules.needsDoctor(c.answers) ? `<div class="warn">Votre dernier bilan signale une douleur forte ou en aggravation. Demandez un avis médical avant de vous entraîner.</div>` : ""}
   ${card("identity", "Identité sportive", D().identity.weight ? "Renseignée" : "Âge, taille, poids, niveau")}
   ${card("goals", "Objectifs", asList(D().goals.main).length ? "Renseignés" : "Recomposition, muscle, objectifs intermédiaires")}
   ${card("availability", "Disponibilités", D().availability.sessions ? "Renseignées" : "Jours, durée, contraintes")}
@@ -143,7 +145,7 @@ let shown = 0;
 const past = () => { const b = D().checkups[shown]; return `${back("Retour à la santé", "health")}<h1>Bilan du ${fmt(b.date)}</h1>${summary(b.answers)}`; };
 
 function backup() {
-  return `${back()}<h1>Sauvegarde</h1><p class="muted">Version 3</p>
+  return `${back()}<h1>Sauvegarde</h1><p class="muted">Version 4</p>
   <p>Exportez un fichier pour ne pas perdre vos données.</p>
   <div class="warn">Ce fichier contient vos données de santé et n'est pas chiffré. Rangez-le dans un endroit privé et ne le mettez jamais sur GitHub.</div>
   <button class="main" data-act="export">Exporter mes données</button>
@@ -153,9 +155,9 @@ function backup() {
 
 const SLIDES = [
   ["Votre profil", "Remplissez vos informations. Elles restent sur votre iPhone."],
-  ["La santé d'abord", "Répondez aux 10 questions, vérifiez le récapitulatif, puis validez. Une zone non clarifiée reste exclue."],
+  ...(HEALTH ? [["La santé d'abord", "Répondez aux 10 questions, vérifiez le récapitulatif, puis validez. Une zone non clarifiée reste exclue."]] : []),
   ["Sauvegardez", "Exportez régulièrement un fichier depuis « Sauvegarde »."],
-  ["Si la douleur change", "Arrêtez, demandez un avis médical, puis refaites un bilan."]
+  ["En cas de douleur", "Passez l'exercice qui ne vous convient pas. Douleur inhabituelle, croissante ou persistante : arrêtez et demandez un avis médical."]
 ];
 let slide = 0;
 const tutorial = () => `<p class="muted">Tutoriel ${slide + 1} sur ${SLIDES.length} · moins d'une minute</p><h1>${SLIDES[slide][0]}</h1><p>${SLIDES[slide][1]}</p>
