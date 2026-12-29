@@ -333,7 +333,7 @@
   // Séance de la flemme : les trois mouvements et leur enchaînement.
   const two = (hand, mx) => P(st, { hand, mx });
   const curlSteps = [two([124, 122], 0), two([141, 70], 0)];
-  const overSteps = mx => [two([142, 100], 0), two([134, 32], mx * .9), two([98, 60], mx), two([134, 32], mx * .9)];
+  const overSteps = mx => [two([142, 100], 0), two([134, 32], mx * .9), two([112, 57], mx), two([134, 32], mx * .9)];
   const pullSteps = [two([152, 72], 0), two([126, -2], 0), two([97, 42], 0), two([126, -2], 0)];
   const names = (name, list) => list.map(() => name);
   add("Tirage", "kb", [["curl2", "Curl à deux mains", "Biceps, avant-bras", curlSteps, "Kettlebell tenue à deux mains.|Montez sans bouger les coudes.|Redescendez lentement.", { together: true, labels: ["Bras tendus", "Charge à la poitrine"] }]]);
