@@ -254,7 +254,7 @@ const Session = (() => {
 
   function history() {
     const list = D().sessions || [];
-    return `${back()}<h1>Historique</h1>${saved ? `<p class="ok">Séance enregistrée.</p>${Coach.after()}` : ""}${list.length ? "" : `<p class="muted">Aucune séance enregistrée.</p>`}
+    return `${back()}<h1>Historique</h1>${saved ? `<p class="ok">Séance enregistrée.</p>${Coach.after()}${Settings.button()}` : ""}${list.length ? "" : `<p class="muted">Aucune séance enregistrée.</p>`}
     ${list.map(s => `<div class="card"><b>${fmt(s.date)} · ${s.flemme ? "Séance de la flemme" : esc(s.title || FORMATS[s.format] || "")}${s.program ? ` · programme ${esc(s.program.key)}` : ""}</b><span class="muted">${Number(s.minutes)} min${s.interrupted ? " · arrêtée avant la fin" : ""}${s.format === "amrap" ? ` · ${Number(s.rounds)} tours + ${Number(s.extra)} rép.` : ""}<br>Effort : ${EFFORT[s.effort] || "non noté"} · Douleur : ${PAIN[s.pain] || "non notée"}</span>${summary(s.log || [])}</div>`).reverse().join("")}`;
   }
 

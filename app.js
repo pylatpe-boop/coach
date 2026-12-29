@@ -162,7 +162,7 @@ let shown = 0;
 const past = () => { const b = D().checkups[shown]; return `${back("Retour à la santé", "health")}<h1>Bilan du ${fmt(b.date)}</h1>${summary(b.answers)}`; };
 
 function backup() {
-  return `${back()}<h1>Sauvegarde</h1><p class="muted">Version 21</p>
+  return `${back()}<h1>Sauvegarde</h1><p class="muted">Version 22</p>
   <p>Exportez un fichier pour ne pas perdre vos données.</p>
   <div class="warn">Ce fichier contient vos données de santé et n'est pas chiffré. Rangez-le dans un endroit privé et ne le mettez jamais sur GitHub.</div>
   <button class="main" data-act="export">Exporter mes données</button>
@@ -208,7 +208,7 @@ async function exportData() {
       const l = document.createElement("a"); l.href = URL.createObjectURL(file); l.download = name; l.click();
       setTimeout(() => URL.revokeObjectURL(l.href), 1000);
     }
-    D().lastBackup = new Date().toISOString(); Store.save(); message = "Export effectué."; render();
+    D().lastBackup = new Date().toISOString(); Store.save(); message = "Sauvegarde effectuée."; render();
   } catch (e) { if (e.name !== "AbortError") { message = "Export impossible."; render(); } }
 }
 

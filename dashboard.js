@@ -122,7 +122,8 @@ const Dashboard = (() => {
     const create = Program.next() ? "" : `<button class="card" data-go="program"><b>Mon programme</b><span class="muted">Créez un cycle de 4, 6 ou 8 semaines</span></button>`;
     return `<h1>Aujourd'hui</h1>${Settings.reminder()}${Coach.card()}${programmed ? `${Program.today()}<button class="link" data-go="session">Séance libre ›</button>` : today()}${create}${flemmeCard()}<button class="card" data-go="mine"><b>Mes séances</b><span class="muted">${(D().custom || []).length ? `${D().custom.length} séance(s) enregistrée(s)` : "Créez et nommez les vôtres"}</span></button><button class="card" data-go="routes"><b>Parcours kettlebell</b><span class="muted">5 séances de 20 à 30 min</span></button>${week()}${lastCard()}
       <button class="card" data-go="progress"><b>Mon évolution</b><span class="muted">Poids : ${change("weight", "kg")}<br>Tour de taille : ${change("waist", "cm")}</span></button>
-      <button class="card" data-go="timer"><b>Chronomètre</b><span class="muted">Tours, effort et repos</span></button>`;
+      <button class="card" data-go="timer"><b>Chronomètre</b><span class="muted">Tours, effort et repos</span></button>
+      ${Settings.button()}`;
   }
 
   function records() {

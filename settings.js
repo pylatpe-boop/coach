@@ -25,11 +25,13 @@ const Settings = (() => {
     return last ? Date.now() - Date.parse(last) > every * DAY : list.length >= 3;
   }
   const reminder = () => due() ? `<div class="card hi"><b>Pensez à sauvegarder</b><span class="muted">${D().lastBackup ? `Dernier export le ${fmt(D().lastBackup)}.` : "Vos séances n'ont jamais été exportées."} Sans fichier, elles sont perdues si l'application est effacée.</span>
-    <div class="row"><button data-st="later">Plus tard</button><button class="main" data-go="backup">Sauvegarder</button></div></div>` : "";
+    <div class="row"><button data-st="later">Plus tard</button><button class="main" data-act="export">Sauvegarder</button></div></div>` : "";
+  // Ouvre directement le menu d'enregistrement du téléphone.
+  const button = () => `<button data-act="export">Sauvegarder mes données</button><p class="muted center">${D().lastBackup ? `Dernière sauvegarde le ${fmt(D().lastBackup)}` : "Aucune sauvegarde pour le moment"}</p>`;
   function click(d) {
     if (d.st === "test") { Timer.audio(); Timer.beep(1100, 0.4); return Timer.say("Test du son"); }
     conf().snooze = Date.now() + 3 * DAY; Store.save(); render();
   }
   function change(t) { conf()[t.dataset.set] = Number(t.value); Store.save(); render(); }
-  return { page, reminder, click, change };
+  return { button, page, reminder, click, change };
 })();
