@@ -1,0 +1,313 @@
+// Séance guidée : préparation, déroulement, bilan et historique.
+const Session = (() => {
+  const FORMATS = { series: "Séries", circuit: "Circuit", amrap: "AMRAP", emom: "EMOM" };
+  const ABOUT = {
+    series: "Vous validez chaque série, puis le repos démarre tout seul.",
+    circuit: "Effort et repos chronométrés s'enchaînent.",
+    amrap: "Le plus de tours possible de la liste dans le temps donné.",
+    emom: "Au début de chaque minute, faites les répétitions, puis reposez-vous jusqu'à la suivante."
+  };
+  // [libellé, minimum, maximum, pas, valeur de départ]
+  const PARAMS = {
+    sets: ["Séries par exercice", 1, 8, 1, 3], reps: ["Répétitions", 1, 50, 1, 10], rest: ["Repos (secondes)", 0, 300, 15, 60],
+    hold: ["Durée des maintiens (secondes)", 10, 180, 5, 30], rounds: ["Nombre de tours", 1, 10, 1, 3], work: ["Effort (secondes)", 10, 180, 5, 30],
+    pause: ["Repos (secondes)", 0, 180, 5, 15], minutes: ["Durée (minutes)", 4, 45, 1, 12]
+  };
+  const USED = { series: ["sets", "reps", "rest", "hold"], circuit: ["rounds", "work", "pause"], amrap: ["minutes", "reps", "hold"], emom: ["minutes", "reps", "hold"] };
+  const SIDES = ["lunge", "row", "press", "floorpress", "deadbug"];
+  const TEMPLATES = {
+    upper: ["Haut du corps et tronc", ["pushup", "deadbug", "plank"], ["pushup", "row", "press", "floorpress", "deadbug", "plank"]],
+    full: ["Corps entier", ["squat", "pushup", "bridge", "deadbug", "plank"], ["goblet", "pushup", "deadlift", "row", "press", "plank"]]
+  };
+  const EFFORT = ["Facile", "Modéré", "Soutenu", "Dur", "Maximal"], PAIN = ["Aucune", "Légère", "Modérée", "Forte"];
+
+  const ex = id => Exercises.LIST.find(e => e.id === id);
+  const weights = () => Object.entries(Equipment.get().kettlebells).filter(([, n]) => Number(n) > 0).map(([w]) => Number(w)).sort((a, b) => a - b);
+  const available = () => Exercises.LIST.filter(e => !e.kb || weights().length);
+  const unit = e => SIDES.includes(e.id) ? "répétitions par côté" : "répétitions";
+  const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+  const live = () => D().live || null;
+  let swapping = false, alt = false, details = false, phase = 0, previous = null, lastSecond = -1, lock = null, saved = false;
+
+  const item = id => ({ id, kg: ex(id).kb ? weights()[0] || null : null });
+  function template(name) { return TEMPLATES[name][weights().length ? 2 : 1].map(item); }
+  function plan() {
+    let p = D().plan;
+    if (!p || !FORMATS[p.format] || !Array.isArray(p.items)) p = D().plan = { format: "series", template: "upper", items: template("upper"), values: {} };
+    p.items = p.items.filter(i => ex(i.id) && (!ex(i.id).kb || weights().length));
+    p.items.forEach(i => { if (ex(i.id).kb && !weights().includes(i.kg)) i.kg = weights()[0]; });
+    Object.entries(PARAMS).forEach(([k, [, min, max, , def]]) => { const n = Number(p.values[k]); p.values[k] = Number.isFinite(n) && p.values[k] !== undefined ? Math.min(max, Math.max(min, Math.round(n))) : def; });
+    return p;
+  }
+
+  // Étapes : set (série), rest, work (circuit), minute (EMOM), amrap, prep.
+  function steps(p) {
+    const v = p.values, n = p.items.length, out = [];
+    if (p.format === "series") {
+      p.items.forEach((_, k) => { for (let s = 1; s <= v.sets; s++) out.push({ type: "set", k, n: s }, { type: "rest", d: v.rest }); });
+      out.pop();
+      return out.filter(s => s.type !== "rest" || s.d);
+    }
+    out.push({ type: "prep", d: 10 });
+    if (p.format === "circuit") {
+      for (let r = 1; r <= v.rounds; r++) p.items.forEach((_, k) => out.push({ type: "work", k, n: r, d: v.work }, { type: "rest", d: v.pause }));
+      out.pop();
+      return out.filter(s => s.type !== "rest" || s.d);
+    }
+    if (p.format === "emom") for (let m = 0; m < v.minutes; m++) out.push({ type: "minute", k: m % n, n: m + 1, d: 60 });
+    else out.push({ type: "amrap", d: v.minutes * 60 });
+    return out;
+  }
+
+  const step = () => live().steps[live().i];
+  const isHold = s => s.type === "set" && ex(live().items[s.k].id).hold;
+  const duration = s => isHold(s) ? live().values.hold + 5 : s.d || 0; // 5 s pour se placer
+  const elapsed = () => live().elapsed + (live().since ? (Date.now() - live().since) / 1000 : 0);
+
+  function sound(type) {
+    const s = step(), e = s.k === undefined ? null : ex(live().items[s.k].id);
+    Timer.beep(type === "rest" ? 520 : 1100, 0.4);
+    if (s.type === "rest") { const next = live().steps[live().i + 1]; Timer.say(`Repos. Ensuite, ${ex(live().items[next.k].id).name}`); }
+    else if (s.type === "prep") Timer.say("Préparez-vous");
+    else if (s.type === "amrap") Timer.say("C'est parti");
+    else Timer.say(e.name);
+  }
+  function enter(i, carry = 0) {
+    const l = live();
+    l.i = i; l.elapsed = carry; lastSecond = -1; swapping = false;
+    if (l.since) l.since = Date.now();
+    if (i >= l.steps.length) return finish(false);
+    l.reps = l.values.reps; alt = false;
+    Store.save(); sound(step().type);
+  }
+  function finish(interrupted) {
+    const l = live();
+    l.ended = Date.now(); l.since = null; l.interrupted = interrupted; release();
+    if (!interrupted) { Timer.beep(1320, 0.6); Timer.say("Séance terminée, bravo"); } else Timer.hush();
+    Store.save();
+  }
+  function record(extra) {
+    const s = step(), it = live().items[s.k];
+    live().log[live().i] = { id: it.id, kg: it.kg, ...extra };
+  }
+
+  async function wake() {
+    if (!navigator.wakeLock) return;
+    try { const l = await navigator.wakeLock.request("screen"); release(); if (live() && live().since) lock = l; else l.release(); } catch (e) {}
+  }
+  function release() { if (lock) lock.release().catch(() => {}); lock = null; }
+  function run() { Timer.audio(); live().since = Date.now(); wake(); }
+  function pause() { live().elapsed = elapsed(); live().since = null; Timer.hush(); release(); Store.save(); }
+
+  function tick() {
+    const l = live();
+    if (!l || l.ended || !l.since) return;
+    let s = step(), d = duration(s), t = elapsed(), changed = false;
+    // Après un passage en arrière-plan, les étapes chronométrées écoulées sont rattrapées.
+    while (d && t >= d) {
+      if (s.type === "work" || s.type === "set") record(s.type === "work" ? { seconds: s.d } : { seconds: l.values.hold });
+      t -= d; changed = true;
+      enter(l.i + 1, t);
+      if (l.ended) break;
+      s = step(); d = duration(s);
+    }
+    if (changed) { if (view === "session") render(); return; }
+    const left = Math.ceil(d - t);
+    if (d && left !== lastSecond) {
+      lastSecond = left;
+      if (left <= 3) Timer.beep();
+      else if (isHold(s) && left === l.values.hold) { Timer.beep(1100, 0.4); Timer.say("Tenez"); }
+    }
+    paint();
+  }
+  function paint() {
+    const el = document.getElementById("se-time"), l = live();
+    if (!el || !l || l.ended) return;
+    const s = step(), d = duration(s), left = d ? Math.ceil(d - elapsed()) : 0;
+    el.textContent = isHold(s) && left > l.values.hold ? `Prêt ${left - l.values.hold}` : clock(left);
+  }
+
+  const stepper = (key, value, label) => `<p><b>${label}</b></p><div class="row stepper"><button data-se="adj" data-k="${key}" data-d="-1" aria-label="Diminuer : ${label}">−</button><b>${value}</b><button data-se="adj" data-k="${key}" data-d="1" aria-label="Augmenter : ${label}">+</button></div>`;
+  const legsTag = e => e.legs ? "sollicite les jambes" : "";
+  const options = (skip, placeholder) => `<option value="">${placeholder}</option>` + available().filter(e => e.id !== skip).map(e => `<option value="${e.id}">${e.name}${e.legs ? " (jambes)" : ""}</option>`).join("");
+  const kgSelect = (attr, value, label) => `<select ${attr} aria-label="${label}">${weights().map(w => `<option value="${w}" ${w === value ? "selected" : ""}>${w} kg</option>`).join("")}</select>`;
+
+  function prepare() {
+    const p = plan(), list = p.items.length ? steps(p) : [];
+    const seconds = list.reduce((t, s) => t + (s.d || (ex(p.items[s.k].id).hold ? p.values.hold + 5 : p.values.reps * 3)), 0);
+    return `${back()}<h1>Séance guidée</h1>
+    <details><summary>Comment ça marche ? (30 secondes)</summary><p>1. Choisissez un format et une séance prête.</p><p>2. Modifiez la liste si besoin, puis « Démarrer ».</p><p>3. Pendant la séance : validez vos séries, ou « Passer » pour remplacer un exercice.</p><p>4. À la fin, notez effort et douleur.</p></details>
+    <p><b>Format</b></p><div class="grid">${Object.entries(FORMATS).map(([k, t]) => `<button data-se="format" data-v="${k}" aria-pressed="${p.format === k}">${t}</button>`).join("")}</div>
+    <p class="muted">${ABOUT[p.format]}</p>
+    <p><b>Séance prête</b></p><div class="grid">${Object.entries(TEMPLATES).map(([k, t]) => `<button data-se="template" data-v="${k}" aria-pressed="${p.template === k}">${t[0]}</button>`).join("")}</div>
+    <h2>Exercices</h2>
+    ${p.items.map((i, k) => `<div class="card"><b>${ex(i.id).name}</b><span class="muted">${legsTag(ex(i.id))}</span>
+      <div class="row">${ex(i.id).kb ? kgSelect(`data-sev="kg" data-k="${k}"`, i.kg, "Charge") : "<span></span>"}<button data-se="up" data-k="${k}" aria-label="Monter ${ex(i.id).name}" ${k ? "" : "disabled"}>↑</button><button data-se="remove" data-k="${k}" aria-label="Retirer ${ex(i.id).name}">✕</button></div></div>`).join("")}
+    <select data-sev="add" aria-label="Ajouter un exercice">${options("", "+ Ajouter un exercice")}</select>
+    <h2>Réglages</h2>${USED[p.format].map(k => stepper(k, p.values[k], PARAMS[k][0])).join("")}
+    <p class="muted">${p.items.length ? `Durée estimée : environ ${Math.max(1, Math.round(seconds / 60))} min, hors échauffement.` : "Ajoutez au moins un exercice."}</p>
+    <div class="warn">L'application ne filtre rien selon votre santé : relisez la liste avant de démarrer.</div>
+    <button class="main" data-se="start" ${p.items.length ? "" : "disabled"}>Démarrer</button>`;
+  }
+
+  function running() {
+    const l = live(), s = step(), paused = !l.since;
+    const resting = s.type === "rest" || s.type === "prep";
+    // Pendant un repos, on montre l'exercice qui arrive.
+    const k = s.type === "amrap" ? l.shown % l.items.length : resting ? l.steps[l.i + 1]?.k ?? 0 : s.k;
+    const it = l.items[s.type === "amrap" || resting ? (l.steps[l.i + 1]?.type === "amrap" ? 0 : k) : k], e = ex(it.id);
+    const view2 = Exercises.VIEWS[e.id], hold = isHold(s), reps = s.type === "set" && !hold;
+    const title = s.type === "prep" ? "Préparez-vous" : s.type === "rest" ? "Repos" : s.type === "amrap" ? "AMRAP" : s.type === "minute" ? `Minute ${s.n} sur ${l.values.minutes}` : s.type === "work" ? `Effort · tour ${s.n} sur ${l.values.rounds}` : `Série ${s.n} sur ${l.values.sets}`;
+    const load = e.kb ? `<p><b>Charge</b></p><div class="row">${kgSelect(`data-sev="livekg" data-k="${l.items.indexOf(it)}"`, it.kg, "Charge")}</div>` : "";
+    const done = l.log[l.i];
+    let action = "";
+    if (reps) action = `${stepper("done", l.reps, SIDES.includes(e.id) ? "Répétitions faites par côté" : "Répétitions faites")}${load}<button class="main big" data-se="valid">Série faite</button>`;
+    else if (s.type === "minute") action = `<p class="center">${e.hold ? `${l.values.hold} secondes` : `${l.values.reps} ${unit(e)}`}</p>${load}<button class="main big" data-se="minute" ${done ? "disabled" : ""}>${done ? "Minute validée" : "Fait"}</button>`;
+    else if (s.type === "amrap") action = `<button class="main big" data-se="round">Tour terminé (${l.rounds})</button>
+      <div class="card">${l.items.map((i, n) => `<button class="link" data-se="show" data-k="${n}">${ex(i.id).name} · ${ex(i.id).hold ? `${l.values.hold} s` : `${l.values.reps}${SIDES.includes(i.id) ? " par côté" : ""}`}${i.kg ? ` · ${i.kg} kg` : ""}</button><br>`).join("")}</div>`;
+    else if (s.type === "rest") action = `<button data-se="more">+ 15 secondes</button>`;
+    return `<button class="link" data-se="leave">‹ Accueil (la séance se met en pause)</button><p class="muted">Étape ${l.i + 1} sur ${l.steps.length}</p><div class="bar"><i style="width:${100 * l.i / l.steps.length}%"></i></div>
+    <div class="center"><div class="phase ${s.type === "rest" ? "rest" : "work"}">${paused ? "En pause" : title}</div><h1>${resting ? "Ensuite : " : ""}${e.name}</h1>${duration(s) ? `<div id="se-time" class="${s.type === "rest" ? "rest" : ""}"></div>` : ""}</div>
+    <div class="card center"><svg id="se-svg" viewBox="0 -16 240 248" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Animation : ${e.name}" data-id="${e.id}">${alt && view2.name === "Dessus" ? "" : `<path d="M10 221H230" stroke="#3a424d" stroke-width="3"/>`}<g id="se-figure"></g></svg><div id="se-label"></div>
+      ${view2 ? `<button class="link" data-se="view">Voir ${alt ? "de profil" : view2.name === "Face" ? "de face" : "de dessus"}</button>` : ""}</div>
+    ${action}
+    ${swapping ? `<div class="card"><b>Passer « ${e.name} »</b><select data-sev="swap" aria-label="Remplacer par">${options(e.id, "Remplacer par…")}</select><p> </p><button data-se="skip">Passer sans remplacer</button> <button data-se="cancel">Annuler</button></div>` : s.type === "prep" ? "" : `<button class="big" data-se="swap">Passer cet exercice</button>`}
+    <button data-se="toggle">${paused ? "Reprendre" : "Pause"}</button>
+    <div class="grid"><button data-se="prev" ${l.i ? "" : "disabled"}>Précédent</button><button data-se="next">Suivant</button></div>
+    <details data-se-details ${details ? "open" : ""}><summary>Consignes</summary><ul>${e.how.map(h => `<li>${h}</li>`).join("")}</ul><p><b>Respiration :</b> ${e.breath}</p><p><b>Posture :</b> ${e.posture}</p><p><b>Erreurs :</b> ${e.errors.join(", ")}.</p></details>
+    <div class="warn">Douleur inhabituelle, croissante ou persistante : arrêtez et demandez un avis médical.</div>
+    <div class="grid"><button data-se="beeps" aria-pressed="${!!D().timer?.beeps}">Bips</button><button data-se="voice" aria-pressed="${!!D().timer?.voice}">Voix</button></div>
+    <button data-se="stop">Arrêter la séance</button>`;
+  }
+
+  // Regroupe les séries enregistrées par exercice.
+  function summary(entries) {
+    const by = {};
+    entries.filter(Boolean).forEach(x => { if (ex(x.id)) (by[x.id] = by[x.id] || []).push(`${x.seconds ? `${Number(x.seconds)} s` : `${Number(x.reps)} rép.`}${x.kg ? ` à ${Number(x.kg)} kg` : ""}`); });
+    return Object.entries(by).map(([id, v]) => `<p><b>${ex(id).name}</b> <span class="muted">${v.join(" · ")}</span></p>`).join("") || `<p class="muted">Aucune série validée.</p>`;
+  }
+  const choice = (key, list, value) => `<div class="grid">${list.map((t, i) => `<button data-se="note" data-k="${key}" data-v="${i}" aria-pressed="${value === i}">${t}</button>`).join("")}</div>`;
+  function ending() {
+    const l = live(), amrap = l.format === "amrap";
+    return `<h1>${l.interrupted ? "Séance arrêtée" : "Séance terminée"}</h1><div class="card">${amrap ? `<p>${l.rounds} tours complets</p>` : summary(l.log)}</div>
+    ${amrap ? stepper("rounds", l.rounds, "Tours complets") + stepper("extra", l.extra, "Répétitions en plus") : ""}
+    <p><b>Effort ressenti</b></p>${choice("effort", EFFORT, l.effort)}
+    <p><b>Douleur</b></p>${choice("pain", PAIN, l.pain)}
+    ${l.pain >= 2 ? `<div class="warn">Si la douleur est inhabituelle, augmente ou persiste, ne reprenez pas avant un avis médical.</div>` : ""}
+    <button class="main" data-se="save">Enregistrer la séance</button><button data-se="discard">Ne pas enregistrer</button>`;
+  }
+
+  function history() {
+    const list = D().sessions || [];
+    return `${back()}<h1>Historique</h1>${saved ? `<p class="ok">Séance enregistrée.</p>` : ""}${list.length ? "" : `<p class="muted">Aucune séance enregistrée.</p>`}
+    ${list.map(s => `<div class="card"><b>${fmt(s.date)} · ${esc(FORMATS[s.format] || "")}</b><span class="muted">${Number(s.minutes)} min${s.interrupted ? " · arrêtée avant la fin" : ""}${s.format === "amrap" ? ` · ${Number(s.rounds)} tours + ${Number(s.extra)} rép.` : ""}<br>Effort : ${EFFORT[s.effort] || "non noté"} · Douleur : ${PAIN[s.pain] || "non notée"}</span>${summary(s.log || [])}</div>`).reverse().join("")}`;
+  }
+
+  function start() {
+    const p = plan();
+    D().live = { format: p.format, values: { ...p.values }, items: p.items.map(i => ({ ...i })), steps: steps(p), i: 0, elapsed: 0, since: null, started: Date.now(), ended: null, log: [], rounds: 0, extra: 0, shown: 0, effort: null, pain: null };
+    Timer.cfg(); run(); enter(0);
+  }
+  function drop(k) {
+    const l = live(), rest = l.steps.slice(l.i).filter(s => s.k !== k);
+    // Retire les repos en trop après suppression des séries de l'exercice.
+    const clean = rest.filter((s, n) => s.type !== "rest" || (rest[n + 1] && rest[n + 1].type !== "rest" && (n > 0 || (l.i > 0 && l.steps[l.i - 1].type !== "rest"))));
+    l.steps = [...l.steps.slice(0, l.i), ...clean];
+  }
+  function save() {
+    const l = live();
+    (D().sessions = D().sessions || []).push({ date: new Date(l.started).toISOString(), format: l.format, minutes: Math.max(1, Math.round((l.ended - l.started) / 60000)), interrupted: l.interrupted, log: l.log.filter(Boolean), rounds: l.rounds, extra: l.extra, items: l.items, effort: l.effort, pain: l.pain });
+    D().live = null; Store.save(); saved = true; go("history");
+  }
+
+  function click(d) {
+    const a = d.se, l = live(), y = scrollY;
+    let top = false;
+    if (a === "format") plan().format = d.v;
+    else if (a === "template") { const p = plan(); p.template = d.v; p.items = template(d.v); }
+    else if (a === "remove") plan().items.splice(Number(d.k), 1);
+    else if (a === "up") { const list = plan().items, k = Number(d.k); [list[k - 1], list[k]] = [list[k], list[k - 1]]; }
+    else if (a === "start") { start(); top = true; }
+    else if (a === "adj") {
+      const n = Number(d.d);
+      if (d.k === "done") l.reps = Math.min(100, Math.max(0, l.reps + n));
+      else if (d.k === "rounds" || d.k === "extra") l[d.k] = Math.max(0, l[d.k] + n);
+      else { const p = plan(), [, min, max, inc] = PARAMS[d.k]; p.values[d.k] = Math.min(max, Math.max(min, p.values[d.k] + inc * n)); }
+    }
+    else if (!l) return;
+    else if (a === "leave") { if (l.since) pause(); return go("home"); }
+    else if (a === "valid") { record({ reps: l.reps }); if (!l.since) run(); enter(l.i + 1); top = true; }
+    else if (a === "minute") { record(ex(l.items[step().k].id).hold ? { seconds: l.values.hold } : { reps: l.values.reps }); }
+    else if (a === "round") { l.rounds++; Timer.beep(); }
+    else if (a === "show") { l.shown = Number(d.k); alt = false; }
+    else if (a === "more") step().d += 15;
+    else if (a === "view") alt = !alt;
+    else if (a === "swap") { swapping = true; }
+    else if (a === "cancel") swapping = false;
+    else if (a === "skip") { skip(); top = true; }
+    else if (a === "toggle") l.since ? pause() : run();
+    else if (a === "prev") { enter(l.i - 1); top = true; }
+    else if (a === "next") { enter(l.i + 1); top = true; }
+    else if (a === "beeps" || a === "voice") { const c = Timer.cfg(); c[a] = !c[a]; if (a === "voice" && !c.voice) Timer.hush(); }
+    else if (a === "stop") { if (!confirm("Arrêter la séance ? Les séries validées sont gardées.")) return; finish(true); top = true; }
+    else if (a === "note") l[d.k] = Number(d.v);
+    else if (a === "save") return save();
+    else if (a === "discard") { if (!confirm("Supprimer cette séance ?")) return; D().live = null; top = true; }
+    Store.save(); render(); scrollTo(0, top ? 0 : y);
+  }
+  function currentK() {
+    const l = live(), s = step();
+    return s.type === "amrap" ? l.shown % l.items.length : s.k ?? l.steps[l.i + 1]?.k ?? 0;
+  }
+  function skip() {
+    const l = live(), s = step(), k = currentK();
+    swapping = false;
+    if (s.type === "amrap") {
+      l.items.splice(k, 1); l.shown = 0;
+      if (!l.items.length) finish(true);
+    } else {
+      drop(k);
+      if (l.i >= l.steps.length) finish(false); else enter(l.i);
+    }
+  }
+  function change(t) {
+    const what = t.dataset.sev, k = Number(t.dataset.k);
+    if (what === "kg") plan().items[k].kg = Number(t.value);
+    else if (what === "add" && t.value) plan().items.push(item(t.value));
+    else if (what === "livekg") live().items[k].kg = Number(t.value);
+    else if (what === "swap" && t.value) {
+      const l = live(), j = currentK(), fresh = item(t.value);
+      // Les séries déjà faites gardent leur exercice : le journal mémorise son nom.
+      l.items[j] = fresh; swapping = false; l.elapsed = 0; if (l.since) l.since = Date.now(); Timer.say(ex(t.value).name);
+    }
+    Store.save(); const y = scrollY; render(); scrollTo(0, y);
+  }
+
+  function draw() {
+    const g = document.getElementById("se-figure");
+    if (!g) return;
+    const e = ex(document.getElementById("se-svg").dataset.id), { s, index } = Exercises.at(e, phase);
+    g.innerHTML = alt && Exercises.VIEWS[e.id] ? Exercises.altFigure(e, s) : Exercises.figure(e, s);
+    document.getElementById("se-label").textContent = e.labels[index];
+  }
+  function loop(time) {
+    const dt = previous ? Math.min(100, time - previous) : 0;
+    previous = time;
+    const svg = document.getElementById("se-svg");
+    if (svg && live() && live().since) {
+      const e = ex(svg.dataset.id), perFrame = e.hold ? 2500 : e.id === "swing" ? 550 : 1400;
+      phase = (phase + dt / (perFrame * e.frames.length)) % 1;
+      draw();
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  setInterval(tick, 100);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && live() && live().since) { Timer.audio(); wake(); tick(); } });
+  document.addEventListener("toggle", e => { if (e.target.matches && e.target.matches("[data-se-details]")) details = e.target.open; }, true);
+  // Après fermeture de l'application, la séance reprend en pause.
+  if (Store.data.live) Store.data.live.since = null;
+
+  const html = () => !live() ? prepare() : live().ended ? ending() : running();
+  return { html, history, click, change, draw, paint, reset: () => { saved = false; swapping = false; }, active: () => !!live() };
+})();

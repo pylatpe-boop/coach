@@ -139,5 +139,5 @@ const Timer = (() => {
 
   setInterval(tick, 100);
   document.addEventListener("visibilitychange", () => { if (!document.hidden && running) { audio(); wake(); tick(); } });
-  return { html, click, change, paint };
+  return { html, click, change, paint, cfg, audio, beep, say, hush };
 })();

@@ -58,7 +58,9 @@ function home() {
   ${card("availability", "Disponibilités", D().availability.sessions ? "Renseignées" : "Jours, durée, contraintes")}
   ${card("equipment", "Matériel", Equipment.count() ? `${Equipment.count()} élément(s)` : "Kettlebells, élastiques, accessoires")}
   <h2>Mon coach</h2>
-  ${card("timer", "Chronomètre", "Tours, effort et repos", true)}
+  ${card("session", "Séance guidée", Session.active() ? "Séance en cours : reprendre" : "Séries, circuit, AMRAP, EMOM", true)}
+  ${card("history", "Historique", D().sessions?.length ? `${D().sessions.length} séance(s)` : "Aucune séance")}
+  ${card("timer", "Chronomètre", "Tours, effort et repos")}
   ${card("exercises", "Bibliothèque d'exercices", "Démonstrations animées")}
   <h2>Mes données</h2>
   ${card("backup", "Sauvegarde", D().lastBackup ? `Dernier export le ${fmt(D().lastBackup)}` : "Aucun export pour le moment")}
@@ -150,7 +152,7 @@ let shown = 0;
 const past = () => { const b = D().checkups[shown]; return `${back("Retour à la santé", "health")}<h1>Bilan du ${fmt(b.date)}</h1>${summary(b.answers)}`; };
 
 function backup() {
-  return `${back()}<h1>Sauvegarde</h1><p class="muted">Version 8</p>
+  return `${back()}<h1>Sauvegarde</h1><p class="muted">Version 9</p>
   <p>Exportez un fichier pour ne pas perdre vos données.</p>
   <div class="warn">Ce fichier contient vos données de santé et n'est pas chiffré. Rangez-le dans un endroit privé et ne le mettez jamais sur GitHub.</div>
   <button class="main" data-act="export">Exporter mes données</button>
@@ -163,6 +165,7 @@ const SLIDES = [
   ...(HEALTH ? [["La santé d'abord", "Répondez aux 10 questions, vérifiez le récapitulatif, puis validez. Une zone non clarifiée reste exclue."]] : []),
   ["Votre matériel", "Ouvrez « Matériel » et ajoutez ce que vous possédez avec les boutons."],
   ["Le chronomètre", "Réglez tours, effort et repos, puis Démarrer. Gardez l'application affichée."],
+  ["La séance guidée", "Choisissez un format et une séance, modifiez la liste, puis Démarrer. « Passer » remplace un exercice."],
   ["Les exercices", "Ouvrez « Bibliothèque » : animation, ralenti, étape par étape et consignes."],
   ["Sauvegardez", "Exportez régulièrement un fichier depuis « Sauvegarde »."],
   ["En cas de douleur", "Passez l'exercice qui ne vous convient pas. Douleur inhabituelle, croissante ou persistante : arrêtez et demandez un avis médical."]
@@ -172,10 +175,11 @@ const tutorial = () => `<p class="muted">Tutoriel ${slide + 1} sur ${SLIDES.leng
   <button class="main" data-act="slide">${slide === SLIDES.length - 1 ? "C'est compris" : "Suivant"}</button><button data-act="skip">Passer</button>`;
 
 function render() {
-  const pages = { exercises: Exercises.html, equipment: Equipment.html, timer: Timer.html, home, health, question, recap, past, backup, tutorial, identity: () => form("identity"), goals: () => form("goals"), availability: () => form("availability") };
+  const pages = { session: Session.html, history: Session.history, exercises: Exercises.html, equipment: Equipment.html, timer: Timer.html, home, health, question, recap, past, backup, tutorial, identity: () => form("identity"), goals: () => form("goals"), availability: () => form("availability") };
   app.innerHTML = (Store.error ? `<div class="warn">${Store.error} Restaurez une sauvegarde depuis « Sauvegarde ».</div>` : "") + (message ? `<div class="warn" role="status">${esc(message)}</div>` : "") + pages[view]();
   if (view === "timer") Timer.paint();
   if (view === "exercises") Exercises.draw();
+  if (view === "session") { Session.draw(); Session.paint(); }
 }
 
 async function exportData() {
@@ -194,13 +198,14 @@ async function exportData() {
 app.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   const d = b.dataset;
-  if (d.ex) Exercises.click(d);
+  if (d.se) Session.click(d);
+  else if (d.ex) Exercises.click(d);
   else if (d.eq) Equipment.click(d);
   else if (d.tm) Timer.click(d);
   else if (d.go === "prev") { step--; go("question"); }
   else if (d.go === "correct") { step = 0; go("question"); }
   else if (d.go === "tutorial") { slide = 0; go("tutorial"); }
-  else if (d.go) { Exercises.reset(); go(d.go); }
+  else if (d.go) { Exercises.reset(); Session.reset(); go(d.go); }
   else if (d.view) { shown = Number(d.view); go("past"); }
   else if (d.profile) {
     const o = D()[d.profile], v = d.value, list = asList(o[d.id]);
@@ -238,6 +243,7 @@ app.addEventListener("input", e => {
 });
 app.addEventListener("change", e => {
   const t = e.target;
+  if (t.dataset.sev) Session.change(t);
   if (t.dataset.eqs) Equipment.change(t);
   if (t.dataset.tmv) Timer.change(t);
   if (t.id === "agree") document.getElementById("validate").disabled = !t.checked || !zonesDone(D().draft);
