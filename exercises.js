@@ -55,7 +55,43 @@ const Exercises = (() => {
     { id: "floorpress", name: "Développé au sol", kb: true, muscles: "Pectoraux, triceps, épaules", track: "w",
       frames: [P(lying, { hand: [93, 180] }), P(lying, { hand: [71, 147] })], labels: ["Coude au sol", "Bras tendu"],
       how: ["Allongé, genoux pliés, kettlebell tenue au-dessus du coude.", "Poussez jusqu'à tendre le bras.", "Redescendez jusqu'à poser doucement le coude."],
-      breath: "Soufflez en poussant.", posture: "Épaule posée, poignet droit.", errors: ["Poser le coude brutalement", "Coude très écarté"], tip: "Installez la charge à deux mains, sur le côté." }
+      breath: "Soufflez en poussant.", posture: "Épaule posée, poignet droit.", errors: ["Poser le coude brutalement", "Coude très écarté"], tip: "Installez la charge à deux mains, sur le côté." },
+    { id: "superman", name: "Superman", muscles: "Bas du dos, fessiers, arrière des épaules", track: null,
+      frames: [{ h: [110, 208], t: 0, arm: [0, 61], f: [18, 209] }, { h: [110, 208], t: -15, arm: [-14, 61], f: [21, 186] }], labels: ["Au sol", "Bras et jambes levés"],
+      how: ["À plat ventre, bras tendus devant.", "Levez légèrement bras, poitrine et jambes.", "Tenez une seconde, puis reposez."], breath: "Soufflez en levant.", posture: "Regard vers le sol, nuque longue.", errors: ["Monter trop haut", "Casser la nuque"], tip: "Plus facile : levez seulement les bras." },
+    { id: "hollow", name: "Gainage creux", muscles: "Abdominaux", track: null, hold: true,
+      frames: [{ h: [120, 208], t: -160, arm: [195, 60], f: [208, 182] }, { h: [120, 208], t: -158, arm: [197, 60], f: [208, 180] }], labels: ["Tenez la position", "Respirez"],
+      how: ["Sur le dos, bas du dos plaqué au sol.", "Décollez épaules et jambes.", "Tenez sans que le dos se creuse."], breath: "Respiration courte et régulière.", posture: "Menton légèrement rentré.", errors: ["Dos qui se décolle", "Apnée"], tip: "Plus facile : genoux pliés et bras le long du corps." },
+    { id: "climber", name: "Mountain climber", legs: true, muscles: "Gainage, épaules, cuisses, cardio", track: null,
+      frames: [{ h: [120, 172], t: -20, hand: [178, 212], f: [115, 205], f2: [40, 212] }, { h: [120, 172], t: -20, hand: [178, 212], f: [40, 212], f2: [115, 205] }], labels: ["Genou vers la poitrine", "Autre jambe"],
+      how: ["Position de pompe, bras tendus.", "Ramenez un genou vers la poitrine.", "Alternez à un rythme contrôlé."], breath: "Respirez sans bloquer.", posture: "Bassin stable, épaules au-dessus des mains.", errors: ["Fesses trop hautes", "Rythme non contrôlé"], tip: "Plus facile : posez chaque pied lentement." },
+    { id: "pike", name: "Pompes piquées", muscles: "Épaules, triceps", track: "s",
+      frames: [{ h: [105, 124], t: 40, hand: [178, 212], f: [72, 212] }, { h: [110, 134], t: 60, hand: [178, 212], f: [72, 212] }], labels: ["Bras tendus", "Tête près du sol"],
+      how: ["Mains au sol, bassin haut, en V inversé.", "Pliez les coudes pour approcher la tête du sol.", "Repoussez jusqu'à tendre les bras."], breath: "Inspirez en descendant, soufflez en poussant.", posture: "Ventre serré, coudes vers l'arrière.", errors: ["Coudes écartés", "Tête qui touche brutalement"], tip: "Commencez avec une petite amplitude." },
+    { id: "kbcurl", name: "Curl", kb: true, muscles: "Biceps, avant-bras", track: "w",
+      frames: [P(stand, { arm: [88, 61] }), P(stand, { arm: [25, 21] })], labels: ["Bras tendu", "Charge à l'épaule"],
+      how: ["Debout, kettlebell en main.", "Pliez le coude sans le déplacer.", "Redescendez lentement. Changez de bras."], breath: "Soufflez en montant.", posture: "Coude collé au corps.", errors: ["Balancer le buste", "Avancer le coude"], tip: "À deux mains sur une seule charge si elle est lourde." },
+    { id: "triceps", name: "Extension triceps", kb: true, muscles: "Triceps", track: "w",
+      frames: [P(stand, { hand: [99, 48] }), P(stand, { hand: [124, -1] })], labels: ["Charge derrière la tête", "Bras tendus"],
+      how: ["Kettlebell tenue à deux mains au-dessus de la tête.", "Descendez-la derrière la tête en pliant les coudes.", "Tendez les bras sans bouger les coudes."], breath: "Soufflez en tendant.", posture: "Côtes basses, coudes vers l'avant.", errors: ["Cambrer le dos", "Coudes qui s'écartent"], tip: "Commencez léger : la charge passe près de la tête." },
+    { id: "pullover", name: "Pull-over au sol", kb: true, muscles: "Grand dorsal, pectoraux, gainage", track: "w",
+      frames: [P(lying, { arm: [-90, 60] }), P(lying, { arm: [-168, 60] })], labels: ["Bras à la verticale", "Bras derrière la tête"],
+      how: ["Allongé, genoux pliés, kettlebell à deux mains.", "Descendez-la derrière la tête, bras presque tendus.", "Ramenez-la au-dessus de la poitrine."], breath: "Inspirez en descendant, soufflez en remontant.", posture: "Bas du dos au sol.", errors: ["Dos qui se cambre", "Descendre trop bas"], tip: "Arrêtez-vous avant toute gêne à l'épaule." },
+    { id: "bandrow", name: "Tirage élastique", band: true, anchor: [228, 72], muscles: "Dos, biceps", track: "w",
+      frames: [P(stand, { hand: [182, 70] }), P(stand, { hand: [128, 86] })], labels: ["Bras tendus", "Coudes en arrière"],
+      how: ["Fixez l'élastique à un point solide, à hauteur de poitrine.", "Tirez les coudes le long du corps.", "Revenez lentement."], breath: "Soufflez en tirant.", posture: "Buste droit, épaules basses.", errors: ["Se pencher en arrière", "Hausser les épaules"], tip: "Vérifiez que l'ancrage ne peut pas lâcher." },
+    { id: "bandpress", name: "Développé poitrine élastique", band: true, anchor: [14, 72], muscles: "Pectoraux, triceps, épaules", track: "w",
+      frames: [P(stand, { hand: [134, 75] }), P(stand, { hand: [182, 64] })], labels: ["Mains à la poitrine", "Bras tendus"],
+      how: ["Élastique fixé derrière vous, à hauteur de poitrine.", "Poussez les mains droit devant.", "Revenez lentement."], breath: "Soufflez en poussant.", posture: "Ventre serré, dos droit.", errors: ["Cambrer", "Retour trop rapide"], tip: "Éloignez-vous de l'ancrage pour durcir." },
+    { id: "bandcurl", name: "Curl élastique", band: true, anchor: [124, 218], muscles: "Biceps", track: "w",
+      frames: [P(stand, { arm: [88, 61] }), P(stand, { arm: [25, 21] })], labels: ["Bras tendus", "Mains aux épaules"],
+      how: ["Debout sur l'élastique.", "Pliez les coudes sans les déplacer.", "Redescendez lentement."], breath: "Soufflez en montant.", posture: "Coudes collés au corps.", errors: ["Balancer le buste", "Lâcher la tension"], tip: "Écartez les pieds pour durcir." },
+    { id: "bandoverhead", name: "Développé épaule élastique", band: true, anchor: [120, 218], muscles: "Épaules, triceps", track: "w",
+      frames: [P(stand, { hand: [141, 72] }), P(stand, { hand: [126, 0] })], labels: ["Mains aux épaules", "Bras tendus"],
+      how: ["Debout sur l'élastique, mains aux épaules.", "Poussez vers le plafond.", "Redescendez avec contrôle."], breath: "Soufflez en poussant.", posture: "Fessiers et ventre serrés.", errors: ["Cambrer le dos", "Élastique mal tenu sous les pieds"], tip: "Vérifiez l'élastique avant de commencer." },
+    { id: "pushdown", name: "Triceps à l'élastique", band: true, anchor: [176, -10], muscles: "Triceps", track: "w",
+      frames: [P(stand, { arm: [33, 31] }), P(stand, { arm: [84, 61] })], labels: ["Coudes pliés", "Bras tendus"],
+      how: ["Élastique fixé en hauteur, à un point solide.", "Coudes au corps, tendez les bras vers le bas.", "Remontez lentement."], breath: "Soufflez en poussant.", posture: "Buste droit, coudes immobiles.", errors: ["Coudes qui bougent", "S'aider du poids du corps"], tip: "Vérifiez que l'ancrage ne peut pas lâcher." }
   ];
 
   const rad = d => d * Math.PI / 180;
@@ -95,94 +131,144 @@ const Exercises = (() => {
       const a = ends(pa), b = ends(pb);
       pose = { h: mixP(a.h, b.h, x), t: mix(a.t, b.t, x), hand: mixP(a.hand, b.hand, x), hand2: mixP(a.hand2, b.hand2, x), f: mixP(a.f, b.f, x), f2: mixP(a.f2, b.f2, x) };
     }
-    return { s: solve(pose), index: raw < 0.5 ? i : (i + 1) % n };
+    const s = solve(pose);
+    ["hx", "fx", "lean"].forEach(k => { const d = k === "hx" ? .23 : k === "fx" ? .13 : 0; s[k] = mix(pa[k] ?? d, pb[k] ?? d, x); });
+    s.narrow = pa.narrow;
+    return { s, index: raw < 0.5 ? i : (i + 1) % n };
   }
 
   const pts = l => l.map(p => p.map(v => v.toFixed(1)).join(",")).join(" ");
+  const VIEWS = { q: ["3/4", 0.95, 0.18], side: ["Profil", 1.5708, 0.05], front: ["Face", 0, 0.05], top: ["Dessus", 1.5708, 1.45] };
+  const cam = { yaw: 0.95, pitch: 0.18, name: "q" };
+  const setView = n => { cam.name = n; cam.yaw = VIEWS[n][1]; cam.pitch = VIEWS[n][2]; };
+  const viewButtons = attr => `<div class="views">${Object.entries(VIEWS).map(([k, v]) => `<button data-${attr}="view" data-v="${k}" aria-pressed="${cam.name === k}">${v[0]}</button>`).join("")}</div>`;
+  const vsub = (a, b) => a.map((v, i) => v - b[i]), vadd = (a, b) => a.map((v, i) => v + b[i]), vmul = (a, k) => a.map(v => v * k);
+  const vdot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], vnorm = a => vmul(a, 1 / (Math.hypot(...a) || 1));
+  function ik3(root, end, l1, l2, pole) {
+    const full = vsub(end, root), dist = Math.hypot(...full), u = vnorm(full), d = Math.min(l1 + l2 - .001, Math.max(.06, dist));
+    const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
+    const p = vnorm(vsub(pole, vmul(u, vdot(pole, u))));
+    return [root, vadd(vadd(root, vmul(u, a)), vmul(p, h)), vadd(root, vmul(u, d))];
+  }
+  // Pixel du dessin de profil vers mètres : x latéral, y hauteur, z vers l'avant.
+  const m3 = (p, x) => [x, (221 - p[1]) * .0092, (p[0] - 120) * .0092];
+
   function figure(ex, s) {
-    const line = (l, w, color) => `<polyline points="${pts(l)}" stroke="${color}" stroke-width="${w}"/>`;
-    const bell = p => `<g stroke="#c6f24e" stroke-width="3"><circle cx="${p[0]}" cy="${p[1] + 3}" r="5" fill="none"/><circle cx="${p[0]}" cy="${p[1] + 13}" r="8" fill="#c6f24e"/></g>`;
-    return line(s.leg2, 13, "#5b6470") + line(s.arm2, 9, "#5b6470") + line([s.hip, s.sh], 24, "#c9d0d8") + line(s.leg, 14, "#eef1f4") +
-      `<circle cx="${s.head[0]}" cy="${s.head[1]}" r="13" fill="#eef1f4"/>` + line(s.arm, 10, "#9fb0c3") + (ex.kb ? bell(s.arm[2]) : "");
-  }
-  function trail(ex) {
-    if (!ex.track) return "";
-    const points = [];
-    for (let k = 0; k <= 60; k++) {
-      const { s } = at(ex, k / 60.001);
-      points.push(ex.track === "h" ? s.hip : ex.track === "s" ? s.sh : [s.arm[2][0], s.arm[2][1] + (ex.kb ? 13 : 0)]);
+    const lean = s.lean || 0, narrow = s.narrow ? .25 : 1;
+    const sh = m3(s.sh, lean), hip = m3(s.hip, 0), head = m3(s.head, lean * 1.45);
+    const limbs = [-1, 1].map((side, i) => {
+      const A = i ? s.arm2 : s.arm, G = i ? s.leg2 : s.leg;
+      const hx = s.hx === undefined || s.hx === null ? .23 : s.hx, fx = s.fx === undefined || s.fx === null ? .13 : s.fx;
+      // hx négatif : les deux mains se déplacent du même côté (rotations).
+      const handX = hx < 0 || ex.id === "russian" || ex.id === "kbrussian" || ex.id === "shouldercross" ? hx + side * .03 : side * hx;
+      const root = [sh[0] + side * .2 * narrow, sh[1], sh[2]], hipR = [side * .11 * narrow, hip[1], hip[2]];
+      let hand = m3(A[2], handX + lean), elbowRef = m3(A[1], side * .2);
+      if (ex.one && i) { hand = [side * .28, sh[1] - .57, sh[2] + .04]; elbowRef = [side * .3, sh[1] - .3, sh[2] - .2]; }
+      const mid = vmul(vadd(root, hand), .5), flare = Math.max(0, Math.abs(handX) - .2) * .6 + .12;
+      const pole = [side * flare, elbowRef[1] - mid[1], elbowRef[2] - mid[2]];
+      const foot = m3(G[2], side * fx), knee = m3(G[1], side * fx), kmid = vmul(vadd(hipR, foot), .5);
+      return { arm: ik3(root, hand, .31, .29, pole), leg: ik3(hipR, foot, .43, .43, [side * fx * .6, knee[1] - kmid[1], knee[2] - kmid[2]]) };
+    });
+
+    const items = [];
+    const seg = (a, b, r, color, flat) => items.push({ a, b, r, color, flat });
+    const dot = (a, r, color) => seg(a, a, r, color);
+    limbs.forEach(({ arm, leg }, i) => {
+      const color = i ? "#5ec8ff" : "#c6f24e";
+      seg(arm[0], arm[1], .085, color); seg(arm[1], arm[2], .07, color); dot(arm[2], .08, "#eef1f4");
+      seg(leg[0], leg[1], .13, color); seg(leg[1], leg[2], .1, color); seg(leg[2], vadd(leg[2], [0, 0, .11]), .075, "#eef1f4");
+    });
+    for (let i = 0; i < 4; i++) seg(vadd(hip, vmul(vsub(sh, hip), i / 4)), vadd(hip, vmul(vsub(sh, hip), (i + 1) / 4)), (.2 + .025 * i) * (s.narrow ? .9 : 1), "#c9d0d8", true);
+    seg(limbs[0].arm[0], limbs[1].arm[0], .12, "#c9d0d8"); seg(limbs[0].leg[0], limbs[1].leg[0], .14, "#aeb7c2");
+    seg(sh, head, .09, "#c9d0d8"); dot(head, .22, "#eef1f4");
+
+    // Charges, élastiques et appareils.
+    const hands = limbs.map(l => l.arm[2]), used = ex.one ? [hands[0]] : hands;
+    const center = vmul(vadd(hands[0], hands[1]), .5), eq = ex.eq || (ex.kb ? "kb" : ex.band ? "band" : "body");
+    const ball = p => { dot(vadd(p, [0, -.06, 0]), .09, "#ff9f43"); dot(vadd(p, [0, -.15, 0]), .17, "#ff9f43"); };
+    if (eq === "kb") { if (ex.twoLoads) hands.forEach(ball); else ball(ex.one || ["row", "press", "kbcurl", "floorpress"].includes(ex.id) ? hands[0] : center); }
+    if (eq === "db") (ex.oneLoad ? [center] : ex.singleLoad ? [hands[0]] : used).forEach(p => { const a = vadd(p, [0, 0, -.09]), b = vadd(p, [0, 0, .09]); seg(a, b, .04, "#ff9f43"); dot(a, .12, "#ff9f43"); dot(b, .12, "#ff9f43"); });
+    if (eq === "bar" || ex.oneBar) {
+      const l = [center[0] - .72, center[1], center[2]], r = [center[0] + .72, center[1], center[2]];
+      seg(l, r, .035, "#8a939e"); if (eq === "bar") [l, r].forEach(p => dot(p, .28, "#ff9f43"));
     }
-    return `<polyline points="${pts(points)}" stroke="#c6f24e" stroke-width="2" stroke-dasharray="3 6" opacity=".7"/>`;
-  }
-
-  // Deuxième point de vue, calculé à partir de la vue de profil pour rester synchronisé.
-  const VIEWS = {
-    squat: { name: "Face", cue: "Les genoux suivent la direction des pointes de pieds." },
-    goblet: { name: "Face", cue: "Genoux dans l'axe des pieds, coudes vers l'intérieur des genoux en bas." },
-    lunge: { name: "Face", cue: "Pieds à la largeur des hanches, genou avant au-dessus du pied." },
-    swing: { name: "Face", cue: "Pieds larges : la kettlebell passe entre les jambes." },
-    press: { name: "Face", cue: "Le bras monte à la verticale sans pencher le buste." },
-    pushup: { name: "Dessus", cue: "Coudes à environ 45 degrés du buste, pas écartés en croix." },
-    deadbug: { name: "Dessus", cue: "Bras et jambe opposés s'allongent, le buste ne bouge pas." }
-  };
-  const clamp = v => Math.min(1, Math.max(0, v));
-  const stroke = (l, w, color) => `<polyline points="${pts(l)}" stroke="${color}" stroke-width="${w}"/>`;
-  const weight = (x, y) => `<g stroke="#c6f24e" stroke-width="3"><circle cx="${x}" cy="${y + 3}" r="5" fill="none"/><circle cx="${x}" cy="${y + 13}" r="8" fill="#c6f24e"/></g>`;
-  const ball = p => `<circle cx="${p[0]}" cy="${p[1]}" r="13" fill="#eef1f4"/>`;
-
-  function front(ex, s) {
-    const [shy, hipy, handy] = [s.sh[1], s.hip[1], s.arm[2][1]];
-    const deep = clamp((hipy - 121) / 50);
-    const lunge = ex.id === "lunge", wide = ex.id === "swing" ? 18 : lunge ? -16 : 8;
-    const leg = (side, l, color) => stroke([[120 + side * 13, hipy], [120 + side * (lunge ? 14 : 14 + wide / 2 + deep * (ex.id === "swing" ? 12 : 24)), l[1][1]], [120 + side * (14 + wide), l[2][1]]], 14, color);
-    const legs = lunge ? leg(-1, s.leg2, "#5b6470") + leg(1, s.leg, "#eef1f4") : leg(-1, s.leg, "#eef1f4") + leg(1, s.leg, "#eef1f4");
-    const torso = stroke([[120, shy + 4], [120, hipy]], 30, "#c9d0d8") + stroke([[98, shy + 4], [142, shy + 4]], 12, "#c9d0d8") + stroke([[108, hipy], [132, hipy]], 14, "#c9d0d8");
-    const arm = (side, elbow, hand) => stroke([[120 + side * 23, shy + 4], elbow, hand], 10, "#9fb0c3");
-    let arms = "", load = "";
-    if (ex.id === "swing" || ex.id === "goblet") {
-      const spread = ex.id === "goblet" ? 30 : 16;
-      arms = [-1, 1].map(k => arm(k, [120 + k * spread, (shy + handy) / 2 + (ex.id === "goblet" ? 16 : 0)], [120 + k * 4, handy])).join("");
-      load = weight(120, handy);
-    } else if (ex.id === "press") {
-      const up = clamp((shy - handy + 10) / 71);
-      const hand = [150 - up * 4, handy];
-      arms = arm(-1, [92, shy + 34], [90, shy + 62]) + arm(1, [158 - up * 10, shy + 36 - up * 64], hand);
-      load = weight(hand[0], hand[1]);
-    } else {
-      arms = [-1, 1].map(k => arm(k, [120 + k * (31 - deep * 3), (shy + handy) / 2 + deep * 14], [120 + k * (32 - deep * 22), handy])).join("");
+    if (ex.anchor) {
+      if (ex.sideAnchor) seg(m3(ex.anchor, -1.1), center, .025, "#ff5c8a", true);
+      else used.forEach((p, i) => seg(m3(ex.anchor, ex.oneBar ? 0 : (i ? .07 : -.07)), p, .025, "#ff5c8a", true));
     }
-    return legs + torso + ball([120, s.head[1]]) + arms + load;
+    if (ex.between) seg(hands[0], hands[1], .03, "#ff5c8a", true);
+    if (ex.id === "rope") { const y = s.leg[2][1] > 206 ? .02 : 1.95; hands.forEach(p => seg(p, [p[0] * .6, y, .1], .015, "#ff5c8a", true)); seg([hands[0][0] * .6, y, .1], [hands[1][0] * .6, y, .1], .015, "#ff5c8a", true); }
+    if (ex.id === "abwheel") dot(center, .22, "#ff9f43");
+    const gray = "#59636f";
+    const slab = (z1, z2, y, w) => [-w, w].forEach(x => { seg([x, y, z1], [x, y, z2], .1, gray); seg([x, y, z1], [x, 0, z1], .05, gray); seg([x, y, z2], [x, 0, z2], .05, gray); });
+    if (ex.prop === "bench") slab(-.75, .25, hip[1] - .13, .14);
+    if (ex.prop === "box") { const p = ex.id === "stepup" ? m3([155, 190], 0) : m3([184, 172], 0); slab(p[2] - .18, p[2] + .18, p[1], .3); }
+    if (ex.prop === "seat") { slab(hip[2] - .2, hip[2] + .15, hip[1] - .14, .16); seg([0, hip[1] - .14, hip[2] - .2], [0, hip[1] + .45, hip[2] - .28], .1, gray); }
+    if (ex.prop === "bar") { const y = m3([121, 10], 0)[1], z = m3([121, 10], 0)[2]; seg([-.75, y, z], [.75, y, z], .05, "#8a939e"); [-.75, .75].forEach(x => seg([x, y, z], [x, 0, z], .05, gray)); }
+    if (ex.prop === "dips") [-.3, .3].forEach(x => { const y = m3([120, 140], 0)[1]; seg([x, y, -.35], [x, y, .35], .06, "#8a939e"); seg([x, y, 0], [x, 0, 0], .05, gray); });
+    if (ex.prop === "bike") { seg([0, hip[1] - .1, hip[2]], [0, .25, 0], .07, gray); seg([0, .25, 0], [0, 1.05, .52], .07, gray); seg([-.28, 1.06, .52], [.28, 1.06, .52], .06, gray); seg([0, .02, -.45], [0, .02, .6], .08, gray); }
+    if (ex.prop === "rail") [-.32, .32].forEach(x => seg([x, .04, -.9], [x, .04, 1], .08, gray));
+
+    const cy = .9, c = Math.cos(cam.yaw), n = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+    const lying = cam.pitch > 1;
+    const view = v => { const x = v[0], y = v[1] - (lying ? .3 : cy), z = v[2], X = x * c + z * n, Z = -x * n + z * c; return [X, y * cp - Z * sp, y * sp + Z * cp]; };
+    const proj = v => { const k = 6 / (6 - v[2]); return [120 + v[0] * 100 * k, 122 - v[1] * 100 * k, k]; };
+    let floor = "";
+    for (let i = -4; i <= 4; i++) {
+      const t = i * .28;
+      [[[t, 0, -1.12], [t, 0, 1.12]], [[-1.12, 0, t], [1.12, 0, t]]].forEach(l => { const a = proj(view(l[0])), b = proj(view(l[1])); floor += `M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}`; });
+    }
+    return `<path d="${floor}" stroke="#2b323c" stroke-width="1"/>` + items.map(it => ({ ...it, A: view(it.a), B: view(it.b) }))
+      .sort((p, q) => (p.A[2] + p.B[2]) - (q.A[2] + q.B[2])).map(it => {
+        const a = proj(it.A), b = proj(it.B), w = it.r * 100 * a[2], line = pts([a.slice(0, 2), [b[0] + .01, b[1]]]);
+        return (it.flat ? "" : `<polyline points="${line}" stroke="#161a20" stroke-width="${(w + 1.6).toFixed(1)}"/>`) + `<polyline points="${line}" stroke="${it.color}" stroke-width="${w.toFixed(1)}"/>`;
+      }).join("");
   }
 
-  function top(ex, s) {
-    const y = 110, push = ex.id === "pushup";
-    const depth = push ? clamp((s.sh[1] - 153) / 39) : 0;
-    const limbArm = (side, l, color) => stroke([[s.sh[0], y + side * 22], [l[1][0], y + side * (push ? 30 + depth * 20 : 26)], [l[2][0], y + side * (push ? 34 : 26)]], 10, color);
-    const limbLeg = (side, l, color) => stroke([[s.hip[0], y + side * 11], [l[1][0], y + side * 14], [l[2][0], y + side * 15]], 13, color);
-    const torso = stroke([[s.sh[0], y], [s.hip[0], y]], 32, "#c9d0d8") + stroke([[s.sh[0], y - 20], [s.sh[0], y + 20]], 13, "#c9d0d8");
-    const body = limbLeg(-1, s.leg2, "#7d8896") + limbLeg(1, s.leg, "#eef1f4");
-    const arms = limbArm(-1, s.arm2, "#7d8896") + limbArm(1, s.arm, "#9fb0c3");
-    // En pompes les bras sont sous le buste ; en dead bug ils sont au-dessus.
-    return body + (push ? arms + torso : torso + arms) + ball([s.head[0], y]);
-  }
-  const altFigure = (ex, s) => VIEWS[ex.id].name === "Face" ? front(ex, s) : top(ex, s);
+  // Rotation au doigt sur le dessin.
+  let drag = null;
+  document.addEventListener("pointerdown", e => { const el = e.target.closest && e.target.closest("#ex-svg,#se-svg"); drag = el ? [e.clientX, e.clientY] : null; });
+  document.addEventListener("pointermove", e => {
+    if (!drag) return;
+    cam.yaw += (e.clientX - drag[0]) * .012; cam.pitch = Math.min(1.45, Math.max(0, cam.pitch + (e.clientY - drag[1]) * .008)); cam.name = "";
+    drag = [e.clientX, e.clientY];
+    document.dispatchEvent(new Event("cam"));
+  });
+  ["pointerup", "pointercancel"].forEach(n => document.addEventListener(n, () => drag = null));
 
-  let current = null, alt = false, filter = "all", playing = true, slow = false, phase = 0, previous = null;
+  let current = null, category = "all", filter = "all", playing = true, slow = false, phase = 0, previous = null;
   const hasKb = () => Object.values(Equipment.get().kettlebells).some(n => Number(n) > 0);
-  const tags = ex => [ex.kb ? "Kettlebell" : "Poids du corps", ex.legs ? "sollicite les jambes" : ""].filter(Boolean).join(" · ");
+  const EQUIP = { body: "Poids du corps", kb: "Kettlebell", band: "Élastique", db: "Haltères", bar: "Barre", machine: "Machine", pullup: "Barre de traction", dips: "Barres à dips", wheel: "Roue abdominale", rope: "Corde à sauter" };
+  const kind = e => e.eq || (e.kb ? "kb" : e.band ? "band" : "body");
+  function usable(e) {
+    const q = Equipment.get(), has = n => q.items.includes(n), k = kind(e);
+    if (e.needs && !has(e.needs)) return false;
+    if (e.equip && !has(e.equip)) return false;
+    if (k === "kb") return hasKb();
+    if (k === "band") return q.bands.length > 0;
+    if (k === "db") return Object.values(q.dumbbells).some(n => Number(n) > 0) || has("Haltères réglables");
+    if (k === "bar") return ["Barre olympique", "Barre droite standard", "Barre EZ (curl)"].some(has);
+    return true;
+  }
+  const catOf = e => e.cat || (e.legs ? "Jambes" : ["pushup", "press", "floorpress", "pike", "triceps", "bandpress", "bandoverhead", "pushdown"].includes(e.id) ? "Poussée" : ["row", "kbcurl", "pullover", "bandrow", "bandcurl"].includes(e.id) ? "Tirage" : "Tronc");
+  const tags = ex => [EQUIP[kind(ex)], ex.legs ? "sollicite les jambes" : ""].filter(Boolean).join(" · ");
 
+  const CATS = ["Jambes", "Poussée", "Tirage", "Tronc", "Cardio", "Mobilité"];
   function list() {
-    const available = LIST.filter(e => !e.kb || hasKb()), hidden = LIST.length - available.length;
-    return `${back()}<h1>Exercices</h1>
-    <div class="grid">${[["all", "Tous"], ["body", "Poids du corps"], ["kb", "Kettlebell"]].map(([v, t]) => `<button data-ex="filter" data-v="${v}" aria-pressed="${filter === v}">${t}</button>`).join("")}</div>
-    ${available.filter(e => filter === "all" || (filter === "kb") === !!e.kb).map(e => `<button class="card" data-ex="open" data-id="${e.id}"><b>${e.name}</b><span class="muted">${tags(e)}</span></button>`).join("")}
-    ${hidden ? `<p class="muted">${hidden} exercices masqués : ajoutez une kettlebell dans « Matériel ».</p>` : ""}`;
+    const available = LIST.filter(usable), hidden = LIST.length - available.length;
+    const kinds = [...new Set(available.map(kind))];
+    const shown = available.filter(e => (filter === "all" || kind(e) === filter) && (category === "all" || catOf(e) === category)).sort((a, b) => a.name.localeCompare(b.name, "fr"));
+    const select = (key, value, label, options) => `<select data-exv="${key}" aria-label="${label}"><option value="all">${label} : tout</option>${options.map(([v, t]) => `<option value="${v}" ${value === v ? "selected" : ""}>${t}</option>`).join("")}</select>`;
+    return `${back()}<h1>Exercices</h1><p class="muted">${shown.length} sur ${LIST.length}</p>
+    ${select("cat", category, "Catégorie", CATS.map(c => [c, c]))}${select("eq", filter, "Matériel", kinds.map(k => [k, EQUIP[k]]))}
+    ${shown.map(e => `<button class="card" data-ex="open" data-id="${e.id}"><b>${e.name}</b><span class="muted">${catOf(e)} · ${tags(e)}</span></button>`).join("")}
+    ${hidden ? `<p class="muted">${hidden} exercices masqués : complétez « Matériel » pour les afficher.</p>` : ""}`;
   }
   function detail() {
     const ex = current, ul = items => `<ul>${items.map(i => `<li>${i}</li>`).join("")}</ul>`;
     return `<button class="link" data-ex="close">‹ Tous les exercices</button><h1>${ex.name}</h1><p class="muted">${tags(ex)}</p>
-    ${VIEWS[ex.id] ? `<div class="grid"><button data-ex="view" data-v="side" aria-pressed="${!alt}">Profil</button><button data-ex="view" data-v="alt" aria-pressed="${alt}">${VIEWS[ex.id].name}</button></div>` : ""}
-    <div class="card center"><svg id="ex-svg" viewBox="0 -16 240 248" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Animation : ${ex.name}">${alt && VIEWS[ex.id].name === "Dessus" ? "" : `<path d="M10 221H230" stroke="#3a424d" stroke-width="3"/>`}${alt ? "" : trail(ex)}<g id="ex-figure"></g></svg><div id="ex-label"></div>${alt ? `<p class="muted">${VIEWS[ex.id].cue}</p>` : ""}</div>
+    ${viewButtons("ex")}
+    <div class="card center"><svg id="ex-svg" viewBox="0 -16 240 248" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Animation : ${ex.name}"><g id="ex-figure"></g></svg><div id="ex-label"></div><p class="muted">Glissez le doigt pour tourner.</p></div>
     <div class="grid"><button data-ex="play">${playing ? "Pause" : "Lecture"}</button><button data-ex="slow" aria-pressed="${slow}">Ralenti</button></div>
     <button data-ex="step">Étape suivante</button>
     <h2>Exécution</h2>${ul(ex.how)}
@@ -194,30 +280,32 @@ const Exercises = (() => {
     const g = document.getElementById("ex-figure");
     if (!g || !current) return;
     const { s, index } = at(current, phase);
-    g.innerHTML = alt ? altFigure(current, s) : figure(current, s);
+    g.innerHTML = figure(current, s);
     document.getElementById("ex-label").textContent = current.labels[index];
   }
   function loop(time) {
     const dt = previous ? Math.min(100, time - previous) : 0;
     previous = time;
     if (current && playing) {
-      const perFrame = current.hold ? 2500 : current.id === "swing" ? 550 : 1400;
+      const perFrame = current.hold ? 2500 : current.speed || (current.id === "swing" ? 550 : 1400);
       phase = (phase + dt / (perFrame * current.frames.length * (slow ? 2.5 : 1))) % 1;
       draw();
     }
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
+  document.addEventListener("cam", () => { if (current) draw(); });
 
   function click(d) {
     if (d.ex === "filter") filter = d.v;
-    else if (d.ex === "open") { current = LIST.find(e => e.id === d.id); phase = 0; playing = true; slow = false; alt = false; }
-    else if (d.ex === "view") alt = d.v === "alt";
+    else if (d.ex === "open") { current = LIST.find(e => e.id === d.id); phase = 0; playing = true; slow = false; setView("q"); }
+    else if (d.ex === "view") setView(d.v);
     else if (d.ex === "close") current = null;
     else if (d.ex === "play") playing = !playing;
     else if (d.ex === "slow") slow = !slow;
     else if (d.ex === "step") { playing = false; const n = current.frames.length; phase = ((Math.floor(phase * n + 0.001) + 1) % n) / n; }
     const y = scrollY; render(); scrollTo(0, d.ex === "open" || d.ex === "close" ? 0 : y);
   }
-  return { html: () => current ? detail() : list(), click, draw, reset: () => { current = null; }, LIST, at, figure, trail, VIEWS, altFigure };
+  return { html: () => current ? detail() : list(), click, draw, reset: () => { current = null; }, LIST, usable, kind, catOf, CATS, at, figure, viewButtons, setView, change: t => { if (t.dataset.exv === "cat") category = t.value; else filter = t.value; render(); } };
+
 })();

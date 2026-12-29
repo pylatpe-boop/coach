@@ -46,3 +46,26 @@ button:disabled{opacity:.5}
 #se-time{font-size:72px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
 #se-svg{max-width:300px}
 .card select{margin-top:8px}
+main.live{padding-top:calc(env(safe-area-inset-top) + 4px);padding-bottom:calc(env(safe-area-inset-bottom) + 8px);height:100vh;height:100dvh;gap:0}
+.se{display:flex;flex-direction:column;gap:6px;height:100%;min-height:0}
+.se>*{flex-shrink:0;margin:0}
+.se h1{font-size:21px}
+.se .phase{font-size:14px}
+.se-top{display:flex;justify-content:space-between;align-items:center}
+.se #se-time{font-size:52px;line-height:1}
+.se .se-anim,.se .se-panel{flex:1 1 0;min-height:0;position:relative;background:#161a20;border-radius:18px;padding:8px}
+.se-anim{display:flex;flex-direction:column;text-align:center}
+.se-anim #se-svg{flex:1;min-height:0;width:100%;height:0;max-width:none}
+.se-view{position:absolute;top:8px;right:8px;min-height:44px}
+.se-panel{overflow-y:auto;display:flex;flex-direction:column;gap:10px;font-size:15px}
+.se-panel>*{flex-shrink:0}
+.se .stepper b{font-size:26px}
+.se small{font-size:14px;font-weight:400;color:#a3adb8}
+.se select{margin:0}
+.se-list{display:flex;flex-direction:column;gap:4px;max-height:28vh;overflow-y:auto}
+.se-list button{min-height:44px;font-size:14px;padding:4px 10px}
+.se-pain{font-size:13px;color:#d9b36c;text-align:center}
+.se-bar{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#ex-svg,#se-svg{touch-action:none}
+.views{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.views button{min-height:40px;font-size:14px;padding:4px}

@@ -152,7 +152,7 @@ let shown = 0;
 const past = () => { const b = D().checkups[shown]; return `${back("Retour à la santé", "health")}<h1>Bilan du ${fmt(b.date)}</h1>${summary(b.answers)}`; };
 
 function backup() {
-  return `${back()}<h1>Sauvegarde</h1><p class="muted">Version 9</p>
+  return `${back()}<h1>Sauvegarde</h1><p class="muted">Version 11</p>
   <p>Exportez un fichier pour ne pas perdre vos données.</p>
   <div class="warn">Ce fichier contient vos données de santé et n'est pas chiffré. Rangez-le dans un endroit privé et ne le mettez jamais sur GitHub.</div>
   <button class="main" data-act="export">Exporter mes données</button>
@@ -179,6 +179,7 @@ function render() {
   app.innerHTML = (Store.error ? `<div class="warn">${Store.error} Restaurez une sauvegarde depuis « Sauvegarde ».</div>` : "") + (message ? `<div class="warn" role="status">${esc(message)}</div>` : "") + pages[view]();
   if (view === "timer") Timer.paint();
   if (view === "exercises") Exercises.draw();
+  app.classList.toggle("live", view === "session" && Session.inProgress());
   if (view === "session") { Session.draw(); Session.paint(); }
 }
 
@@ -243,6 +244,7 @@ app.addEventListener("input", e => {
 });
 app.addEventListener("change", e => {
   const t = e.target;
+  if (t.dataset.exv) Exercises.change(t);
   if (t.dataset.sev) Session.change(t);
   if (t.dataset.eqs) Equipment.change(t);
   if (t.dataset.tmv) Timer.change(t);

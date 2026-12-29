@@ -1,0 +1,332 @@
+// Lot 1 d'exercices. Poses vues de profil (x vers l'avant, y vers le bas, sol à 212),
+// complétées par les écartements latéraux en mètres : hx (mains), fx (pieds).
+(() => {
+  const L = Exercises.LIST;
+  const P = (b, m) => ({ ...b, ...m });
+  const st = { h: [120, 121], t: -88, f: [120, 212] };
+  const sq = { h: [92, 170], t: -55, f: [120, 212] };
+  const hg = { h: [95, 135], t: -25, f: [120, 212] };
+  const ly = { h: [130, 207], t: 180, f: [178, 212] };
+  const bench = { h: [130, 172], t: 180, f: [180, 212] };
+  const seat = { h: [105, 162], t: -90, f: [155, 212] };
+  const quad = { h: [95, 170], t: 0, f: [50, 208] };
+  const prone = { h: [110, 208], t: 0, f: [18, 209] };
+  const plankA = { h: [125, 176], t: -22, hand: [178, 212], f: [40, 212] };
+  const plankB = { h: [131, 199], t: -7, hand: [178, 212], f: [40, 212] };
+
+  const TEXT = {
+    Jambes: ["Inspirez en descendant, soufflez en remontant.", "Dos neutre, pieds bien à plat, genoux dans l'axe des pieds.", ["Genoux qui rentrent", "Dos qui s'arrondit"]],
+    Poussée: ["Soufflez en poussant.", "Ventre serré, poignets droits.", ["Cambrer le dos", "Amplitude non contrôlée"]],
+    Tirage: ["Soufflez en tirant.", "Épaules basses, buste stable.", ["Hausser les épaules", "S'aider d'un élan"]],
+    Tronc: ["Respirez sans bloquer.", "Bas du dos contrôlé, nuque longue.", ["Tirer sur la nuque", "Aller trop vite"]],
+    Cardio: ["Respirez à un rythme régulier.", "Appuis souples, buste gainé.", ["Retomber lourdement", "Rythme impossible à tenir"]],
+    Mobilité: ["Respirez lentement, relâchez à chaque expiration.", "Restez dans une amplitude confortable.", ["Forcer en donnant des à-coups", "Bloquer la respiration"]]
+  };
+  // cat, équipement, [id, nom, muscles, images, consignes, options]
+  const add = (cat, eq, list) => list.forEach(([id, name, muscles, frames, how, o]) => L.push({
+    id, name, muscles, frames, how: how.split("|"), cat, eq, labels: frames.length > 1 ? ["Départ", "Effort", "Retour", "Autre côté"].slice(0, frames.length) : ["Position"],
+    breath: TEXT[cat][0], posture: TEXT[cat][1], errors: TEXT[cat][2], tip: "Commencez léger et augmentez seulement si le mouvement reste propre.",
+    legs: cat === "Jambes", kb: eq === "kb", band: eq === "band", ...o }));
+  const pair = (a, b) => [a, b];
+  const hold = a => [a, P(a, { h: [a.h[0], a.h[1] - 1] })];
+
+  // Jambes
+  const squatArm = (arm, m) => pair(P(st, { arm, ...m }), P(sq, { arm, ...m }));
+  const hinge = (m) => pair(P(st, { arm: [90, 61], ...m }), P(hg, { arm: [90, 61], ...m }));
+  const lunge = (arm, m) => pair(P(st, { arm, ...m }), P(st, { h: [98, 168], t: -86, arm, f: [128, 212], f2: [45, 210], ...m }));
+  add("Jambes", "body", [
+    ["sumosquat", "Squat sumo", "Cuisses, adducteurs, fessiers", squatArm([20, 30], { fx: .36 }), "Pieds très écartés, pointes ouvertes.|Descendez entre les jambes.|Poussez pour remonter."],
+    ["jumpsquat", "Squat sauté", "Cuisses, fessiers, explosivité", [P(sq, { arm: [100, 58] }), P(st, { h: [120, 100], arm: [-70, 61], f: [120, 192] })], "Descendez en demi-squat.|Sautez vers le haut.|Réceptionnez en souplesse.", { speed: 650 }],
+    ["splitsquat", "Squat fendu", "Cuisses, fessiers", pair(P(st, { h: [95, 138], arm: [95, 60], f: [135, 212], f2: [55, 212] }), P(st, { h: [95, 172], arm: [95, 60], f: [135, 212], f2: [55, 210] })), "Placez un pied devant, un derrière.|Descendez à la verticale.|Remontez sans bouger les pieds."],
+    ["revlunge", "Fente avant", "Cuisses, fessiers, équilibre", pair(P(st, { arm: [95, 60] }), P(st, { h: [125, 168], arm: [95, 60], f: [165, 212], f2: [80, 210] })), "Faites un grand pas devant.|Descendez jusqu'à un angle confortable.|Repoussez pour revenir."],
+    ["sidelunge", "Fente latérale", "Cuisses, adducteurs, fessiers", pair(P(st, { arm: [15, 35] }), P(st, { h: [105, 165], t: -65, arm: [15, 35], fx: .55 })), "Faites un grand pas sur le côté.|Asseyez-vous sur cette jambe.|Revenez au centre."],
+    ["stepup", "Montée sur support", "Cuisses, fessiers", pair(P(st, { arm: [95, 60], f: [150, 182], f2: [110, 212] }), P(st, { h: [150, 92], arm: [95, 60], f: [150, 182], f2: [145, 180] })), "Posez un pied sur un support stable.|Montez en poussant sur ce pied.|Redescendez lentement.", { prop: "box" }],
+    ["calf", "Montée sur pointes", "Mollets", pair(P(st, { arm: [92, 60] }), P(st, { h: [120, 111], arm: [92, 60], f: [120, 202] })), "Debout, pieds largeur de hanches.|Montez sur la pointe des pieds.|Redescendez lentement."],
+    ["goodmorning", "Good morning", "Arrière des cuisses, fessiers, bas du dos", pair(P(st, { arm: [-150, 16] }), P(hg, { arm: [-150, 16] })), "Mains derrière la tête.|Reculez les hanches, dos droit.|Redressez-vous."],
+    ["hipthrust", "Hip thrust au sol", "Fessiers", pair(P(ly, { hand: [131, 213] }), P(ly, { h: [128, 175], t: 152, hand: [133, 213] })), "Allongé, pieds à plat.|Levez le bassin.|Serrez les fessiers puis redescendez."],
+    ["singlebridge", "Pont sur une jambe", "Fessiers, arrière des cuisses", pair(P(ly, { hand: [131, 213], f2: [215, 180] }), P(ly, { h: [128, 178], t: 153, hand: [133, 213], f2: [215, 140] })), "Une jambe tendue, l'autre pied au sol.|Levez le bassin sans le tourner.|Redescendez."],
+    ["wallsit", "Chaise contre un mur", "Cuisses", hold(P(st, { h: [80, 166], t: -90, arm: [20, 40] })), "Dos contre un mur.|Descendez comme sur une chaise.|Tenez la position.", { hold: true }]
+  ]);
+  add("Jambes", "db", [
+    ["dbsquat", "Squat avec haltères", "Cuisses, fessiers", squatArm([90, 60], { hx: .3 }), "Un haltère dans chaque main.|Descendez, bras le long du corps.|Remontez."],
+    ["dblunge", "Fente arrière avec haltères", "Cuisses, fessiers", lunge([90, 60], { hx: .3 }), "Haltères le long du corps.|Reculez un pied et descendez.|Revenez et alternez."],
+    ["dbrdl", "Soulevé de terre jambes semi-tendues haltères", "Arrière des cuisses, fessiers", hinge({ hx: .2 }), "Haltères devant les cuisses.|Reculez les hanches.|Redressez-vous."],
+    ["dbcalf", "Mollets avec haltères", "Mollets", pair(P(st, { arm: [92, 60], hx: .3 }), P(st, { h: [120, 111], arm: [92, 60], f: [120, 202], hx: .3 })), "Haltères le long du corps.|Montez sur les pointes.|Redescendez."]
+  ]);
+  add("Jambes", "bar", [
+    ["backsquat", "Squat barre", "Cuisses, fessiers, gainage", squatArm([140, 22], { hx: .42 }), "Barre posée sur le haut du dos.|Descendez en contrôlant.|Poussez dans le sol."],
+    ["frontsquat", "Front squat", "Cuisses, gainage", squatArm([5, 16], { hx: .24 }), "Barre devant, sur les épaules.|Coudes hauts, descendez.|Remontez."],
+    ["barrdl", "Soulevé de terre roumain", "Arrière des cuisses, fessiers", hinge({ hx: .24 }), "Barre devant les cuisses.|Reculez les hanches, barre proche.|Redressez-vous."],
+    ["bardl", "Soulevé de terre barre", "Dos, fessiers, cuisses", pair(P(st, { h: [95, 160], t: -32, hand: [146, 190], hx: .28 }), P(st, { hand: [128, 122], hx: .28 })), "Barre au-dessus du milieu des pieds.|Gainez puis poussez le sol.|Redescendez avec contrôle."],
+    ["barlunge", "Fente arrière barre", "Cuisses, fessiers", lunge([140, 22], { hx: .42 }), "Barre sur le haut du dos.|Reculez un pied et descendez.|Revenez."],
+    ["barthrust", "Hip thrust barre", "Fessiers", pair(P(ly, { hand: [128, 190], hx: .3 }), P(ly, { h: [128, 176], t: 153, hand: [128, 162], hx: .3 })), "Barre posée sur le bassin, protégée.|Levez les hanches.|Redescendez."]
+  ]);
+  add("Jambes", "kb", [
+    ["kbsumodl", "Soulevé de terre sumo", "Fessiers, adducteurs, dos", pair(P(st, { h: [95, 160], t: -38, hand: [130, 190], fx: .34, hx: 0 }), P(st, { hand: [128, 122], fx: .34, hx: 0 })), "Pieds larges, kettlebell au centre.|Saisissez-la dos droit.|Redressez-vous."],
+    ["kblunge", "Fente avec kettlebell", "Cuisses, fessiers", lunge([48, 30], { hx: .02 }), "Kettlebell contre la poitrine.|Reculez un pied et descendez.|Revenez."]
+  ]);
+  add("Jambes", "band", [
+    ["bandsquat", "Squat à l'élastique", "Cuisses, fessiers", squatArm([20, 14], {}), "Debout sur l'élastique, mains aux épaules.|Descendez.|Remontez contre la résistance.", { anchor: [120, 220] }]
+  ]);
+  add("Jambes", "machine", [
+    ["legpress", "Presse à cuisses", "Cuisses, fessiers", pair(P(seat, { h: [80, 175], t: -125, hand: [95, 180], f: [128, 140] }), P(seat, { h: [80, 175], t: -125, hand: [95, 180], f: [158, 120] })), "Pieds sur la plateforme.|Poussez sans verrouiller les genoux.|Revenez lentement.", { equip: "Presse à cuisses", prop: "seat" }],
+    ["legext", "Leg extension", "Avant des cuisses", pair(P(seat, { hand: [100, 170], f: [150, 205] }), P(seat, { hand: [100, 170], f: [195, 165] })), "Assis, chevilles sous le coussin.|Tendez les jambes.|Redescendez lentement.", { equip: "Machine à quadriceps", prop: "seat" }],
+    ["legcurl", "Leg curl allongé", "Arrière des cuisses", pair(P(prone, { h: [110, 172], hand: [185, 190] }), P(prone, { h: [110, 172], hand: [185, 190], f: [95, 125] })), "À plat ventre sur la machine.|Ramenez les talons vers les fesses.|Revenez lentement.", { equip: "Machine à ischio-jambiers", prop: "bench" }]
+  ]);
+
+  // Poussée
+  const press = (m) => pair(P(st, { hand: [141, 72], ...m }), P(st, { hand: [126, 0], ...m }));
+  const chest = (base, lo, hi, m) => pair(P(base, { hand: lo, ...m }), P(base, { hand: hi, ...m }));
+  const fly = (base, y, m) => pair(P(base, { hand: [72, y - 60], hx: .05, ...m }), P(base, { hand: [72, y - 12], hx: .72, ...m }));
+  add("Poussée", "body", [
+    ["pushwide", "Pompes larges", "Pectoraux, épaules", [plankA, plankB].map(f => P(f, { hx: .48 })), "Mains plus larges que les épaules.|Descendez la poitrine.|Repoussez."],
+    ["pushdiamond", "Pompes serrées", "Triceps, pectoraux", [plankA, plankB].map(f => P(f, { hx: .05 })), "Mains rapprochées sous la poitrine.|Coudes près du corps.|Repoussez."],
+    ["pushknee", "Pompes sur les genoux", "Pectoraux, triceps", [P(plankA, { h: [125, 178], f: [62, 190] }), P(plankB, { h: [128, 198], f: [65, 190] })], "Genoux au sol, corps aligné.|Descendez la poitrine.|Repoussez."],
+    ["pushincline", "Pompes mains surélevées", "Pectoraux, triceps", [{ h: [122, 150], t: -38, hand: [182, 162], f: [52, 212] }, { h: [130, 170], t: -28, hand: [182, 162], f: [52, 212] }], "Mains sur un support stable.|Descendez vers le support.|Repoussez.", { prop: "box" }],
+    ["pushdecline", "Pompes pieds surélevés", "Haut des pectoraux, épaules", [{ h: [122, 160], t: -2, hand: [186, 212], f: [32, 162] }, { h: [126, 180], t: 10, hand: [186, 212], f: [32, 162] }], "Pieds sur un support stable.|Descendez la poitrine.|Repoussez."],
+    ["shouldertap", "Planche touche d'épaule", "Gainage, épaules", [plankA, P(plankA, { hand2: [178, 212], hand: [168, 150] }), plankA, P(plankA, { hand: [178, 212], hand2: [168, 150] })], "En position de pompe.|Touchez l'épaule opposée.|Gardez le bassin immobile.", { cat: "Tronc" }]
+  ]);
+  add("Poussée", "db", [
+    ["dbpress", "Développé épaules haltères", "Épaules, triceps", press({ hx: .3 }), "Haltères aux épaules.|Poussez vers le plafond.|Redescendez."],
+    ["dblateral", "Élévations latérales", "Épaules", [P(st, { arm: [90, 60], hx: .25 }), P(st, { arm: [8, 12], hx: .78 })], "Haltères le long du corps.|Montez les bras sur les côtés jusqu'aux épaules.|Redescendez lentement."],
+    ["dbfront", "Élévations frontales", "Avant des épaules", [P(st, { arm: [90, 60], hx: .2 }), P(st, { arm: [0, 60], hx: .2 })], "Haltères devant les cuisses.|Montez devant jusqu'aux épaules.|Redescendez."],
+    ["dbbench", "Développé couché haltères", "Pectoraux, triceps", chest(bench, [82, 150], [70, 112], { hx: .3 }), "Allongé sur le banc.|Poussez au-dessus de la poitrine.|Redescendez.", { prop: "bench", needs: "Banc plat" }],
+    ["dbfloor", "Développé au sol haltères", "Pectoraux, triceps", chest(ly, [93, 180], [71, 147], { hx: .3 }), "Allongé, genoux pliés.|Poussez les haltères.|Posez doucement les coudes."],
+    ["dbfly", "Écarté couché haltères", "Pectoraux", fly(bench, 172), "Bras presque tendus au-dessus.|Ouvrez en arc.|Refermez.", { prop: "bench", needs: "Banc plat" }],
+    ["dbkick", "Kickback triceps", "Triceps", [P(hg, { hand: [142, 133], hx: .24 }), P(hg, { hand: [92, 92], hx: .24 })], "Buste penché, coudes au corps.|Tendez les bras vers l'arrière.|Revenez."],
+    ["dbskull", "Extension triceps couché", "Triceps", chest(ly, [46, 184], [70, 147], { hx: .14 }), "Allongé, bras à la verticale.|Pliez les coudes vers la tête.|Tendez."],
+    ["dboverext", "Extension nuque haltère", "Triceps", pair(P(st, { hand: [99, 48], hx: 0 }), P(st, { hand: [124, -1], hx: 0 })), "Un haltère à deux mains.|Descendez derrière la tête.|Tendez les bras.", { oneLoad: true }]
+  ]);
+  add("Poussée", "bar", [
+    ["benchpress", "Développé couché barre", "Pectoraux, triceps", chest(bench, [80, 150], [70, 112], { hx: .38 }), "Allongé, barre au-dessus de la poitrine.|Descendez à la poitrine.|Poussez.", { prop: "bench", needs: "Banc plat", tip: "Faites-vous surveiller ou utilisez des sécurités." }],
+    ["ohp", "Développé militaire", "Épaules, triceps", press({ hx: .28 }), "Barre aux clavicules.|Poussez au-dessus de la tête.|Redescendez."],
+    ["closebench", "Développé couché prise serrée", "Triceps, pectoraux", chest(bench, [86, 152], [70, 112], { hx: .18 }), "Mains largeur d'épaules.|Coudes près du corps.|Poussez.", { prop: "bench", needs: "Banc plat", tip: "Utilisez des sécurités." }],
+    ["barfront", "Élévation frontale barre", "Avant des épaules", [P(st, { arm: [88, 60], hx: .22 }), P(st, { arm: [0, 60], hx: .22 })], "Barre devant les cuisses.|Montez à hauteur d'épaules.|Redescendez."]
+  ]);
+  add("Poussée", "kb", [
+    ["kbpushpress", "Push press kettlebell", "Épaules, cuisses", [P(st, { h: [110, 138], hand: [136, 88], hx: .24 }), P(st, { hand: [126, 0], hx: .2 })], "Kettlebell à l'épaule.|Fléchissez légèrement les jambes.|Poussez avec les jambes puis le bras.", { one: true, legs: true }],
+    ["thruster", "Thruster kettlebell", "Cuisses, épaules, cardio", [P(sq, { hand: [120, 122], hx: .02 }), P(st, { hand: [128, 0], hx: .02 })], "Charge contre la poitrine.|Descendez en squat.|Remontez et poussez au-dessus de la tête.", { legs: true }]
+  ]);
+  add("Poussée", "band", [
+    ["bandlateral", "Élévations latérales élastique", "Épaules", [P(st, { arm: [90, 60], hx: .25 }), P(st, { arm: [8, 12], hx: .76 })], "Debout sur l'élastique.|Montez les bras sur les côtés.|Redescendez.", { anchor: [120, 220] }],
+    ["bandfront", "Élévations frontales élastique", "Avant des épaules", [P(st, { arm: [90, 60] }), P(st, { arm: [0, 60] })], "Debout sur l'élastique.|Montez les bras devant.|Redescendez.", { anchor: [120, 220] }]
+  ]);
+  add("Poussée", "machine", [
+    ["chestmachine", "Développé à la machine", "Pectoraux, triceps", chest(seat, [132, 118], [164, 108], { hx: .32 }), "Dos contre le dossier.|Poussez les poignées.|Revenez.", { equip: "Machine à pectoraux", prop: "seat" }],
+    ["pecdeck", "Butterfly (pec deck)", "Pectoraux", [P(seat, { hand: [118, 112], hx: .72 }), P(seat, { hand: [158, 112], hx: .06 })], "Coudes légèrement pliés.|Rapprochez les mains devant.|Ouvrez lentement.", { equip: "Machine à pectoraux", prop: "seat" }]
+  ]);
+  add("Poussée", "dips", [
+    ["dips", "Dips", "Triceps, pectoraux, épaules", [{ h: [116, 138], t: -86, hand: [120, 140], f: [85, 200], hx: .28 }, { h: [112, 164], t: -76, hand: [120, 140], f: [80, 210], hx: .28 }], "En appui bras tendus sur les barres.|Descendez en pliant les coudes.|Repoussez.", { needs: "Barres à dips", prop: "dips" }]
+  ]);
+
+  // Tirage
+  const row = (lo, hi, m) => pair(P(hg, { hand: lo, ...m }), P(hg, { hand: hi, ...m }));
+  const curl = (m) => pair(P(st, { arm: [88, 61], ...m }), P(st, { arm: [25, 21], ...m }));
+  const hang = { h: [118, 130], t: -88, hand: [121, 10], f: [100, 205] };
+  const top = { h: [108, 84], t: -82, hand: [121, 10], f: [88, 158] };
+  add("Tirage", "body", [
+    ["revsnow", "Anges inversés au sol", "Haut du dos, arrière des épaules", [P(prone, { hand: [231, 196], hx: .12 }), P(prone, { t: -10, hand: [120, 196], hx: .48 })], "À plat ventre, bras devant.|Balayez les bras vers les hanches.|Revenez."],
+    ["prony", "Y à plat ventre", "Bas des trapèzes, épaules", [P(prone, { hand: [230, 208], hx: .3 }), P(prone, { t: -12, hand: [228, 182], hx: .5 })], "Bras en Y devant.|Levez les bras et la poitrine.|Reposez."]
+  ]);
+  add("Tirage", "pullup", [
+    ["pullup", "Tractions pronation", "Dos, biceps", [P(hang, { hx: .38 }), P(top, { hx: .38 })], "Mains plus larges que les épaules.|Tirez la poitrine vers la barre.|Descendez avec contrôle.", { needs: "Barre de traction", prop: "bar" }],
+    ["chinup", "Tractions supination", "Biceps, dos", [P(hang, { hx: .2 }), P(top, { hx: .2 })], "Paumes vers vous.|Tirez jusqu'au menton.|Descendez.", { needs: "Barre de traction", prop: "bar" }],
+    ["deadhang", "Suspension à la barre", "Avant-bras, épaules", [P(hang, { hx: .25 }), P(hang, { h: [119, 131], hx: .25 })], "Suspendez-vous bras tendus.|Épaules actives.|Tenez.", { hold: true, needs: "Barre de traction", prop: "bar" }],
+    ["hangknee", "Relevé de genoux suspendu", "Abdominaux", [P(hang, { hx: .25 }), P(hang, { hx: .25, f: [160, 145] })], "Suspendu à la barre.|Montez les genoux.|Redescendez sans balancer.", { cat: "Tronc", needs: "Barre de traction", prop: "bar" }]
+  ]);
+  add("Tirage", "db", [
+    ["dbrow", "Rowing haltères buste penché", "Dos, biceps", row([150, 160], [118, 126], { hx: .26 }), "Buste penché, dos plat.|Tirez les coudes en arrière.|Redescendez."],
+    ["dbcurl", "Curl haltères", "Biceps", curl({ hx: .28 }), "Coudes au corps.|Montez les haltères.|Redescendez lentement."],
+    ["hammer", "Curl marteau", "Biceps, avant-bras", curl({ hx: .25 }), "Paumes face à face.|Montez sans bouger les coudes.|Redescendez."],
+    ["dbshrug", "Shrugs haltères", "Trapèzes", pair(P(st, { arm: [90, 61], hx: .3 }), P(st, { arm: [90, 53], hx: .3 })), "Bras tendus le long du corps.|Montez les épaules vers les oreilles.|Relâchez."],
+    ["dbrear", "Oiseau (élévations buste penché)", "Arrière des épaules", [P(hg, { arm: [90, 60], hx: .2 }), P(hg, { arm: [20, 14], hx: .78 })], "Buste penché.|Ouvrez les bras sur les côtés.|Refermez."],
+    ["dbupright", "Tirage menton haltères", "Épaules, trapèzes", [P(st, { hand: [132, 120], hx: .14 }), P(st, { hand: [138, 75], hx: .14 })], "Haltères devant les cuisses.|Montez les coudes, sans dépasser les épaules.|Redescendez."]
+  ]);
+  add("Tirage", "bar", [
+    ["barrow", "Rowing barre", "Dos, biceps", row([150, 160], [120, 128], { hx: .3 }), "Buste penché, dos plat.|Tirez la barre vers le nombril.|Redescendez."],
+    ["barcurl", "Curl barre", "Biceps", curl({ hx: .25 }), "Coudes au corps.|Montez la barre.|Redescendez."],
+    ["barshrug", "Shrugs barre", "Trapèzes", pair(P(st, { arm: [88, 61], hx: .28 }), P(st, { arm: [88, 53], hx: .28 })), "Barre devant les cuisses.|Montez les épaules.|Relâchez."],
+    ["barupright", "Tirage menton barre", "Épaules, trapèzes", [P(st, { hand: [132, 120], hx: .18 }), P(st, { hand: [138, 75], hx: .18 })], "Prise moyenne.|Montez les coudes à hauteur d'épaules.|Redescendez."]
+  ]);
+  add("Tirage", "kb", [
+    ["kbhighpull", "Tirage haut kettlebell", "Épaules, dos, hanches", [P(hg, { h: [95, 145], hand: [135, 180], hx: .02 }), P(st, { hand: [140, 62], hx: .02 })], "Kettlebell à deux mains.|Poussez les hanches.|Tirez les coudes hauts.", { legs: true }],
+    ["kbrow2", "Rowing kettlebells deux bras", "Dos, biceps", row([150, 160], [118, 126], { hx: .26 }), "Une kettlebell par main.|Tirez les coudes en arrière.|Redescendez.", { twoLoads: true }]
+  ]);
+  add("Tirage", "band", [
+    ["bandpull", "Écartement d'élastique", "Arrière des épaules, haut du dos", [P(st, { hand: [180, 68], hx: .12 }), P(st, { hand: [132, 66], hx: .76 })], "Élastique tenu devant, bras tendus.|Écartez les mains.|Revenez.", { between: true }],
+    ["facepull", "Face pull élastique", "Arrière des épaules, trapèzes", [P(st, { hand: [182, 52], hx: .08 }), P(st, { hand: [128, 40], hx: .36 })], "Élastique fixé à hauteur du visage.|Tirez vers le front, coudes hauts.|Revenez.", { anchor: [228, 45] }],
+    ["bandpulldown", "Tirage vertical élastique", "Dos, biceps", [P(st, { hand: [140, 6], hx: .34 }), P(st, { hand: [130, 72], hx: .42 })], "Élastique fixé en hauteur.|Tirez les coudes vers les côtes.|Remontez.", { anchor: [160, -14] }],
+    ["bandhammer", "Curl marteau élastique", "Biceps, avant-bras", curl({ hx: .24 }), "Debout sur l'élastique.|Paumes face à face, montez.|Redescendez.", { anchor: [120, 220] }]
+  ]);
+  add("Tirage", "machine", [
+    ["latpull", "Tirage vertical à la poulie", "Dos, biceps", [P(seat, { hand: [118, 44], hx: .42 }), P(seat, { hand: [126, 104], hx: .4 })], "Assis, cuisses calées.|Tirez la barre vers le haut de la poitrine.|Remontez.", { equip: "Poulie", prop: "seat", anchor: [118, -14], oneBar: true }],
+    ["cablerow", "Tirage horizontal à la poulie", "Dos, biceps", [P(seat, { hand: [164, 120], hx: .12 }), P(seat, { hand: [116, 138], hx: .14 })], "Dos droit, jambes en appui.|Tirez vers le ventre.|Revenez.", { equip: "Poulie", prop: "seat", anchor: [228, 115] }],
+    ["cablepush", "Extension triceps à la poulie", "Triceps", [P(st, { arm: [33, 31] }), P(st, { arm: [84, 61] })], "Coudes au corps.|Tendez les bras.|Remontez.", { equip: "Poulie", anchor: [172, -12], cat: "Poussée" }],
+    ["cablecurl", "Curl à la poulie basse", "Biceps", curl({ hx: .2 }), "Face à la poulie basse.|Montez la poignée.|Redescendez.", { equip: "Poulie", anchor: [200, 212] }]
+  ]);
+
+  // Tronc
+  const back = { h: [130, 207], t: 180, f: [178, 212] };
+  add("Tronc", "body", [
+    ["crunch", "Crunch", "Abdominaux", [P(back, { arm: [-150, 18] }), P(back, { t: -153, arm: [-110, 18] })], "Allongé, genoux pliés.|Décollez les épaules.|Redescendez."],
+    ["situp", "Relevé de buste", "Abdominaux, fléchisseurs de hanche", [P(back, { arm: [-30, 16] }), P(back, { t: -103, arm: [20, 18] })], "Mains sur la poitrine.|Redressez le buste.|Redescendez avec contrôle."],
+    ["legraise", "Relevé de jambes", "Bas des abdominaux", [P(back, { hand: [131, 213], f: [220, 200] }), P(back, { hand: [131, 213], f: [142, 117] })], "Allongé, mains le long du corps.|Montez les jambes.|Redescendez sans cambrer."],
+    ["reversecrunch", "Crunch inversé", "Bas des abdominaux", [P(back, { hand: [131, 213], f: [170, 160] }), P(back, { h: [125, 192], t: 170, hand: [131, 213], f: [105, 135] })], "Genoux pliés en l'air.|Ramenez les genoux vers la poitrine.|Revenez."],
+    ["bicycle", "Crunch bicyclette", "Obliques, abdominaux", [P(back, { t: -160, arm: [-120, 18], f: [155, 165], f2: [218, 190] }), P(back, { t: -160, arm: [-120, 18], f: [218, 190], f2: [155, 165] })], "Épaules décollées.|Amenez un genou, puis l'autre.|Alternez."],
+    ["flutter", "Battements de jambes", "Abdominaux", [P(back, { hand: [131, 213], f: [218, 192], f2: [215, 165] }), P(back, { hand: [131, 213], f: [215, 165], f2: [218, 192] })], "Bas du dos plaqué.|Battez des jambes tendues.|Gardez le rythme.", { speed: 500 }],
+    ["toetouch", "Touche-pointes allongé", "Haut des abdominaux", [P(back, { arm: [-90, 60], f: [135, 118] }), P(back, { t: -145, arm: [-55, 60], f: [135, 118] })], "Jambes à la verticale.|Montez les mains vers les pieds.|Redescendez."],
+    ["russian", "Rotation russe", "Obliques", [{ h: [120, 207], t: -118, hand: [140, 175], f: [185, 210], hx: -.4 }, { h: [120, 207], t: -118, hand: [140, 175], f: [185, 210], hx: .4 }], "Assis, buste incliné en arrière.|Amenez les mains d'un côté.|Puis de l'autre."],
+    ["vsit", "Position en V", "Abdominaux", hold({ h: [120, 206], t: -125, arm: [0, 55], f: [190, 150] }), "Assis, penchez le buste.|Levez les jambes.|Tenez.", { hold: true }],
+    ["birddog", "Bird dog", "Bas du dos, fessiers, stabilité", [P(quad, { hand: [162, 212] }), P(quad, { hand: [221, 168], hand2: [162, 212], f2: [6, 168] }), P(quad, { hand: [162, 212] }), P(quad, { hand: [162, 212], hand2: [221, 168], f: [6, 168], f2: [50, 208] })], "À quatre pattes.|Tendez un bras et la jambe opposée.|Changez de côté."],
+    ["plankhigh", "Planche bras tendus", "Gainage, épaules", [plankA, P(plankA, { h: [125, 175] })], "Mains sous les épaules.|Corps aligné.|Tenez.", { hold: true }],
+    ["sideplank", "Planche latérale", "Obliques, hanches", hold({ h: [120, 184], t: -16, hand: [178, 212], hand2: [176, 122], f: [34, 212], hx: 0, fx: 0, narrow: true }), "Sur le côté, en appui sur un coude.|Levez le bassin.|Tenez, puis changez de côté.", { hold: true }],
+    ["reverseplank", "Planche inversée", "Fessiers, dos, épaules", hold({ h: [115, 180], t: -164, hand: [60, 212], f: [200, 212] }), "Mains derrière vous.|Levez le bassin.|Tenez.", { hold: true }]
+  ]);
+  add("Tronc", "kb", [
+    ["kbrussian", "Rotation russe kettlebell", "Obliques", [{ h: [120, 207], t: -118, hand: [140, 170], f: [185, 210], hx: -.38 }, { h: [120, 207], t: -118, hand: [140, 170], f: [185, 210], hx: .38 }], "Assis, charge à deux mains.|Passez d'un côté à l'autre.|Gardez le dos droit."],
+    ["kbhalo", "Halo kettlebell", "Épaules, gainage", [P(st, { hand: [138, 45], hx: 0 }), P(st, { hand: [122, 32], hx: .28 }), P(st, { hand: [100, 45], hx: 0 }), P(st, { hand: [122, 32], hx: -.28 })], "Charge devant le visage.|Tournez-la autour de la tête.|Changez de sens."]
+  ]);
+  add("Tronc", "band", [
+    ["pallof", "Presse Pallof", "Gainage anti-rotation", [P(st, { hand: [138, 82], hx: 0 }), P(st, { hand: [182, 75], hx: 0 })], "Élastique fixé sur le côté, à la poitrine.|Tendez les bras devant.|Résistez à la rotation.", { sideAnchor: true, anchor: [120, 75] }]
+  ]);
+  add("Tronc", "wheel", [
+    ["abwheel", "Roue abdominale", "Abdominaux, dos, épaules", [{ h: [100, 170], t: -10, hand: [172, 205], f: [55, 208], hx: .12 }, { h: [130, 195], t: -3, hand: [228, 205], f: [55, 208], hx: .12 }], "À genoux, mains sur la roue.|Avancez sans cambrer.|Revenez.", { needs: "Roue abdominale" }]
+  ]);
+
+  // Cardio
+  add("Cardio", "body", [
+    ["jacks", "Jumping jacks", "Cardio, corps entier", [P(st, { arm: [88, 60], hx: .24, fx: .1 }), P(st, { h: [120, 123], arm: [-84, 56], hx: .4, fx: .45 })], "Debout, bras le long du corps.|Écartez jambes et bras en sautant.|Revenez.", { speed: 500, legs: true }],
+    ["highknees", "Montées de genoux", "Cardio, cuisses", [P(st, { hand: [150, 80], hand2: [105, 100], f: [145, 165] }), P(st, { hand: [105, 100], hand2: [150, 80], f2: [145, 165] })], "Courez sur place.|Montez haut les genoux.|Balancez les bras.", { speed: 380, legs: true }],
+    ["buttkicks", "Talons-fesses", "Cardio, arrière des cuisses", [P(st, { hand: [150, 90], hand2: [108, 108], f: [85, 160] }), P(st, { hand: [108, 108], hand2: [150, 90], f2: [85, 160] })], "Courez sur place.|Ramenez les talons vers les fesses.|Gardez le buste droit.", { speed: 380, legs: true }],
+    ["burpee", "Burpee", "Corps entier, cardio", [P(st, { arm: [88, 60] }), { h: [95, 175], t: -30, hand: [165, 212], f: [120, 212] }, plankA, { h: [95, 175], t: -30, hand: [165, 212], f: [120, 212] }, P(st, { h: [120, 100], arm: [-80, 61], f: [120, 192] })], "Posez les mains au sol.|Lancez les pieds en arrière.|Revenez et sautez.", { speed: 600, legs: true }],
+    ["skater", "Pas du patineur", "Cuisses, fessiers, cardio", [P(st, { h: [112, 140], t: -65, arm: [20, 40], fx: .1, f2: [80, 190] }), P(st, { h: [112, 140], t: -65, arm: [20, 40], fx: .45, f: [80, 190], f2: [120, 212] })], "Sautez d'un côté à l'autre.|Réceptionnez sur un pied.|Alternez.", { speed: 650, legs: true }],
+    ["shadowbox", "Boxe dans le vide", "Cardio, épaules", [P(st, { hand: [182, 62], hand2: [142, 66] }), P(st, { hand: [142, 66], hand2: [182, 62] })], "En garde, genoux souples.|Frappez devant en alternant.|Gardez le ventre serré.", { speed: 420 }],
+    ["inchworm", "Chenille (inchworm)", "Corps entier, mobilité", [P(st, { arm: [88, 60] }), { h: [100, 130], t: 40, hand: [160, 212], f: [95, 212] }, plankA, { h: [100, 130], t: 40, hand: [160, 212], f: [95, 212] }], "Posez les mains au sol.|Avancez jusqu'à la planche.|Revenez.", { legs: true }]
+  ]);
+  add("Cardio", "rope", [["rope", "Corde à sauter", "Mollets, cardio", [P(st, { hand: [136, 118], hx: .36 }), P(st, { h: [120, 112], hand: [136, 118], f: [120, 200], hx: .36 })], "Coudes près du corps.|Sautez bas sur l'avant des pieds.|Tournez avec les poignets.", { needs: "Corde à sauter", speed: 320, legs: true }]]);
+  add("Cardio", "machine", [
+    ["bike", "Vélo d'appartement", "Cardio, cuisses", [[150, 195], [165, 175], [145, 162], [130, 180]].map((f, i) => ({ h: [95, 135], t: -52, hand: [175, 105], f, f2: [[145, 162], [130, 180], [150, 195], [165, 175]][i], hx: .24 })), "Réglez la selle.|Pédalez à un rythme régulier.|Gardez le buste calme.", { needs: "Vélo d'appartement", prop: "bike", speed: 250, legs: true }],
+    ["rower", "Rameur", "Dos, jambes, cardio", [{ h: [125, 190], t: -68, hand: [190, 155], f: [178, 195] }, { h: [85, 190], t: -108, hand: [100, 150], f: [178, 195] }], "Poussez avec les jambes.|Inclinez le buste puis tirez.|Revenez en ordre inverse.", { needs: "Rameur", prop: "rail", anchor: [225, 165], legs: true, oneBar: true }],
+    ["treadmill", "Course sur tapis", "Cardio, jambes", [P(st, { hand: [152, 92], hand2: [100, 105], f: [160, 205], f2: [80, 185] }), P(st, { hand: [128, 100], hand2: [125, 100], f: [120, 212], f2: [130, 170] }), P(st, { hand: [100, 105], hand2: [152, 92], f: [80, 185], f2: [160, 205] }), P(st, { hand: [125, 100], hand2: [128, 100], f: [130, 170], f2: [120, 212] })], "Démarrez lentement.|Foulée courte et souple.|Ralentissez avant de descendre.", { needs: "Tapis de course", prop: "rail", speed: 220, legs: true }]
+  ]);
+
+  // Mobilité et étirements
+  const still = (a) => ({ hold: true, ...a });
+  add("Mobilité", "body", [
+    ["catcow", "Chat-vache", "Colonne vertébrale", [P(quad, { h: [95, 165], t: -6, hand: [160, 212] }), P(quad, { h: [95, 176], t: 6, hand: [160, 212] })], "À quatre pattes.|Arrondissez le dos.|Puis creusez doucement."],
+    ["child", "Posture de l'enfant", "Dos, épaules", hold({ h: [85, 190], t: 8, hand: [205, 212], f: [50, 208] }), "Fesses vers les talons.|Bras devant au sol.|Relâchez.", still()],
+    ["cobra", "Cobra", "Abdominaux, colonne", hold({ h: [110, 206], t: -38, hand: [165, 212], f: [18, 209] }), "À plat ventre, mains sous les épaules.|Redressez la poitrine.|Gardez le bassin au sol.", still()],
+    ["downdog", "Chien tête en bas", "Arrière des jambes, épaules", hold({ h: [105, 124], t: 40, hand: [180, 212], f: [70, 212] }), "Mains au sol, bassin haut.|Poussez la poitrine vers les cuisses.|Pliez les genoux si besoin.", still()],
+    ["hipflexor", "Étirement des fléchisseurs de hanche", "Avant de la hanche", hold({ h: [112, 164], t: -88, hand: [140, 160], f: [155, 212], f2: [55, 208] }), "Un genou au sol.|Avancez le bassin.|Changez de côté.", still({ legs: true })],
+    ["hamseated", "Étirement assis des ischio-jambiers", "Arrière des cuisses", hold({ h: [85, 206], t: -30, hand: [172, 192], f: [175, 210] }), "Assis, jambes tendues.|Penchez-vous dos long.|Relâchez.", still({ legs: true })],
+    ["quadstretch", "Étirement du quadriceps debout", "Avant de la cuisse", hold(P(st, { hand: [108, 122], hand2: [160, 90], f: [98, 135], f2: [122, 212] })), "Attrapez un pied derrière vous.|Genoux rapprochés.|Changez de côté.", still({ legs: true })],
+    ["calfstretch", "Étirement du mollet", "Mollets", hold(P(st, { h: [125, 130], t: -70, arm: [0, 55], f: [155, 212], f2: [70, 212] })), "Mains contre un mur.|Jambe arrière tendue, talon au sol.|Changez de côté.", still({ legs: true })],
+    ["glutestretch", "Genou à la poitrine", "Fessiers, bas du dos", hold({ h: [130, 207], t: 180, hand: [125, 165], f: [130, 168], f2: [215, 210] }), "Allongé sur le dos.|Ramenez un genou vers vous.|Changez de côté.", still({ legs: true })],
+    ["chestopen", "Ouverture de poitrine", "Pectoraux, épaules", hold(P(st, { hand: [88, 100], hx: .3 })), "Mains jointes ou écartées derrière.|Ouvrez la poitrine.|Respirez.", still()],
+    ["shouldercross", "Étirement de l'épaule croisé", "Épaules", hold(P(st, { hand: [155, 68], hand2: [140, 74], hx: -.28 })), "Bras tendu devant la poitrine.|Maintenez-le avec l'autre.|Changez de côté.", still()],
+    ["tristretch", "Étirement des triceps", "Triceps, épaules", hold(P(st, { hand: [103, 55], hand2: [112, 36], hx: .04 })), "Main derrière la nuque.|Poussez doucement le coude.|Changez de côté.", still()],
+    ["sidebend", "Inclinaison latérale", "Flancs", [P(st, { arm: [-88, 60], hx: .5, lean: -.22 }), P(st, { arm: [-88, 60], hx: .1, lean: .22 })], "Bras au-dessus de la tête.|Penchez-vous d'un côté.|Puis de l'autre."],
+    ["armcircle", "Cercles de bras", "Épaules", [P(st, { arm: [90, 60], hx: .28 }), P(st, { arm: [10, 12], hx: .76 }), P(st, { arm: [-88, 60], hx: .28 }), P(st, { arm: [10, 12], hx: .76 })], "Bras tendus.|Dessinez de grands cercles.|Changez de sens."],
+    ["hipcircle", "Cercles de hanches", "Hanches, bas du dos", [P(st, { h: [132, 122], arm: [60, 30] }), P(st, { arm: [60, 30], lean: .14 }), P(st, { h: [108, 122], arm: [60, 30] }), P(st, { arm: [60, 30], lean: -.14 })], "Mains sur les hanches.|Tournez le bassin.|Changez de sens."],
+    ["deepsquat", "Squat profond tenu", "Hanches, chevilles", hold({ h: [98, 184], t: -68, hand: [140, 140], f: [120, 212], fx: .3, hx: .03 }), "Descendez aussi bas que confortable.|Poitrine haute.|Respirez.", still({ legs: true })],
+    ["thoracic", "Rotation thoracique à quatre pattes", "Haut du dos", [P(quad, { hand: [162, 212] }), P(quad, { hand: [165, 110], hand2: [162, 212] })], "À quatre pattes.|Ouvrez un bras vers le plafond.|Revenez, puis changez."]
+  ]);
+
+  // Lot 2
+  add("Jambes", "body", [
+    ["pausesquat", "Squat avec pause", "Cuisses, fessiers, gainage", [P(st, { arm: [85, 61] }), P(sq, { arm: [0, 61] }), P(sq, { arm: [0, 61] })], "Descendez lentement.|Marquez deux secondes en bas.|Remontez."],
+    ["pulsesquat", "Squat par petites impulsions", "Cuisses, fessiers", pair(P(sq, { arm: [0, 61] }), P(sq, { h: [97, 158], t: -60, arm: [0, 61] })), "Restez en position basse.|Faites de petits mouvements.|Gardez la tension.", { speed: 500 }],
+    ["narrowsquat", "Squat pieds serrés", "Avant des cuisses", squatArm([0, 61], { fx: .05 }), "Pieds proches.|Descendez en contrôle.|Remontez."],
+    ["pistolbox", "Squat sur une jambe vers une chaise", "Cuisses, fessiers, équilibre", [P(st, { arm: [0, 60], f2: [150, 195] }), P(st, { h: [88, 165], t: -55, arm: [0, 60], f2: [180, 170] })], "Une jambe tendue devant.|Asseyez-vous lentement sur la chaise.|Relevez-vous.", { prop: "box" }],
+    ["jumplunge", "Fentes sautées", "Cuisses, fessiers, cardio", [P(st, { h: [105, 165], arm: [60, 40], f: [145, 212], f2: [60, 208] }), P(st, { h: [105, 100], arm: [-20, 50], f: [120, 192], f2: [95, 185] }), P(st, { h: [105, 165], arm: [60, 40], f: [60, 208], f2: [145, 212] }), P(st, { h: [105, 100], arm: [-20, 50], f: [95, 185], f2: [120, 192] })], "Partez en fente.|Sautez et changez de jambe.|Réceptionnez en souplesse.", { speed: 500 }],
+    ["curtsy", "Fente croisée (révérence)", "Fessiers, cuisses", pair(P(st, { arm: [15, 35] }), P(st, { h: [105, 168], t: -82, arm: [15, 35], f2: [60, 210] })), "Reculez un pied en le croisant derrière.|Descendez.|Revenez."],
+    ["donkeykick", "Ruade à quatre pattes", "Fessiers", pair(P(quad, { hand: [162, 212] }), P(quad, { hand: [162, 212], f2: [20, 130] })), "À quatre pattes.|Poussez un talon vers le plafond.|Revenez, puis changez."],
+    ["firehydrant", "Abduction à quatre pattes", "Côté des fessiers", pair(P(quad, { hand: [162, 212], fx: .13 }), P(quad, { hand: [162, 212], fx: .5, f: [60, 170], f2: [50, 208] })), "À quatre pattes.|Levez un genou sur le côté.|Reposez."],
+    ["sidelegraise", "Élévation latérale de jambe debout", "Côté des fessiers", pair(P(st, { arm: [60, 30] }), P(st, { arm: [60, 30], fx: .6, f: [120, 190] })), "Tenez-vous droit.|Levez la jambe sur le côté.|Redescendez."],
+    ["backkick", "Extension de hanche debout", "Fessiers", pair(P(st, { arm: [20, 40] }), P(st, { t: -70, arm: [10, 55], f2: [55, 180] })), "Mains sur un appui.|Poussez une jambe vers l'arrière.|Revenez."],
+    ["marchbridge", "Pont fessier marché", "Fessiers, gainage", [P(ly, { h: [128, 178], t: 153, hand: [133, 213] }), P(ly, { h: [128, 178], t: 153, hand: [133, 213], f: [160, 150] }), P(ly, { h: [128, 178], t: 153, hand: [133, 213] }), P(ly, { h: [128, 178], t: 153, hand: [133, 213], f2: [160, 150] })], "Bassin levé.|Levez un pied, reposez-le.|Puis l'autre."]
+  ]);
+  add("Jambes", "db", [
+    ["dbsplit", "Squat bulgare haltères", "Cuisses, fessiers", pair(P(st, { h: [105, 130], arm: [90, 60], f: [140, 212], f2: [50, 170], hx: .3 }), P(st, { h: [105, 172], t: -80, arm: [90, 60], f: [140, 212], f2: [50, 170], hx: .3 })), "Pied arrière sur un banc.|Descendez à la verticale.|Remontez.", { prop: "bench", needs: "Banc plat", sides: true }],
+    ["dbstepup", "Montée sur banc haltères", "Cuisses, fessiers", pair(P(st, { arm: [92, 60], f: [150, 182], f2: [110, 212], hx: .3 }), P(st, { h: [150, 92], arm: [92, 60], f: [150, 182], f2: [145, 180], hx: .3 })), "Un pied sur le support.|Montez.|Redescendez.", { prop: "box", sides: true }],
+    ["dbsumo", "Squat sumo haltère", "Adducteurs, fessiers", squatArm([80, 55], { fx: .36, hx: .02 }), "Un haltère à deux mains.|Pieds larges, descendez.|Remontez.", { oneLoad: true }],
+    ["dbsidelunge", "Fente latérale haltère", "Cuisses, adducteurs", pair(P(st, { arm: [48, 30], hx: .02 }), P(st, { h: [105, 165], t: -65, arm: [48, 30], fx: .55, hx: .02 })), "Haltère contre la poitrine.|Pas sur le côté.|Revenez.", { oneLoad: true, sides: true }]
+  ]);
+  add("Jambes", "bar", [
+    ["barsumo", "Soulevé de terre sumo barre", "Fessiers, adducteurs, dos", pair(P(st, { h: [95, 162], t: -40, hand: [138, 190], fx: .38, hx: .16 }), P(st, { hand: [128, 122], fx: .38, hx: .16 })), "Pieds larges, mains entre les jambes.|Poussez le sol.|Redescendez."],
+    ["barcalf", "Mollets barre", "Mollets", pair(P(st, { arm: [140, 22], hx: .42 }), P(st, { h: [120, 111], arm: [140, 22], f: [120, 202], hx: .42 })), "Barre sur le haut du dos.|Montez sur les pointes.|Redescendez."],
+    ["barsplit", "Squat fendu barre", "Cuisses, fessiers", pair(P(st, { h: [95, 138], arm: [140, 22], f: [135, 212], f2: [55, 212], hx: .42 }), P(st, { h: [95, 172], arm: [140, 22], f: [135, 212], f2: [55, 210], hx: .42 })), "Un pied devant, un derrière.|Descendez.|Remontez.", { sides: true }]
+  ]);
+  add("Poussée", "body", [
+    ["pushpause", "Pompes avec pause", "Pectoraux, triceps", [plankA, plankB, plankB], "Descendez lentement.|Tenez une seconde en bas.|Repoussez."],
+    ["archerpush", "Pompes archer", "Pectoraux, épaules", [P(plankA, { hx: .5 }), P(plankB, { hx: .5, lean: .28 }), P(plankA, { hx: .5 }), P(plankB, { hx: .5, lean: -.28 })], "Mains très écartées.|Descendez vers une main.|Alternez."],
+    ["wallpush", "Pompes contre un mur", "Pectoraux, triceps", [{ h: [118, 126], t: -72, hand: [190, 76], f: [82, 212] }, { h: [134, 132], t: -58, hand: [190, 80], f: [82, 212] }], "Mains contre un mur.|Approchez la poitrine.|Repoussez."],
+    ["plankup", "Planche montante", "Gainage, triceps", [{ h: [130, 191], t: -11, hand: [220, 212], f: [40, 212] }, plankA], "En planche sur les avant-bras.|Posez une main puis l'autre.|Redescendez."],
+    ["benchdips", "Dips sur support", "Triceps", [{ h: [125, 160], t: -90, hand: [105, 162], f: [200, 212] }, { h: [125, 188], t: -90, hand: [105, 162], f: [200, 212] }], "Mains sur un support derrière vous.|Pliez les coudes.|Repoussez.", { prop: "box" }]
+  ]);
+  add("Poussée", "db", [
+    ["arnold", "Développé Arnold", "Épaules", [P(st, { hand: [145, 80], hx: .05 }), P(st, { hand: [126, 0], hx: .3 })], "Haltères devant le visage, paumes vers vous.|Ouvrez et poussez.|Revenez."],
+    ["dbseatpress", "Développé épaules assis", "Épaules, triceps", pair(P(seat, { hand: [125, 108], hx: .3 }), P(seat, { hand: [110, 42], hx: .28 })), "Assis, dos soutenu.|Poussez vers le plafond.|Redescendez.", { prop: "seat", needs: "Banc plat" }],
+    ["dbsqueeze", "Développé haltères serrés", "Pectoraux, triceps", chest(bench, [82, 150], [70, 112], { hx: .08 }), "Haltères collés l'un à l'autre.|Poussez.|Redescendez.", { prop: "bench", needs: "Banc plat" }],
+    ["dbincline", "Développé incliné haltères", "Haut des pectoraux, épaules", pair({ h: [130, 180], t: -145, hand: [105, 140], f: [180, 212], hx: .32 }, { h: [130, 180], t: -145, hand: [88, 86], f: [180, 212], hx: .28 }), "Banc incliné.|Poussez vers le plafond.|Redescendez.", { prop: "seat", needs: "Banc inclinable" }],
+    ["dbonepress", "Développé un bras", "Épaules, gainage", press({ hx: .28 }), "Un haltère à l'épaule.|Poussez sans pencher.|Changez de bras.", { one: true }]
+  ]);
+  add("Poussée", "bar", [
+    ["barincline", "Développé incliné barre", "Haut des pectoraux", pair({ h: [130, 180], t: -145, hand: [108, 138], f: [180, 212], hx: .38 }, { h: [130, 180], t: -145, hand: [88, 86], f: [180, 212], hx: .38 }), "Banc incliné.|Descendez vers le haut de la poitrine.|Poussez.", { prop: "seat", needs: "Banc inclinable", tip: "Utilisez des sécurités." }],
+    ["pushpressbar", "Push press barre", "Épaules, cuisses", [P(st, { h: [110, 138], hand: [136, 88], hx: .28 }), P(st, { hand: [126, 0], hx: .28 })], "Barre aux clavicules.|Fléchissez puis poussez avec les jambes.|Finissez avec les bras.", { legs: true }],
+    ["barfloor", "Développé au sol barre", "Pectoraux, triceps", chest(ly, [93, 180], [71, 147], { hx: .36 }), "Allongé au sol.|Poussez la barre.|Posez doucement les coudes."],
+    ["barskull", "Barre au front", "Triceps", chest(ly, [46, 184], [70, 147], { hx: .16 }), "Allongé, bras à la verticale.|Pliez les coudes.|Tendez.", { tip: "Commencez très léger : la barre passe au-dessus du visage." }]
+  ]);
+  add("Poussée", "band", [
+    ["bandpushup", "Pompes avec élastique", "Pectoraux, triceps", [plankA, plankB], "Élastique dans le dos, tenu sous les mains.|Descendez.|Repoussez contre la résistance.", { between: true }],
+    ["bandfly", "Écarté à l'élastique", "Pectoraux", [P(st, { hand: [128, 70], hx: .72 }), P(st, { hand: [182, 68], hx: .05 })], "Élastique fixé derrière vous.|Rapprochez les mains devant.|Ouvrez lentement.", { anchor: [14, 68] }]
+  ]);
+  add("Tirage", "db", [
+    ["dbonerow", "Rowing haltère un bras", "Dos, biceps", pair(P(hg, { hand: [150, 165], hand2: [122, 152], hx: .22 }), P(hg, { hand: [118, 126], hand2: [122, 152], hx: .22 })), "Main libre en appui sur la cuisse.|Tirez le coude vers la hanche.|Changez de bras.", { one: false, singleLoad: true, sides: true }],
+    ["concurl", "Curl concentré", "Biceps", pair(P(seat, { t: -62, hand: [160, 160], hx: .12 }), P(seat, { t: -62, hand: [150, 112], hx: .14 })), "Assis, coude contre la cuisse.|Montez l'haltère.|Redescendez.", { singleLoad: true, prop: "bench", sides: true }],
+    ["inclcurl", "Curl incliné", "Biceps", pair({ h: [130, 175], t: -125, hand: [95, 186], f: [180, 212], hx: .3 }, { h: [130, 175], t: -125, hand: [116, 128], f: [180, 212], hx: .3 }), "Allongé sur banc incliné, bras pendants.|Montez les haltères.|Redescendez.", { prop: "seat", needs: "Banc inclinable" }],
+    ["zottman", "Curl Zottman", "Biceps, avant-bras", curl({ hx: .28 }), "Montez paumes vers le haut.|Tournez les poignets en haut.|Descendez paumes vers le bas."],
+    ["dbpullover", "Pull-over haltère", "Grand dorsal, pectoraux", pair(P(bench, { arm: [-90, 60], hx: .02 }), P(bench, { arm: [-168, 60], hx: .02 })), "Haltère à deux mains.|Descendez derrière la tête.|Ramenez.", { prop: "bench", needs: "Banc plat", oneLoad: true }]
+  ]);
+  add("Tirage", "bar", [
+    ["barrowunder", "Rowing barre supination", "Dos, biceps", row([150, 160], [120, 132], { hx: .22 }), "Paumes vers le haut.|Tirez vers le nombril.|Redescendez."],
+    ["pendlay", "Rowing Pendlay", "Dos", pair(P(st, { h: [90, 140], t: -8, hand: [158, 195], hx: .32 }), P(st, { h: [90, 140], t: -8, hand: [132, 140], hx: .32 })), "Buste presque horizontal.|Tirez la barre depuis le sol.|Reposez-la."],
+    ["dragcurl", "Curl tiré", "Biceps", pair(P(st, { hand: [128, 122], hx: .24 }), P(st, { hand: [128, 82], hx: .24 })), "Barre contre le corps.|Montez-la en reculant les coudes.|Redescendez."],
+    ["revcurl", "Curl inversé", "Avant-bras, biceps", curl({ hx: .25 }), "Paumes vers le bas.|Montez la barre.|Redescendez."]
+  ]);
+  add("Tirage", "pullup", [
+    ["negpull", "Traction négative", "Dos, biceps", [P(top, { hx: .34 }), P(hang, { hx: .34 })], "Montez avec un appui.|Descendez très lentement.|Recommencez.", { needs: "Barre de traction", prop: "bar", speed: 2600 }],
+    ["scappull", "Traction scapulaire", "Trapèzes, dos", [P(hang, { hx: .34 }), P(hang, { h: [117, 122], hx: .34 })], "Suspendu bras tendus.|Abaissez les épaules.|Relâchez.", { needs: "Barre de traction", prop: "bar" }],
+    ["hangleg", "Relevé de jambes suspendu", "Abdominaux", [P(hang, { hx: .25 }), P(hang, { hx: .25, f: [205, 122] })], "Suspendu à la barre.|Montez les jambes.|Redescendez lentement.", { cat: "Tronc", needs: "Barre de traction", prop: "bar" }]
+  ]);
+  add("Tirage", "kb", [
+    ["kbclean", "Épaulé kettlebell", "Hanches, dos, épaules", [P(hg, { h: [95, 145], hand: [130, 190] }), P(st, { hand: [141, 72] })], "Kettlebell entre les jambes.|Poussez les hanches.|Amenez la charge à l'épaule.", { one: true, legs: true }],
+    ["kbsnatch", "Arraché kettlebell", "Hanches, épaules, cardio", [P(hg, { h: [95, 145], hand: [130, 190] }), P(st, { hand: [150, 65] }), P(st, { hand: [126, 0] })], "Balancez la charge entre les jambes.|Poussez les hanches.|Amenez-la bras tendu au-dessus.", { one: true, legs: true, tip: "Maîtrisez d'abord le swing et l'épaulé." }]
+  ]);
+  add("Tronc", "body", [
+    ["deadbugarms", "Dead bug bras seuls", "Abdominaux profonds", [P(back, { hand: [70, 147], f: [178, 160] }), P(back, { hand: [12, 198], f: [178, 160] })], "Genoux pliés en l'air.|Descendez les bras derrière la tête.|Revenez."],
+    ["heeltap", "Touche-talons", "Obliques", [P(back, { t: -160, hand: [172, 210], hx: -.26 }), P(back, { t: -160, hand: [172, 210], hx: .26 })], "Épaules décollées.|Touchez un talon.|Puis l'autre."],
+    ["plankjack", "Planche jumping jack", "Gainage, cardio", [P(plankA, { fx: .1 }), P(plankA, { fx: .42 })], "En planche.|Écartez les pieds en sautant.|Resserrez.", { speed: 450, legs: true }],
+    ["crossclimb", "Mountain climber croisé", "Obliques, cardio", [{ h: [120, 172], t: -20, hand: [178, 212], f: [118, 200], f2: [40, 212], fx: -.06 }, { h: [120, 172], t: -20, hand: [178, 212], f: [40, 212], f2: [118, 200], fx: -.06 }], "En planche.|Genou vers le coude opposé.|Alternez.", { legs: true, speed: 700 }],
+    ["bearhold", "Position de l'ours", "Gainage, épaules", hold(P(quad, { h: [95, 164], hand: [162, 212], f: [50, 205] })), "À quatre pattes.|Décollez les genoux de quelques centimètres.|Tenez.", { hold: true }],
+    ["bearcrawl", "Marche de l'ours", "Corps entier, gainage", [P(quad, { h: [95, 160], hand: [178, 212], hand2: [150, 212], f: [50, 208], f2: [78, 208] }), P(quad, { h: [95, 160], hand: [150, 212], hand2: [178, 212], f: [78, 208], f2: [50, 208] })], "Genoux décollés.|Avancez main et pied opposés.|Gardez le dos plat.", { legs: true, speed: 650 }]
+  ]);
+  add("Tronc", "db", [
+    ["sidebenddb", "Flexion latérale haltère", "Obliques", [P(st, { arm: [90, 60], hx: .3, lean: -.14 }), P(st, { arm: [90, 60], hx: .3, lean: .14 })], "Haltère dans une main.|Penchez-vous doucement.|Revenez.", { one: true, sides: true }],
+    ["dbsuitcase", "Marche de la valise", "Gainage, poigne", [P(st, { arm: [90, 60], hx: .28, f: [145, 212], f2: [100, 205] }), P(st, { arm: [90, 60], hx: .28, f: [100, 205], f2: [145, 212] })], "Une charge d'un seul côté.|Marchez droit.|Changez de main.", { one: true, sides: true, legs: true, speed: 600 }]
+  ]);
+  add("Cardio", "body", [
+    ["marchplace", "Marche sur place", "Cardio doux", [P(st, { hand: [145, 100], hand2: [105, 115], f: [130, 185] }), P(st, { hand: [105, 115], hand2: [145, 100], f2: [130, 185] })], "Marchez sur place.|Balancez les bras.|Augmentez le rythme.", { legs: true, speed: 600 }],
+    ["armpunch", "Coups vers le plafond", "Épaules, cardio", [P(st, { hand: [128, 2], hand2: [140, 70] }), P(st, { hand: [140, 70], hand2: [128, 2] })], "Poings aux épaules.|Frappez vers le haut en alternant.|Gardez le ventre serré.", { speed: 450 }],
+    ["seatjacks", "Jumping jacks assis", "Cardio, épaules", [P(seat, { hand: [115, 160], hx: .28, fx: .1 }), P(seat, { hand: [112, 45], hx: .4, fx: .42 })], "Assis au bord d'un support.|Écartez bras et jambes.|Revenez.", { prop: "bench", speed: 600 }],
+    ["squatthrust", "Squat thrust", "Corps entier, cardio", [P(st, { arm: [88, 60] }), { h: [95, 175], t: -30, hand: [165, 212], f: [120, 212] }, plankA, { h: [95, 175], t: -30, hand: [165, 212], f: [120, 212] }], "Mains au sol.|Reculez les pieds en planche.|Revenez debout.", { legs: true, speed: 650 }]
+  ]);
+  add("Mobilité", "body", [
+    ["neckflex", "Inclinaison de la nuque", "Nuque", [P(st, { arm: [90, 60], lean: .05 }), P(st, { arm: [90, 60], lean: -.05 })], "Debout, épaules basses.|Inclinez doucement la tête.|Changez de côté.", { speed: 3000 }],
+    ["armswing", "Balancements de bras croisés", "Épaules, poitrine", [P(st, { hand: [132, 66], hx: .78 }), P(st, { hand: [178, 68], hx: -.14 })], "Bras à l'horizontale.|Croisez puis ouvrez.|Sans à-coups."],
+    ["legswing", "Balancements de jambe", "Hanches", [P(st, { arm: [20, 40], f: [185, 180] }), P(st, { arm: [20, 40], f: [60, 188] })], "Tenez un appui.|Balancez la jambe d'avant en arrière.|Changez.", { legs: true, sides: true }],
+    ["worldstretch", "Grand étirement en fente", "Hanches, haut du dos", [{ h: [100, 175], t: -15, hand: [170, 212], f: [155, 212], f2: [20, 205] }, { h: [100, 175], t: -20, hand: [160, 110], hand2: [170, 212], f: [155, 212], f2: [20, 205] }], "En fente, mains au sol.|Ouvrez un bras vers le plafond.|Changez de côté.", { legs: true }],
+    ["butterflystretch", "Étirement papillon", "Adducteurs", hold({ h: [110, 207], t: -82, hand: [145, 200], f: [148, 205], fx: .02 }), "Assis, plantes des pieds jointes.|Laissez les genoux descendre.|Respirez.", { hold: true, legs: true }],
+    ["kneehug", "Deux genoux à la poitrine", "Bas du dos", hold({ h: [130, 205], t: 180, hand: [125, 165], f: [130, 166] }), "Allongé sur le dos.|Ramenez les deux genoux.|Relâchez.", { hold: true, legs: true }]
+  ]);
+})();

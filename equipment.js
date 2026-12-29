@@ -11,7 +11,8 @@ const Equipment = (() => {
     "Barres": ["Barre olympique", "Barre droite standard", "Barre EZ (curl)", "Barre triceps", "Trap bar (hexagonale)", "Haltères réglables"],
     "Structures": ["Barre de traction", "Barres à dips", "Banc plat", "Banc inclinable", "Rack ou cage à squat", "Sangles de suspension", "Anneaux"],
     "Accessoires": ["Corde à sauter", "Roue abdominale", "Swiss ball", "Medicine ball", "Gilet lesté", "Box (caisson)", "Parallettes", "Rouleau de massage"],
-    "Cardio": ["Vélo d'appartement", "Rameur", "Tapis de course", "Vélo elliptique"]
+    "Cardio": ["Vélo d'appartement", "Rameur", "Tapis de course", "Vélo elliptique"],
+    "Machines de salle": ["Poulie", "Presse à cuisses", "Machine à quadriceps", "Machine à ischio-jambiers", "Machine à pectoraux"]
   };
   const isObj = v => v !== null && typeof v === "object" && !Array.isArray(v);
 
