@@ -90,5 +90,5 @@ const Equipment = (() => {
     target[key] = key === "color" ? t.value : t.value === "" ? null : Number(t.value);
     Store.save();
   }
-  return { html, click, change, count };
+  return { html, click, change, count, get };
 })();

@@ -31,6 +31,9 @@ dl{margin:0}dt{font-size:13px;color:#a3adb8;margin-top:10px}dt:first-child{margi
 .row b{min-width:2ch;text-align:center}
 .stepper b{flex:1;font-size:28px}
 .center{text-align:center}
+svg{display:block;width:100%;max-width:340px;margin:auto}
+summary{min-height:44px;font-weight:600}
+ul{margin:0;padding-left:20px}
 .phase{text-transform:uppercase;letter-spacing:2px;color:#a3adb8}
 #tm-time{font-size:96px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
 .work{color:#c6f24e}.rest{color:#5ec8ff}
