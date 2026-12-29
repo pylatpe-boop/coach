@@ -52,6 +52,7 @@ function seances() {
   ${card("mine", "Mes séances", "Vos séances enregistrées")}
   ${card("flemme", "Séance de la flemme", "Courte, avec une kettlebell")}
   ${card("challenge", "Défis pompes", "Objectif progressif ou cumul du jour")}
+  ${card("power", "Powerlifting", "Squat, développé couché, soulevé de terre")}
   ${card("routes", "Parcours kettlebell", "Cinq séances de 20 à 30 minutes")}
   ${card("exercises", "Bibliothèque d'exercices", "Animations et consignes")}
   ${card("timer", "Chronomètre", "Tours, effort et repos")}`;
@@ -78,8 +79,8 @@ function profile() {
 const TABS = [["home", "Aujourd'hui"], ["seances", "Séances"], ["progress", "Progrès"], ["profile", "Profil"]];
 // Onglet d'origine des écrans ouverts depuis Aujourd'hui ou Séances.
 let origin = "seances";
-const SHARED = ["mine", "routes", "program", "flemme", "timer", "session", "exercises", "coach", "challenge"];
-const PARENT = { welcome: "profile", about: "welcome", identity: "profile", goals: "profile", availability: "profile", equipment: "profile", backup: "profile", flemme: "home", mine: "home", settings: "profile", coach: "home", challenge: "seances", routes: "home", program: "home", health: "profile", history: "progress" };
+const SHARED = ["mine", "routes", "program", "flemme", "timer", "session", "exercises", "coach", "challenge", "power"];
+const PARENT = { welcome: "profile", about: "welcome", identity: "profile", goals: "profile", availability: "profile", equipment: "profile", backup: "profile", flemme: "home", mine: "home", settings: "profile", coach: "home", challenge: "seances", power: "seances", routes: "home", program: "home", health: "profile", history: "progress" };
 const nav = () => {
   if (!D().tutorialSeen || view === "welcome" || view === "about" || view === "tutorial" || view === "question" || view === "recap" || (view === "session" && Session.inProgress())) return "";
   const tab = TABS.some(t => t[0] === view) ? view : SHARED.includes(view) ? origin : PARENT[view] || "home";
@@ -178,7 +179,7 @@ let shown = 0;
 const past = () => { const b = D().checkups[shown]; return `${back("Retour à la santé", "health")}<h1>Bilan du ${fmt(b.date)}</h1>${summary(b.answers)}`; };
 
 function backup() {
-  return `${back()}<h1>Sauvegarde</h1><p class="muted">Version 30</p>
+  return `${back()}<h1>Sauvegarde</h1><p class="muted">Version 31</p>
   <p>Exportez un fichier pour ne pas perdre vos données.</p>
   <div class="warn">Ce fichier contient vos données personnelles et n'est pas chiffré. Rangez-le dans un endroit privé et ne le mettez jamais sur GitHub.</div>
   <button class="main" data-act="export">Exporter mes données</button>
@@ -207,11 +208,12 @@ const tutorial = () => `<p class="muted">Tutoriel ${slide + 1} sur ${SLIDES.leng
   <button class="main" data-act="slide">${slide === SLIDES.length - 1 ? "C'est compris" : "Suivant"}</button><button data-act="skip">Passer</button>`;
 
 function render() {
-  const pages = { challenge: Challenge.page, seances, welcome: Welcome.page, about: Welcome.about, mine: Mine.page, settings: Settings.page, coach: Coach.page, preview: Preview.page, routes: Routes.page, program: Program.page, flemme: Dashboard.flemme, profile, progress: Dashboard.progress, session: Session.html, history: Session.history, exercises: Exercises.html, equipment: Equipment.html, timer: Timer.html, home: Dashboard.home, health, question, recap, past, backup, tutorial, identity: () => form("identity"), goals: () => form("goals"), availability: () => form("availability") };
+  const pages = { power: Power.page, challenge: Challenge.page, seances, welcome: Welcome.page, about: Welcome.about, mine: Mine.page, settings: Settings.page, coach: Coach.page, preview: Preview.page, routes: Routes.page, program: Program.page, flemme: Dashboard.flemme, profile, progress: Dashboard.progress, session: Session.html, history: Session.history, exercises: Exercises.html, equipment: Equipment.html, timer: Timer.html, home: Dashboard.home, health, question, recap, past, backup, tutorial, identity: () => form("identity"), goals: () => form("goals"), availability: () => form("availability") };
   app.innerHTML = (Store.error ? `<div class="warn">${Store.error} Restaurez une sauvegarde depuis « Sauvegarde ».</div>` : "") + (message ? `<div class="warn" role="status">${esc(message)}</div>` : "") + pages[view]() + nav();
   if (view === "preview") Preview.draw();
   if (view === "timer") Timer.paint();
   if (view === "challenge") Challenge.resume();
+  if (view === "power") Power.resume();
   if (view === "exercises") Exercises.draw();
   app.classList.toggle("live", view === "session" && Session.inProgress());
   if (view === "session") { Session.draw(); Session.paint(); }
@@ -241,6 +243,7 @@ app.addEventListener("click", e => {
   else if (d.pv) Preview.click(d);
   else if (d.my) Mine.click(d);
   else if (d.ch) Challenge.click(d);
+  else if (d.pw) Power.click(d);
   else if (d.st) Settings.click(d);
   else if (d.ex) Exercises.click(d);
   else if (d.eq) Equipment.click(d);
