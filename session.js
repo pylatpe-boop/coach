@@ -14,7 +14,7 @@ const Session = (() => {
     pause: ["Repos (secondes)", 0, 180, 5, 15], minutes: ["Durée (minutes)", 4, 45, 1, 12]
   };
   const USED = { series: ["sets", "reps", "rest", "hold"], circuit: ["rounds", "work", "pause"], amrap: ["minutes", "reps", "hold"], emom: ["minutes", "reps", "hold"] };
-  const SIDES = ["lunge", "row", "press", "floorpress", "deadbug", "kbcurl", "splitsquat", "revlunge", "sidelunge", "stepup", "singlebridge", "kbpushpress", "dblunge", "barlunge", "kblunge", "birddog", "shouldertap"];
+  const SIDES = ["lunge", "row", "press", "floorpress", "deadbug", "kbcurl", "splitsquat", "revlunge", "sidelunge", "stepup", "singlebridge", "kbpushpress", "dblunge", "barlunge", "kblunge", "birddog", "shouldertap", "cablelateral", "cableonerow", "cablechop", "cablepallof", "cablekick", "legpressone", "kbonerdl", "kbwindmill", "dbrenegade"];
   const TEMPLATES = {
     upper: ["Haut du corps et tronc", ["pushup", "deadbug", "plank"], ["pushup", "row", "press", "floorpress", "deadbug", "plank"]],
     full: ["Corps entier", ["squat", "pushup", "bridge", "deadbug", "plank"], ["goblet", "pushup", "deadlift", "row", "press", "plank"]]
@@ -214,7 +214,7 @@ const Session = (() => {
   const ICON = { pause: "M7 4h3.5v16H7zM13.5 4H17v16h-3.5z", play: "M7 4l13 8-13 8z", skip: "M5 5l10 7-10 7zM16 5h3v14h-3z", stop: "M5 5h14v14H5z" };
   const control = (act, icon, label, extra = "") => `<button class="ctl ${icon}" data-se="${act}" aria-label="${label}" ${extra}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[icon]}" fill="currentColor"/></svg></button>`;
   const controls = (skip, paused, extra) => `<div class="se-bar">${control("toggle", paused ? "play" : "pause", paused ? "Reprendre" : "Pause")}${control(skip, "skip", "Passer", extra)}${control("stop", "stop", "Arrêter la séance")}</div>`;
-  const animation = e => `<div class="se-anim">${Exercises.viewButtons("se")}<svg id="se-svg" viewBox="0 -16 240 248" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Animation : ${e.name}" data-id="${e.id}"><g id="se-figure"></g></svg>
+  const animation = e => `<div class="se-anim">${Exercises.viewButtons("se")}${Exercises.stage(e, "se")}
       <div id="se-label" class="muted"></div></div>`;
   function gentle(l, s) {
     const e = ex(s.id), paused = !l.since, warm = s.type === "warm";
@@ -398,19 +398,15 @@ const Session = (() => {
   }
 
   function draw() {
-    const g = document.getElementById("se-figure");
-    if (!g) return;
-    const e = ex(document.getElementById("se-svg").dataset.id), { s, index } = Exercises.at(e, phase);
-    g.innerHTML = Exercises.figure(e, s);
-    document.getElementById("se-label").textContent = e.labels[index];
+    const el = document.querySelector("#se-svg,#se-3d");
+    if (el) Exercises.show(ex(el.dataset.id), "se", phase);
   }
   function loop(time) {
     const dt = previous ? Math.min(100, time - previous) : 0;
     previous = time;
-    const svg = document.getElementById("se-svg");
+    const svg = document.querySelector("#se-svg,#se-3d");
     if (svg && live() && live().since) {
-      const e = ex(svg.dataset.id), perFrame = e.hold ? 2500 : e.speed || (e.id === "swing" ? 550 : 1400);
-      phase = (phase + dt / (perFrame * e.frames.length)) % 1;
+      phase = (phase + dt / Exercises.cycle(ex(svg.dataset.id))) % 1;
       draw();
     }
     requestAnimationFrame(loop);

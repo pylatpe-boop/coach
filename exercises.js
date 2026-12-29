@@ -143,7 +143,7 @@ const Exercises = (() => {
   const pts = l => l.map(p => p.map(v => v.toFixed(1)).join(",")).join(" ");
   const VIEWS = { q: ["3/4", 0.95, 0.18], side: ["Profil", 1.5708, 0.05], front: ["Face", 0, 0.05], top: ["Dessus", 1.5708, 1.45] };
   const cam = { yaw: 0.95, pitch: 0.18, name: "q" };
-  const setView = n => { cam.name = n; cam.yaw = VIEWS[n][1]; cam.pitch = VIEWS[n][2]; };
+  const setView = n => { Body3D.setView(n); cam.name = n; cam.yaw = VIEWS[n][1]; cam.pitch = VIEWS[n][2]; };
   const viewButtons = attr => `<div class="views">${Object.entries(VIEWS).map(([k, v]) => `<button data-${attr}="view" data-v="${k}" aria-pressed="${cam.name === k}">${v[0]}</button>`).join("")}</div>`;
   const vsub = (a, b) => a.map((v, i) => v - b[i]), vadd = (a, b) => a.map((v, i) => v + b[i]), vmul = (a, k) => a.map(v => v * k);
   const vdot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], vnorm = a => vmul(a, 1 / (Math.hypot(...a) || 1));
@@ -233,6 +233,19 @@ const Exercises = (() => {
   }
 
   // Rotation au doigt sur le dessin.
+  // Zone de dessin : mannequin 3D si l'exercice en a un, sinon l'ancienne silhouette.
+  const stage = (e, p) => Body3D.has(e.id) ? `<div class="b3d" id="${p}-3d" data-id="${e.id}" role="img" aria-label="Animation : ${e.name}"></div>`
+    : `<svg id="${p}-svg" viewBox="0 -16 240 248" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Animation : ${e.name}" data-id="${e.id}"><g id="${p}-figure"></g></svg>`;
+  // Durée d'un cycle complet, en millisecondes.
+  const cycle = e => Body3D.has(e.id) ? Body3D.total(e.id) * 1000 : (e.hold ? 2500 : e.speed || (e.id === "swing" ? 550 : 1400)) * e.frames.length;
+  function show(e, p, u) {
+    const box = document.getElementById(`${p}-3d`), g = document.getElementById(`${p}-figure`), label = document.getElementById(`${p}-label`);
+    let text;
+    if (box) { const s = u * Body3D.total(e.id); Body3D.draw(box, s); text = Body3D.at(e.id, s).cue; }
+    else if (g) { const { s, index } = at(e, u); g.innerHTML = figure(e, s); text = e.labels[index]; }
+    if (label && text && label.textContent !== text) label.textContent = text;
+  }
+  document.addEventListener("body3d", () => { if ([...document.querySelectorAll("#ex-svg,#se-svg,.pv-fig,.b3d")].length) render(); });
   let drag = null;
   document.addEventListener("pointerdown", e => { const el = e.target.closest && e.target.closest("#ex-svg,#se-svg"); drag = el ? [e.clientX, e.clientY] : null; });
   document.addEventListener("pointermove", e => {
@@ -281,7 +294,7 @@ const Exercises = (() => {
     return `<button class="link" data-ex="close">‹ Tous les exercices</button><div class="ex-nav"><button data-ex="move" data-v="-1" ${order.indexOf(ex.id) > 0 ? "" : "disabled"}>‹ Précédent</button><span class="muted">${order.indexOf(ex.id) + 1} / ${order.length}</span><button data-ex="move" data-v="1" ${order.indexOf(ex.id) < order.length - 1 ? "" : "disabled"}>Suivant ›</button></div>
     <h1>${ex.name}</h1><p class="muted">${tags(ex)}</p>${usable(ex) ? "" : `<p class="need">Il vous manque : ${need(ex)}</p>`}
     ${viewButtons("ex")}
-    <div class="card center"><svg id="ex-svg" viewBox="0 -16 240 248" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Animation : ${ex.name}"><g id="ex-figure"></g></svg><div id="ex-label"></div><p class="muted">Glissez le doigt pour tourner.</p></div>
+    <div class="card center">${stage(ex, "ex")}<div id="ex-label"></div>${Body3D.has(ex.id) ? `<p class="muted legend"><i class="on"></i>muscles principaux <i></i>en soutien<br>Un doigt pour tourner, deux pour zoomer.</p>` : `<p class="muted">Glissez le doigt pour tourner.</p>`}</div>
     <div class="grid"><button data-ex="play">${playing ? "Pause" : "Lecture"}</button><button data-ex="slow" aria-pressed="${slow}">Ralenti</button></div>
     <button data-ex="step">Étape suivante</button>
     <h2>Exécution</h2>${ul(ex.how)}
@@ -290,18 +303,13 @@ const Exercises = (() => {
     <div class="warn">Douleur inhabituelle, croissante ou persistante : arrêtez l'exercice et demandez un avis médical.</div>`;
   }
   function draw() {
-    const g = document.getElementById("ex-figure");
-    if (!g || !current) return;
-    const { s, index } = at(current, phase);
-    g.innerHTML = figure(current, s);
-    document.getElementById("ex-label").textContent = current.labels[index];
+    if (current) show(current, "ex", phase);
   }
   function loop(time) {
     const dt = previous ? Math.min(100, time - previous) : 0;
     previous = time;
     if (current && playing) {
-      const perFrame = current.hold ? 2500 : current.speed || (current.id === "swing" ? 550 : 1400);
-      phase = (phase + dt / (perFrame * current.frames.length * (slow ? 2.5 : 1))) % 1;
+      phase = (phase + dt / (cycle(current) * (slow ? 2.5 : 1))) % 1;
       draw();
     }
     requestAnimationFrame(loop);
@@ -322,9 +330,9 @@ const Exercises = (() => {
     }
     else if (d.ex === "play") playing = !playing;
     else if (d.ex === "slow") slow = !slow;
-    else if (d.ex === "step") { playing = false; const n = current.frames.length; phase = ((Math.floor(phase * n + 0.001) + 1) % n) / n; }
+    else if (d.ex === "step") { playing = false; const n = current.frames.length, T = Body3D.has(current.id) && Body3D.total(current.id); if (T) phase = Body3D.next(current.id, phase * T) / T; else phase = ((Math.floor(phase * n + 0.001) + 1) % n) / n; }
     const y = scrollY; render(); scrollTo(0, d.ex === "open" || d.ex === "move" ? 0 : y);
   }
-  return { html: () => current ? detail() : list(), click, draw, reset: () => { current = null; }, LIST, usable, kind, catOf, CATS, at, figure, viewButtons, setView, change: t => { const k = t.dataset.exv; if (k === "cat") category = t.value; else if (k === "avail") avail = t.value; else filter = t.value; render(); } };
+  return { html: () => current ? detail() : list(), click, draw, reset: () => { current = null; }, LIST, usable, kind, catOf, CATS, at, figure, stage, cycle, show, viewButtons, setView, change: t => { const k = t.dataset.exv; if (k === "cat") category = t.value; else if (k === "avail") avail = t.value; else filter = t.value; render(); } };
 
 })();

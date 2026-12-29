@@ -246,8 +246,11 @@
     ["backkick", "Extension de hanche debout", "Fessiers", pair(P(st, { arm: [20, 40] }), P(st, { t: -70, arm: [10, 55], f2: [55, 180] })), "Mains sur un appui.|Poussez une jambe vers l'arrière.|Revenez."],
     ["marchbridge", "Pont fessier marché", "Fessiers, gainage", [P(ly, { h: [128, 178], t: 153, hand: [133, 213] }), P(ly, { h: [128, 178], t: 153, hand: [133, 213], f: [160, 150] }), P(ly, { h: [128, 178], t: 153, hand: [133, 213] }), P(ly, { h: [128, 178], t: 153, hand: [133, 213], f2: [160, 150] })], "Bassin levé.|Levez un pied, reposez-le.|Puis l'autre."]
   ]);
+  add("Jambes", "body", [
+    ["bulgare", "Fente bulgare", "Cuisses, fessiers, équilibre", pair(P(st, { h: [105, 130], arm: [48, 30], f: [140, 212], f2: [50, 170] }), P(st, { h: [105, 172], t: -80, arm: [48, 30], f: [140, 212], f2: [50, 170] })), "Dos à un banc ou une chaise stable, un pied posé dessus.|Descendez à la verticale, genou avant dans l'axe du pied.|Poussez dans le talon avant, puis changez de jambe.", { prop: "bench", sides: true, tip: "Avancez assez le pied avant. Tenez-vous à un mur si l'équilibre manque." }]
+  ]);
   add("Jambes", "db", [
-    ["dbsplit", "Squat bulgare haltères", "Cuisses, fessiers", pair(P(st, { h: [105, 130], arm: [90, 60], f: [140, 212], f2: [50, 170], hx: .3 }), P(st, { h: [105, 172], t: -80, arm: [90, 60], f: [140, 212], f2: [50, 170], hx: .3 })), "Pied arrière sur un banc.|Descendez à la verticale.|Remontez.", { prop: "bench", needs: "Banc plat", sides: true }],
+    ["dbsplit", "Fente bulgare haltères", "Cuisses, fessiers", pair(P(st, { h: [105, 130], arm: [90, 60], f: [140, 212], f2: [50, 170], hx: .3 }), P(st, { h: [105, 172], t: -80, arm: [90, 60], f: [140, 212], f2: [50, 170], hx: .3 })), "Pied arrière sur un banc.|Descendez à la verticale.|Remontez.", { prop: "bench", needs: "Banc plat", sides: true }],
     ["dbstepup", "Montée sur banc haltères", "Cuisses, fessiers", pair(P(st, { arm: [92, 60], f: [150, 182], f2: [110, 212], hx: .3 }), P(st, { h: [150, 92], arm: [92, 60], f: [150, 182], f2: [145, 180], hx: .3 })), "Un pied sur le support.|Montez.|Redescendez.", { prop: "box", sides: true }],
     ["dbsumo", "Squat sumo haltère", "Adducteurs, fessiers", squatArm([80, 55], { fx: .36, hx: .02 }), "Un haltère à deux mains.|Pieds larges, descendez.|Remontez.", { oneLoad: true }],
     ["dbsidelunge", "Fente latérale haltère", "Cuisses, adducteurs", pair(P(st, { arm: [48, 30], hx: .02 }), P(st, { h: [105, 165], t: -65, arm: [48, 30], fx: .55, hx: .02 })), "Haltère contre la poitrine.|Pas sur le côté.|Revenez.", { oneLoad: true, sides: true }]
@@ -332,9 +335,9 @@
 
   // Séance de la flemme : les trois mouvements et leur enchaînement.
   const two = (hand, mx) => P(st, { hand, mx });
-  const curlSteps = [two([124, 122], 0), two([141, 70], 0)];
-  const overSteps = mx => [two([142, 100], 0), two([134, 32], mx * .9), two([112, 57], mx), two([134, 32], mx * .9)];
-  const pullSteps = [two([152, 72], 0), two([126, -2], 0), two([97, 42], 0), two([126, -2], 0)];
+  const curlSteps = [pair([124, 122], 0), pair([141, 70], 0)];
+  const overSteps = mx => [pair([142, 100], 0), pair([134, 32], mx * .9), pair([112, 57], mx), pair([134, 32], mx * .9)];
+  const pullSteps = [pair([152, 72], 0), pair([126, -2], 0), pair([97, 42], 0), pair([126, -2], 0)];
   const names = (name, list) => list.map(() => name);
   add("Tirage", "kb", [["curl2", "Curl à deux mains", "Biceps, avant-bras", curlSteps, "Kettlebell tenue à deux mains.|Montez sans bouger les coudes.|Redescendez lentement.", { together: true, labels: ["Bras tendus", "Charge à la poitrine"] }]]);
   add("Poussée", "kb", [
@@ -387,4 +390,79 @@
       "Allongé, ballon bras tendus au-dessus de vous.|Montez le ballon vers le plafond.|Redescendez.", { ...med }]]);
   add("Cardio", "med", [["mbslam", "Slam (medicine ball)", "Corps entier, cardio", [P(st, { hand: [126, -4] }), P(sq, { hand: [156, 190] })],
     "Utilisez un ballon sans rebond.|Levez-le au-dessus de la tête.|Lancez-le au sol en fléchissant.", { ...med, legs: true, speed: 800 }]]);
+  // Lot 3 : salle (poulie, barre, machines), kettlebell, haltères et mobilité.
+  const cable = (anchor, o) => ({ equip: "Poulie", anchor, ...o });
+  const incline = { h: [130, 180], t: -145, f: [180, 212] };
+  add("Poussée", "machine", [
+    ["cablefly", "Écarté à la poulie haute", "Pectoraux", [P(st, { t: -80, hand: [132, 60], hx: .75 }), P(st, { t: -80, hand: [172, 108], hx: .05 })], "Poulies hautes, buste un peu penché.|Rapprochez les mains devant le bassin.|Ouvrez lentement.", cable([20, 2])],
+    ["cableflylow", "Écarté à la poulie basse", "Haut des pectoraux", [P(st, { hand: [125, 128], hx: .65 }), P(st, { hand: [172, 66], hx: .05 })], "Poulies basses.|Montez les mains devant la poitrine.|Redescendez.", cable([30, 212])],
+    ["cablelateral", "Élévation latérale à la poulie", "Épaules", [P(st, { arm: [90, 60], hx: .1 }), P(st, { arm: [8, 12], hx: .76 })], "Poulie basse sur le côté.|Montez le bras jusqu'à l'épaule.|Changez de bras.", cable([60, 212], { one: true })],
+    ["cablefrontraise", "Élévation frontale à la poulie", "Avant des épaules", [P(st, { arm: [90, 60] }), P(st, { arm: [0, 60] })], "Dos à la poulie basse.|Montez les bras devant.|Redescendez.", cable([14, 212])],
+    ["cableoverext", "Extension nuque à la poulie", "Triceps", pair(P(st, { t: -75, hand: [118, 48], hx: .05 }), P(st, { t: -75, hand: [182, 30], hx: .05 })), "Dos à la poulie, mains derrière la tête.|Tendez les bras devant.|Pliez lentement.", cable([14, 60])]
+  ]);
+  add("Tirage", "machine", [
+    ["cablefacepull", "Face pull à la poulie", "Arrière des épaules, trapèzes", [P(st, { hand: [182, 52], hx: .08 }), P(st, { hand: [128, 40], hx: .36 })], "Corde à hauteur du visage.|Tirez vers le front, coudes hauts.|Revenez.", cable([228, 45])],
+    ["cablerear", "Oiseau à la poulie", "Arrière des épaules", [P(st, { hand: [178, 68], hx: -.12 }), P(st, { hand: [125, 68], hx: .76 })], "Câbles croisés à hauteur d'épaules.|Écartez les bras presque tendus.|Revenez.", cable([228, 62])],
+    ["cablestraight", "Tirage bras tendus à la poulie", "Grand dorsal", [P(st, { t: -70, hand: [190, 40], hx: .18 }), P(st, { t: -70, hand: [150, 135], hx: .2 })], "Face à la poulie haute, bras tendus.|Amenez la barre aux cuisses.|Remontez.", cable([228, -10])],
+    ["cableclose", "Tirage vertical prise serrée", "Dos, biceps", [P(seat, { hand: [128, 42], hx: .1 }), P(seat, { hand: [126, 110], hx: .12 })], "Mains rapprochées.|Tirez vers le haut de la poitrine.|Remontez.", cable([135, -14], { prop: "seat" })],
+    ["cableonerow", "Tirage un bras à la poulie", "Dos, biceps", pair(P(st, { t: -75, hand: [182, 100], hand2: [110, 130], hx: .15 }), P(st, { t: -75, hand: [112, 112], hand2: [110, 130], hx: .18 })), "Face à la poulie.|Tirez le coude vers l'arrière.|Changez de bras.", cable([228, 95])],
+    ["cablehammer", "Curl corde à la poulie", "Biceps, avant-bras", curl({ hx: .2 }), "Poulie basse, paumes face à face.|Montez sans bouger les coudes.|Redescendez.", cable([200, 212])],
+    ["cableupright", "Tirage menton à la poulie", "Épaules, trapèzes", [P(st, { hand: [132, 120], hx: .14 }), P(st, { hand: [138, 75], hx: .14 })], "Poulie basse.|Montez les coudes, sans dépasser les épaules.|Redescendez.", cable([190, 212])],
+    ["reversepec", "Oiseau à la machine", "Arrière des épaules", [P(seat, { hand: [158, 112], hx: .06 }), P(seat, { hand: [110, 112], hx: .72 })], "Face au dossier.|Écartez les bras.|Revenez lentement.", { equip: "Machine à pectoraux", prop: "seat" }]
+  ]);
+  add("Tronc", "machine", [
+    ["cablecrunch", "Crunch à la poulie", "Abdominaux", [{ h: [105, 170], t: -75, hand: [135, 80], f: [55, 208] }, { h: [105, 170], t: -20, hand: [160, 140], f: [55, 208] }], "À genoux sous la poulie haute.|Enroulez le buste.|Remontez.", cable([190, -10])],
+    ["cablechop", "Bûcheron à la poulie", "Obliques", [P(st, { hand: [135, 25], hx: .45 }), P(st, { hand: [150, 140], hx: -.4 })], "Poulie haute sur le côté.|Tirez en diagonale vers la hanche.|Changez de côté.", cable([30, -10])],
+    ["cablepallof", "Presse Pallof à la poulie", "Gainage anti-rotation", [P(st, { hand: [138, 82], hx: 0 }), P(st, { hand: [182, 75], hx: 0 })], "Poulie à la poitrine, sur le côté.|Tendez les bras devant.|Résistez à la rotation.", cable([120, 80], { sideAnchor: true })]
+  ]);
+  add("Jambes", "machine", [
+    ["pullthrough", "Tirage entre les jambes à la poulie", "Fessiers, arrière des cuisses", hinge({ hx: .05 }), "Dos à la poulie basse, corde entre les jambes.|Reculez les hanches.|Redressez-vous en serrant les fessiers.", cable([14, 208])],
+    ["cablekick", "Extension de hanche à la poulie", "Fessiers", pair(P(st, { t: -70, arm: [10, 55] }), P(st, { t: -70, arm: [10, 55], f2: [55, 180] })), "Sangle à la cheville.|Poussez la jambe vers l'arrière.|Changez de jambe.", cable([228, 208])],
+    ["legpresscalf", "Mollets à la presse", "Mollets", pair(P(seat, { h: [80, 175], t: -125, hand: [95, 180], f: [158, 122] }), P(seat, { h: [80, 175], t: -125, hand: [95, 180], f: [166, 114] })), "Avant des pieds sur le plateau.|Poussez avec les chevilles.|Revenez lentement.", { equip: "Presse à cuisses", prop: "seat" }],
+    ["legpressone", "Presse à une jambe", "Cuisses, fessiers", pair(P(seat, { h: [80, 175], t: -125, hand: [95, 180], f: [128, 140], f2: [130, 212] }), P(seat, { h: [80, 175], t: -125, hand: [95, 180], f: [158, 120], f2: [130, 212] })), "Un pied au centre du plateau.|Poussez sans verrouiller le genou.|Changez de jambe.", { equip: "Presse à cuisses", prop: "seat" }]
+  ]);
+  add("Jambes", "bar", [
+    ["pausebacksquat", "Squat barre avec pause", "Cuisses, fessiers, gainage", [P(st, { arm: [140, 22], hx: .42 }), P(sq, { arm: [140, 22], hx: .42 }), P(sq, { arm: [140, 22], hx: .42 })], "Barre sur le haut du dos.|Marquez deux secondes en bas.|Remontez.", { tip: "Utilisez un rack avec des sécurités." }],
+    ["barmorning", "Good morning barre", "Arrière des cuisses, bas du dos", pair(P(st, { arm: [140, 22], hx: .42 }), P(hg, { arm: [140, 22], hx: .42 })), "Barre sur le haut du dos.|Reculez les hanches, dos droit.|Redressez-vous.", { tip: "Commencez très léger." }],
+    ["rackpull", "Tirage au rack", "Dos, fessiers", pair(P(st, { h: [100, 138], t: -45, hand: [142, 160], hx: .28 }), P(st, { hand: [128, 122], hx: .28 })), "Barre posée à hauteur des genoux.|Poussez les hanches.|Reposez en contrôle.", { needs: "Rack ou cage à squat" }]
+  ]);
+  add("Poussée", "bar", [
+    ["pausebench", "Développé couché avec pause", "Pectoraux, triceps", [P(bench, { hand: [70, 112], hx: .38 }), P(bench, { hand: [80, 150], hx: .38 }), P(bench, { hand: [80, 150], hx: .38 })], "Descendez à la poitrine.|Marquez une seconde.|Poussez.", { prop: "bench", needs: "Banc plat", tip: "Avec un pareur ou des barres de sécurité." }],
+    ["barseatpress", "Développé militaire assis", "Épaules, triceps", pair(P(seat, { hand: [125, 108], hx: .28 }), P(seat, { hand: [110, 42], hx: .28 })), "Assis, dos soutenu.|Poussez au-dessus de la tête.|Redescendez.", { prop: "seat", needs: "Banc inclinable" }]
+  ]);
+  add("Tirage", "bar", [
+    ["barpullover", "Pull-over barre", "Grand dorsal, pectoraux", pair(P(bench, { arm: [-90, 60], hx: .16 }), P(bench, { arm: [-168, 60], hx: .16 })), "Allongé sur le banc.|Descendez la barre derrière la tête.|Ramenez.", { prop: "bench", needs: "Banc plat" }],
+    ["barwrist", "Flexion des poignets barre", "Avant-bras", pair(P(seat, { t: -70, hand: [150, 158], hx: .14 }), P(seat, { t: -70, hand: [152, 146], hx: .14 })), "Assis, avant-bras sur les cuisses.|Montez les poignets.|Redescendez.", { prop: "bench" }]
+  ]);
+  add("Jambes", "kb", [
+    ["kbfrontsquat", "Front squat deux kettlebells", "Cuisses, gainage", squatArm([48, 30], { hx: .2 }), "Une kettlebell à chaque épaule.|Descendez, coudes au corps.|Remontez.", { twoLoads: true }],
+    ["kbrdl", "Soulevé de terre roumain kettlebell", "Arrière des cuisses, fessiers", hinge({ hx: .02 }), "Kettlebell à deux mains.|Reculez les hanches.|Redressez-vous."],
+    ["kbonerdl", "Soulevé de terre sur une jambe", "Fessiers, arrière des cuisses, équilibre", pair(P(st, { arm: [90, 61] }), P(hg, { arm: [90, 61], f2: [30, 150] })), "Kettlebell en main.|Penchez-vous en levant la jambe arrière.|Revenez, puis changez.", { one: true }]
+  ]);
+  add("Tronc", "kb", [
+    ["kbwindmill", "Moulin à vent kettlebell", "Obliques, épaules", [P(st, { hand: [124, 0], hand2: [130, 130], fx: .34 }), P(st, { h: [112, 128], t: -30, hand: [128, 10], hand2: [150, 180], fx: .34 })], "Charge bras tendu au-dessus.|Penchez-vous sur le côté opposé.|Remontez.", { tip: "Commencez sans charge." }],
+    ["kbfarmer", "Marche du fermier", "Gainage, poigne", [P(st, { arm: [90, 60], hx: .28, f: [145, 212], f2: [100, 205] }), P(st, { arm: [90, 60], hx: .28, f: [100, 205], f2: [145, 212] })], "Une charge dans chaque main.|Marchez droit, épaules basses.|Posez en pliant les jambes.", { twoLoads: true, legs: true }]
+  ]);
+  add("Poussée", "db", [
+    ["dbinclfly", "Écarté incliné haltères", "Haut des pectoraux", [P(incline, { hand: [88, 86], hx: .05 }), P(incline, { hand: [100, 128], hx: .72 })], "Banc incliné.|Ouvrez les bras en arc.|Refermez.", { prop: "bench", needs: "Banc inclinable" }],
+    ["dbthruster", "Thruster haltères", "Cuisses, épaules, cardio", [P(sq, { hand: [120, 122], hx: .25 }), P(st, { hand: [128, 0], hx: .25 })], "Haltères aux épaules.|Descendez en squat.|Remontez et poussez.", { legs: true }]
+  ]);
+  add("Tirage", "db", [
+    ["dbchestrow", "Rowing sur banc incliné", "Dos, arrière des épaules", pair({ h: [95, 165], t: -35, hand: [145, 190], f: [50, 212], hx: .28 }, { h: [95, 165], t: -35, hand: [112, 145], f: [50, 212], hx: .3 }), "Poitrine contre le banc.|Tirez les coudes en arrière.|Redescendez.", { needs: "Banc inclinable" }],
+    ["dbseatcurl", "Curl assis haltères", "Biceps", pair(P(seat, { hand: [118, 165], hx: .3 }), P(seat, { hand: [138, 105], hx: .28 })), "Assis, dos droit.|Montez les haltères.|Redescendez lentement.", { prop: "bench" }],
+    ["dbrenegade", "Rowing en planche", "Dos, gainage", [P(plankA, { hx: .25 }), P(plankA, { hand: [140, 180], hand2: [178, 212] }), P(plankA, { hx: .25 }), P(plankA, { hand2: [140, 180], hand: [178, 212] })], "En planche, mains sur les haltères.|Tirez un coude, bassin immobile.|Alternez.", { twoLoads: true }]
+  ]);
+  add("Mobilité", "body", [
+    ["pigeon", "Posture du pigeon", "Fessiers, hanches", hold({ h: [112, 196], t: -70, hand: [165, 212], f: [150, 210], f2: [30, 210] }), "Une jambe pliée devant, l'autre tendue derrière.|Penchez le buste.|Changez de côté.", still({ legs: true })],
+    ["ninety", "Position 90-90", "Hanches", hold({ h: [115, 200], t: -85, hand: [85, 212], f: [165, 210], f2: [70, 208], fx: .3 }), "Assis, les deux genoux pliés à angle droit.|Grandissez-vous.|Changez de côté.", still({ legs: true })],
+    ["frog", "Étirement de la grenouille", "Adducteurs", hold(P(quad, { h: [95, 182], hand: [168, 212], fx: .55 })), "Genoux écartés au sol.|Reculez doucement le bassin.|Respirez.", still({ legs: true })],
+    ["ankle", "Mobilité de cheville", "Chevilles", [P(st, { h: [112, 165], t: -88, hand: [160, 160], f: [150, 212], f2: [60, 208] }), P(st, { h: [138, 170], t: -88, hand: [178, 165], f: [150, 212], f2: [65, 208] })], "Un genou au sol.|Avancez le genou avant, talon au sol.|Changez de côté.", { legs: true }],
+    ["wrist", "Étirement des poignets", "Poignets, avant-bras", [P(quad, { hand: [162, 212] }), P(quad, { h: [80, 172], hand: [162, 212] })], "À quatre pattes, mains à plat.|Reculez doucement.|Revenez."],
+    ["wallslide", "Anges contre un mur", "Épaules, haut du dos", [P(st, { hand: [112, 62], hx: .55 }), P(st, { hand: [116, 2], hx: .4 })], "Dos contre un mur.|Faites glisser les bras vers le haut.|Redescendez."],
+    ["latstretch", "Étirement du grand dorsal", "Dos, épaules", hold({ h: [85, 135], t: -5, hand: [200, 135], f: [95, 212] }), "Mains sur un support.|Reculez les hanches, bras tendus.|Respirez.", still()],
+    ["needle", "Enfiler l'aiguille", "Haut du dos", [P(quad, { hand: [162, 212] }), P(quad, { h: [95, 170], t: 12, hand: [120, 210], hand2: [180, 212] })], "À quatre pattes.|Passez un bras sous la poitrine.|Revenez, puis changez."],
+    ["sphinx", "Posture du sphinx", "Abdominaux, bas du dos", hold({ h: [110, 208], t: -20, hand: [195, 212], f: [18, 209] }), "À plat ventre, sur les avant-bras.|Relâchez le bas du dos.|Respirez.", still()],
+    ["lyingtwist", "Torsion allongée", "Bas du dos, fessiers", hold({ h: [130, 207], t: 180, hand: [75, 210], hx: .7, f: [150, 180], fx: .4 }), "Sur le dos, bras en croix.|Laissez tomber les genoux d'un côté.|Changez de côté.", still({ legs: true })],
+    ["happybaby", "Posture du bébé heureux", "Hanches, bas du dos", hold({ h: [130, 207], t: 180, hand: [140, 150], f: [160, 145], fx: .35, hx: .35 }), "Sur le dos, attrapez vos pieds.|Laissez descendre les genoux.|Respirez.", still({ legs: true })]
+  ]);
 })();

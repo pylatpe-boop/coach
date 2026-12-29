@@ -23,12 +23,14 @@ const Preview = (() => {
     return `${back("Retour", from)}<h1>${esc(current.title)}</h1><p class="muted">${FORMAT[c.format]} · environ ${Session.estimate(c)} min<br>${rule(c)}</p>
       ${Session.toggles(!!c.flemme)}
       <button class="main" data-pv="start">Démarrer</button>
-      ${items.map((i, k) => { const e = ex(i.id); return `<div class="card pv"><svg class="pv-fig" data-id="${e.id}" viewBox="0 -16 240 248" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Animation : ${e.name}"></svg>
+      ${items.map((i, k) => { const e = ex(i.id); return `<div class="card pv">${Body3D.has(e.id) ? `<canvas class="pv-3d" data-id="${e.id}" role="img" aria-label="Animation : ${e.name}"></canvas>` : `<svg class="pv-fig" data-id="${e.id}" viewBox="0 -16 240 248" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Animation : ${e.name}"></svg>`}
         <div><b>${k + 1}. ${e.name}</b><span class="muted">${c.flemme ? (e.id === "overshoulder" ? "Droite puis gauche" : "Dans l'enchaînement") : target(c.format, c.values, e)}${i.kg ? `<br>${Loads.text(e, i.kg)}` : ""}${i.band ? `<br>Élastique ${esc(i.band)}` : ""}${e.legs ? "<br>Sollicite les jambes" : ""}</span></div>
         <details><summary>Consignes</summary><ul>${e.how.map(h => `<li>${h}</li>`).join("")}</ul></details></div>`; }).join("")}
       <div class="warn">Douleur inhabituelle, croissante ou persistante : arrêtez et demandez un avis médical.</div>`;
   }
   function draw() {
+    // Seuls les mannequins visibles à l'écran sont dessinés.
+    document.querySelectorAll(".pv-3d").forEach(c => { const r = c.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) Body3D.snap(c, phase * 1.2); });
     document.querySelectorAll(".pv-fig").forEach(svg => { const e = ex(svg.dataset.id); Exercises.setView("q"); svg.innerHTML = Exercises.figure(e, Exercises.at(e, phase / e.frames.length).s); });
   }
   function loop(time) {
