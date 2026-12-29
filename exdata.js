@@ -344,4 +344,18 @@
   add("Cardio", "kb", [["flemme", "Complexe de la flemme", "Bras, épaules, dos, gainage", [...curlSteps, ...overSteps(-.22), ...overSteps(.22), ...pullSteps],
     "Curl à deux mains.|Overshoulder à droite, puis à gauche.|Pull-over.|Recommencez jusqu'à la fin du temps.",
     { together: true, speed: 650, labels: [...names("Curl", curlSteps), ...names("Overshoulder droite", overSteps(1)), ...names("Overshoulder gauche", overSteps(1)), ...names("Pull-over", pullSteps)], tip: "Charge légère : le mouvement passe près de la tête." }]]);
+
+  // Wall ball : ballon lesté, à deux mains. « ball » place le ballon pendant le lancer.
+  const wall = { equip: "Wall ball", together: true, speed: 700 };
+  const sit = (t, hand) => ({ h: [120, 207], t, hand, f: [185, 210] });
+  add("Jambes", "wall", [["wbshot", "Wall ball", "Cuisses, fessiers, épaules, cardio", [P(sq, { hand: [148, 128] }), P(st, { hand: [140, 32] }), P(st, { hand: [140, 32], ball: [215, -4] }), P(st, { hand: [142, 50] })],
+    "Face au mur, ballon contre la poitrine.|Descendez en squat.|Remontez et lancez le ballon en hauteur.|Rattrapez-le et enchaînez.", { ...wall, prop: "wall", labels: ["Squat", "Poussée", "Lancer", "Réception"] }]]);
+  add("Poussée", "wall", [
+    ["wbchest", "Passe poitrine au mur (wall ball)", "Pectoraux, triceps", [P(st, { hand: [146, 80] }), P(st, { hand: [180, 72] }), P(st, { hand: [180, 72], ball: [218, 75] }), P(st, { hand: [166, 75] })],
+      "Face au mur, ballon à la poitrine.|Poussez-le vers le mur.|Rattrapez-le bras souples.", { ...wall, prop: "wall", labels: ["Départ", "Poussée", "Lancer", "Réception"] }],
+    ["wboverhead", "Lancer au-dessus de la tête (wall ball)", "Épaules, dos, gainage", [P(st, { hand: [108, 22] }), P(st, { hand: [150, 16] }), P(st, { hand: [150, 16], ball: [218, 30] }), P(st, { hand: [140, 25] })],
+      "Face au mur, ballon derrière la tête.|Lancez à deux mains.|Rattrapez avec contrôle.", { ...wall, prop: "wall", labels: ["Armé", "Poussée", "Lancer", "Réception"] }]]);
+  add("Tronc", "wall", [
+    ["wbsitup", "Relevé de buste avec wall ball", "Abdominaux", [sit(180, [120, 150]), sit(-103, [145, 140])], "Allongé, ballon contre la poitrine.|Redressez le buste.|Redescendez lentement.", { ...wall, speed: 1400 }],
+    ["wbtwist", "Rotation russe avec wall ball", "Obliques", [{ ...sit(-118, [140, 170]), mx: -.34 }, { ...sit(-118, [140, 170]), mx: .34 }], "Assis, buste incliné, ballon à deux mains.|Passez-le d'un côté.|Puis de l'autre.", { ...wall, speed: 1100 }]]);
 })();

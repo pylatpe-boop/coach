@@ -135,6 +135,7 @@ const Exercises = (() => {
     if (ex.together) s.mx = mix(pa.mx || 0, pb.mx || 0, x);
     ["hx", "fx", "lean"].forEach(k => { const d = k === "hx" ? .23 : k === "fx" ? .13 : 0; s[k] = mix(pa[k] ?? d, pb[k] ?? d, x); });
     s.narrow = pa.narrow;
+    if (pa.ball || pb.ball) s.ball = mixP(pa.ball || solve(pa).arm[2], pb.ball || solve(pb).arm[2], x);
     return { s, index: raw < 0.5 ? i : (i + 1) % n };
   }
 
@@ -188,6 +189,8 @@ const Exercises = (() => {
     const center = vmul(vadd(hands[0], hands[1]), .5), eq = ex.eq || (ex.kb ? "kb" : ex.band ? "band" : "body");
     const ball = p => { dot(vadd(p, [0, -.06, 0]), .09, "#ff9f43"); dot(vadd(p, [0, -.15, 0]), .17, "#ff9f43"); };
     if (eq === "kb") { if (ex.twoLoads) hands.forEach(ball); else ball(ex.one || ["row", "press", "kbcurl", "floorpress"].includes(ex.id) ? hands[0] : center); }
+    if (eq === "wall") dot(s.ball ? m3(s.ball, 0) : center, .34, "#ff9f43");
+    if (ex.prop === "wall") [-.6, -.2, .2, .6].forEach(x => seg([x, 0, 1.15], [x, 2.3, 1.15], .03, "#3a424d", true));
     if (eq === "db") (ex.oneLoad ? [center] : ex.singleLoad ? [hands[0]] : used).forEach(p => { const a = vadd(p, [0, 0, -.09]), b = vadd(p, [0, 0, .09]); seg(a, b, .04, "#ff9f43"); dot(a, .12, "#ff9f43"); dot(b, .12, "#ff9f43"); });
     if (eq === "bar" || ex.oneBar) {
       const l = [center[0] - .72, center[1], center[2]], r = [center[0] + .72, center[1], center[2]];
@@ -237,9 +240,9 @@ const Exercises = (() => {
   });
   ["pointerup", "pointercancel"].forEach(n => document.addEventListener(n, () => drag = null));
 
-  let current = null, category = "all", filter = "all", playing = true, slow = false, phase = 0, previous = null;
+  let order = [], openedId = null, listY = 0, avail = "mine", current = null, category = "all", filter = "all", playing = true, slow = false, phase = 0, previous = null;
   const hasKb = () => Object.values(Equipment.get().kettlebells).some(n => Number(n) > 0);
-  const EQUIP = { body: "Poids du corps", kb: "Kettlebell", band: "Élastique", db: "Haltères", bar: "Barre", machine: "Machine", pullup: "Barre de traction", dips: "Barres à dips", wheel: "Roue abdominale", rope: "Corde à sauter" };
+  const EQUIP = { body: "Poids du corps", kb: "Kettlebell", band: "Élastique", db: "Haltères", bar: "Barre", machine: "Machine", pullup: "Barre de traction", dips: "Barres à dips", wheel: "Roue abdominale", wall: "Wall ball", rope: "Corde à sauter" };
   const kind = e => e.eq || (e.kb ? "kb" : e.band ? "band" : "body");
   function usable(e) {
     const q = Equipment.get(), has = n => q.items.includes(n), k = kind(e);
@@ -255,19 +258,25 @@ const Exercises = (() => {
   const tags = ex => [EQUIP[kind(ex)], ex.legs ? "sollicite les jambes" : ""].filter(Boolean).join(" · ");
 
   const CATS = ["Jambes", "Poussée", "Tirage", "Tronc", "Cardio", "Mobilité"];
+  const need = e => e.needs || e.equip || EQUIP[kind(e)];
+  const AVAIL = [["mine", "Avec mon matériel"], ["other", "Sans mon matériel"], ["all", "Tous les exercices"]];
+  function visible() {
+    return LIST.filter(e => (avail === "all" || usable(e) === (avail === "mine")) && (filter === "all" || kind(e) === filter) && (category === "all" || catOf(e) === category)).sort((a, b) => a.name.localeCompare(b.name, "fr"));
+  }
   function list() {
-    const available = LIST.filter(usable), hidden = LIST.length - available.length;
-    const kinds = [...new Set(available.map(kind))];
-    const shown = available.filter(e => (filter === "all" || kind(e) === filter) && (category === "all" || catOf(e) === category)).sort((a, b) => a.name.localeCompare(b.name, "fr"));
+    const kinds = [...new Set(LIST.map(kind))], shown = visible(), hidden = LIST.filter(e => !usable(e)).length;
     const select = (key, value, label, options) => `<select data-exv="${key}" aria-label="${label}"><option value="all">${label} : tout</option>${options.map(([v, t]) => `<option value="${v}" ${value === v ? "selected" : ""}>${t}</option>`).join("")}</select>`;
     return `<h1>Exercices</h1><p class="muted">${shown.length} sur ${LIST.length}</p>
+    <select data-exv="avail" aria-label="Disponibilité">${AVAIL.map(([v, t]) => `<option value="${v}" ${avail === v ? "selected" : ""}>${t}</option>`).join("")}</select>
     ${select("cat", category, "Catégorie", CATS.map(c => [c, c]))}${select("eq", filter, "Matériel", kinds.map(k => [k, EQUIP[k]]))}
-    ${shown.map(e => `<button class="card" data-ex="open" data-id="${e.id}"><b>${e.name}</b><span class="muted">${catOf(e)} · ${tags(e)}</span></button>`).join("")}
-    ${hidden ? `<p class="muted">${hidden} exercices masqués : complétez « Matériel » pour les afficher.</p>` : ""}`;
+    ${shown.map(e => `<button class="card" data-ex="open" data-id="${e.id}"><b>${e.name}</b><span class="muted">${catOf(e)} · ${tags(e)}</span>${usable(e) ? "" : `<span class="need">Il vous manque : ${need(e)}</span>`}</button>`).join("")}
+    ${shown.length ? "" : `<p class="muted">Aucun exercice avec ces filtres.</p>`}
+    ${avail === "mine" && hidden ? `<p class="muted">${hidden} exercices demandent un autre matériel : choisissez « Sans mon matériel » pour les voir.</p>` : ""}`;
   }
   function detail() {
     const ex = current, ul = items => `<ul>${items.map(i => `<li>${i}</li>`).join("")}</ul>`;
-    return `<button class="link" data-ex="close">‹ Tous les exercices</button><h1>${ex.name}</h1><p class="muted">${tags(ex)}</p>
+    return `<button class="link" data-ex="close">‹ Tous les exercices</button><div class="ex-nav"><button data-ex="move" data-v="-1" ${order.indexOf(ex.id) > 0 ? "" : "disabled"}>‹ Précédent</button><span class="muted">${order.indexOf(ex.id) + 1} / ${order.length}</span><button data-ex="move" data-v="1" ${order.indexOf(ex.id) < order.length - 1 ? "" : "disabled"}>Suivant ›</button></div>
+    <h1>${ex.name}</h1><p class="muted">${tags(ex)}</p>${usable(ex) ? "" : `<p class="need">Il vous manque : ${need(ex)}</p>`}
     ${viewButtons("ex")}
     <div class="card center"><svg id="ex-svg" viewBox="0 -16 240 248" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Animation : ${ex.name}"><g id="ex-figure"></g></svg><div id="ex-label"></div><p class="muted">Glissez le doigt pour tourner.</p></div>
     <div class="grid"><button data-ex="play">${playing ? "Pause" : "Lecture"}</button><button data-ex="slow" aria-pressed="${slow}">Ralenti</button></div>
@@ -299,14 +308,20 @@ const Exercises = (() => {
 
   function click(d) {
     if (d.ex === "filter") filter = d.v;
-    else if (d.ex === "open") { current = LIST.find(e => e.id === d.id); phase = 0; playing = true; slow = false; setView("q"); }
+    else if (d.ex === "open") { listY = scrollY; openedId = d.id; order = visible().map(e => e.id); current = LIST.find(e => e.id === d.id); phase = 0; playing = true; slow = false; setView("q"); }
+    else if (d.ex === "move") { const id = order[order.indexOf(current.id) + Number(d.v)]; if (id) { current = LIST.find(e => e.id === id); phase = 0; playing = true; } }
     else if (d.ex === "view") setView(d.v);
-    else if (d.ex === "close") current = null;
+    else if (d.ex === "close") {
+      const id = current.id; current = null; render();
+      // Retour au même endroit de la liste, ou sur le dernier exercice consulté.
+      if (id === openedId) scrollTo(0, listY); else document.querySelector(`[data-ex=open][data-id="${id}"]`)?.scrollIntoView({ block: "center" });
+      return;
+    }
     else if (d.ex === "play") playing = !playing;
     else if (d.ex === "slow") slow = !slow;
     else if (d.ex === "step") { playing = false; const n = current.frames.length; phase = ((Math.floor(phase * n + 0.001) + 1) % n) / n; }
-    const y = scrollY; render(); scrollTo(0, d.ex === "open" || d.ex === "close" ? 0 : y);
+    const y = scrollY; render(); scrollTo(0, d.ex === "open" || d.ex === "move" ? 0 : y);
   }
-  return { html: () => current ? detail() : list(), click, draw, reset: () => { current = null; }, LIST, usable, kind, catOf, CATS, at, figure, viewButtons, setView, change: t => { if (t.dataset.exv === "cat") category = t.value; else filter = t.value; render(); } };
+  return { html: () => current ? detail() : list(), click, draw, reset: () => { current = null; }, LIST, usable, kind, catOf, CATS, at, figure, viewButtons, setView, change: t => { const k = t.dataset.exv; if (k === "cat") category = t.value; else if (k === "avail") avail = t.value; else filter = t.value; render(); } };
 
 })();

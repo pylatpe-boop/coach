@@ -217,13 +217,17 @@ const Session = (() => {
   function history() {
     const list = D().sessions || [];
     return `${back()}<h1>Historique</h1>${saved ? `<p class="ok">Séance enregistrée.</p>` : ""}${list.length ? "" : `<p class="muted">Aucune séance enregistrée.</p>`}
-    ${list.map(s => `<div class="card"><b>${fmt(s.date)} · ${s.flemme ? "Séance de la flemme" : esc(FORMATS[s.format] || "")}</b><span class="muted">${Number(s.minutes)} min${s.interrupted ? " · arrêtée avant la fin" : ""}${s.format === "amrap" ? ` · ${Number(s.rounds)} tours + ${Number(s.extra)} rép.` : ""}<br>Effort : ${EFFORT[s.effort] || "non noté"} · Douleur : ${PAIN[s.pain] || "non notée"}</span>${summary(s.log || [])}</div>`).reverse().join("")}`;
+    ${list.map(s => `<div class="card"><b>${fmt(s.date)} · ${s.flemme ? "Séance de la flemme" : esc(s.title || FORMATS[s.format] || "")}${s.program ? ` · programme ${esc(s.program.key)}` : ""}</b><span class="muted">${Number(s.minutes)} min${s.interrupted ? " · arrêtée avant la fin" : ""}${s.format === "amrap" ? ` · ${Number(s.rounds)} tours + ${Number(s.extra)} rép.` : ""}<br>Effort : ${EFFORT[s.effort] || "non noté"} · Douleur : ${PAIN[s.pain] || "non notée"}</span>${summary(s.log || [])}</div>`).reverse().join("")}`;
   }
 
   function start(custom) {
     const p = custom || plan();
-    D().live = { flemme: !!p.flemme, format: p.format, values: { ...p.values }, items: p.items.map(i => ({ ...i })), steps: steps(p), i: 0, elapsed: 0, since: null, started: Date.now(), ended: null, log: [], rounds: 0, extra: 0, shown: 0, effort: null, pain: null };
+    D().live = { title: p.title || "", flemme: !!p.flemme, program: p.program || null, format: p.format, values: { ...p.values }, items: p.items.map(i => ({ ...i })), steps: steps(p), i: 0, elapsed: 0, since: null, started: Date.now(), ended: null, log: [], rounds: 0, extra: 0, shown: 0, effort: null, pain: null };
     Timer.cfg(); Exercises.setView("q"); run(); enter(0);
+  }
+  function estimate(p) {
+    const seconds = steps(p).reduce((t, s) => t + (s.d || (ex(p.items[s.k].id).hold ? p.values.hold + 5 : p.values.reps * 3)), 0);
+    return Math.max(1, Math.round(seconds / 60));
   }
   function proposal() {
     const p = plan(), list = p.items.length ? steps(p) : [];
@@ -239,7 +243,9 @@ const Session = (() => {
   }
   function save() {
     const l = live();
-    (D().sessions = D().sessions || []).push({ flemme: l.flemme, date: new Date(l.started).toISOString(), format: l.format, minutes: Math.max(1, Math.round((l.ended - l.started) / 60000)), interrupted: l.interrupted, log: l.log.filter(Boolean), rounds: l.rounds, extra: l.extra, items: l.items, effort: l.effort, pain: l.pain });
+    const entry = { title: l.title, program: l.program, flemme: l.flemme, date: new Date(l.started).toISOString(), format: l.format, minutes: Math.max(1, Math.round((l.ended - l.started) / 60000)), interrupted: l.interrupted, log: l.log.filter(Boolean), rounds: l.rounds, extra: l.extra, items: l.items, effort: l.effort, pain: l.pain };
+    (D().sessions = D().sessions || []).push(entry);
+    Program.saved(entry);
     D().live = null; Store.save(); saved = true; go("history");
   }
 
@@ -334,5 +340,5 @@ const Session = (() => {
   if (Store.data.live) Store.data.live.since = null;
 
   const html = () => !live() ? prepare() : live().ended ? ending() : running();
-  return { html, history, click, change, draw, paint, reset: () => { saved = false; swapping = false; menu = false; }, inProgress: () => !!live() && !live().ended, active: () => !!live(), proposal, useTemplate, begin: () => start(), beginCustom: start };
+  return { estimate, html, history, click, change, draw, paint, reset: () => { saved = false; swapping = false; menu = false; }, inProgress: () => !!live() && !live().ended, active: () => !!live(), proposal, useTemplate, begin: () => start(), beginCustom: start };
 })();
