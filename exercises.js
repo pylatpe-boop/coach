@@ -259,7 +259,7 @@ const Exercises = (() => {
     const kinds = [...new Set(available.map(kind))];
     const shown = available.filter(e => (filter === "all" || kind(e) === filter) && (category === "all" || catOf(e) === category)).sort((a, b) => a.name.localeCompare(b.name, "fr"));
     const select = (key, value, label, options) => `<select data-exv="${key}" aria-label="${label}"><option value="all">${label} : tout</option>${options.map(([v, t]) => `<option value="${v}" ${value === v ? "selected" : ""}>${t}</option>`).join("")}</select>`;
-    return `${back()}<h1>Exercices</h1><p class="muted">${shown.length} sur ${LIST.length}</p>
+    return `<h1>Exercices</h1><p class="muted">${shown.length} sur ${LIST.length}</p>
     ${select("cat", category, "Catégorie", CATS.map(c => [c, c]))}${select("eq", filter, "Matériel", kinds.map(k => [k, EQUIP[k]]))}
     ${shown.map(e => `<button class="card" data-ex="open" data-id="${e.id}"><b>${e.name}</b><span class="muted">${catOf(e)} · ${tags(e)}</span></button>`).join("")}
     ${hidden ? `<p class="muted">${hidden} exercices masqués : complétez « Matériel » pour les afficher.</p>` : ""}`;

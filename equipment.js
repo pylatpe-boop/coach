@@ -59,7 +59,7 @@ const Equipment = (() => {
     ${e.other.map((n, i) => `<div class="row"><span>${esc(n)}</span><button data-eq="delother" data-i="${i}" aria-label="Retirer ${esc(n)}">✕</button></div>`).join("")}
     <label for="other-name">Autre accessoire</label><input type="text" id="other-name" maxlength="40">
     <button data-eq="addother">Ajouter</button>
-    <button class="main" data-go="home">Terminé</button>`;
+    <button class="main" data-go="profile">Terminé</button>`;
   }
 
   function click(d) {

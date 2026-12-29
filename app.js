@@ -43,29 +43,32 @@ function due() {
   return d < new Date();
 }
 const fmt = iso => new Date(iso).toLocaleDateString("fr-FR");
-const back = (label = "Retour au profil", action = "home") => `<button class="link" data-go="${action}">‹ ${label}</button>`;
+const back = (label = "Retour", action = PARENT[view] || "home") => `<button class="link" data-go="${action}">‹ ${label}</button>`;
 
-function home() {
+function profile() {
   const c = last();
-  const health = D().draft ? "Questionnaire commencé : à terminer" : !c ? "À compléter : nécessaire avant tout programme" : due() ? "Bilan à renouveler" : `Validé le ${fmt(c.date)}`;
-  const card = (v, title, sub, hi) => `<button class="card${hi ? " hi" : ""}" data-go="${v}"><b>${title}</b><span class="muted">${sub}</span></button>`;
-  return `<h1>Mon profil</h1>
+  const health = D().draft ? "Questionnaire commencé : à terminer" : !c ? "À compléter" : due() ? "Bilan à renouveler" : `Validé le ${fmt(c.date)}`;
+  const card = (v, title, sub) => `<button class="card" data-go="${v}"><b>${title}</b><span class="muted">${sub}</span></button>`;
+  const id = D().identity, av = D().availability;
+  return `<h1>Profil</h1>
   <p class="muted">Vos données restent sur cet appareil.</p>
-  ${HEALTH ? card("health", "Santé et limitations", health, !c || due() || D().draft) : ""}
+  ${HEALTH ? card("health", "Santé et limitations", health) : ""}
   ${HEALTH && c && Rules.needsDoctor(c.answers) ? `<div class="warn">Votre dernier bilan signale une douleur forte ou en aggravation. Demandez un avis médical avant de vous entraîner.</div>` : ""}
-  ${card("identity", "Identité sportive", D().identity.weight ? "Renseignée" : "Âge, taille, poids, niveau")}
-  ${card("goals", "Objectifs", asList(D().goals.main).length ? "Renseignés" : "Recomposition, muscle, objectifs intermédiaires")}
-  ${card("availability", "Disponibilités", D().availability.sessions ? "Renseignées" : "Jours, durée, contraintes")}
+  ${card("identity", "Identité sportive", [id.age && `${esc(id.age)} ans`, id.height && `${esc(id.height)} cm`, id.weight && `${esc(String(id.weight).replace(".", ","))} kg`].filter(Boolean).join(" · ") || "Âge, taille, poids, niveau")}
+  ${card("goals", "Objectifs", esc(asList(D().goals.main).join(", ")) || "Recomposition, muscle, objectifs intermédiaires")}
+  ${card("availability", "Disponibilités", av.sessions ? `${esc(av.sessions)} séance(s) par semaine` : "Jours, durée, contraintes")}
   ${card("equipment", "Matériel", Equipment.count() ? `${Equipment.count()} élément(s)` : "Kettlebells, élastiques, accessoires")}
-  <h2>Mon coach</h2>
-  ${card("session", "Séance guidée", Session.active() ? "Séance en cours : reprendre" : "Séries, circuit, AMRAP, EMOM", true)}
-  ${card("history", "Historique", D().sessions?.length ? `${D().sessions.length} séance(s)` : "Aucune séance")}
-  ${card("timer", "Chronomètre", "Tours, effort et repos")}
-  ${card("exercises", "Bibliothèque d'exercices", "Démonstrations animées")}
-  <h2>Mes données</h2>
   ${card("backup", "Sauvegarde", D().lastBackup ? `Dernier export le ${fmt(D().lastBackup)}` : "Aucun export pour le moment")}
   <button class="link" data-go="tutorial">Revoir le tutoriel</button>`;
 }
+
+const TABS = [["home", "Aujourd'hui"], ["exercises", "Exercices"], ["progress", "Progrès"], ["profile", "Profil"]];
+const PARENT = { identity: "profile", goals: "profile", availability: "profile", equipment: "profile", backup: "profile", health: "profile", history: "progress" };
+const nav = () => {
+  if (view === "tutorial" || view === "question" || view === "recap" || (view === "session" && Session.inProgress())) return "";
+  const tab = TABS.some(t => t[0] === view) ? view : PARENT[view] || "home";
+  return `<nav>${TABS.map(([v, t]) => `<button data-go="${v}" ${tab === v ? 'aria-current="page"' : ""}>${t}</button>`).join("")}</nav>`;
+};
 
 const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => String(a + i));
 const FORMS = {
@@ -103,7 +106,7 @@ function form(key) {
     const all = [...new Set([...options, ...asList(v)])];
     if (type === "select") return `<div><label for="${id}">${label}</label><select id="${id}" data-form="${key}"><option value="">Choisir</option>${all.map(o => `<option ${String(v) === o ? "selected" : ""}>${esc(o)}</option>`).join("")}</select></div>`;
     return `<p><b>${label}</b></p><div class="grid">${all.map(o => `<button aria-pressed="${type === "multi" ? asList(v).includes(o) : String(v) === o}" data-profile="${key}" data-id="${id}" data-kind="${type}" data-value="${esc(o)}">${esc(o)}</button>`).join("")}</div>`;
-  }).join("")}<button class="main" data-go="home">Terminé</button><p class="muted">Enregistré au fur et à mesure.</p>`;
+  }).join("")}<button class="main" data-go="profile">Terminé</button><p class="muted">Enregistré au fur et à mesure.</p>`;
 }
 
 function health() {
@@ -158,7 +161,7 @@ let shown = 0;
 const past = () => { const b = D().checkups[shown]; return `${back("Retour à la santé", "health")}<h1>Bilan du ${fmt(b.date)}</h1>${summary(b.answers)}`; };
 
 function backup() {
-  return `${back()}<h1>Sauvegarde</h1><p class="muted">Version 12</p>
+  return `${back()}<h1>Sauvegarde</h1><p class="muted">Version 13</p>
   <p>Exportez un fichier pour ne pas perdre vos données.</p>
   <div class="warn">Ce fichier contient vos données de santé et n'est pas chiffré. Rangez-le dans un endroit privé et ne le mettez jamais sur GitHub.</div>
   <button class="main" data-act="export">Exporter mes données</button>
@@ -167,7 +170,7 @@ function backup() {
 }
 
 const SLIDES = [
-  ["Votre profil", "Remplissez vos informations. Elles restent sur votre iPhone."],
+  ["Quatre onglets", "Aujourd'hui : votre séance. Exercices, Progrès pour vos mesures et records, Profil pour vos informations."],
   ...(HEALTH ? [["La santé d'abord", "Répondez aux 10 questions, vérifiez le récapitulatif, puis validez. Une zone non clarifiée reste exclue."]] : []),
   ["Votre matériel", "Ouvrez « Matériel » et ajoutez ce que vous possédez avec les boutons."],
   ["Le chronomètre", "Réglez tours, effort et repos, puis Démarrer. Gardez l'application affichée."],
@@ -181,8 +184,8 @@ const tutorial = () => `<p class="muted">Tutoriel ${slide + 1} sur ${SLIDES.leng
   <button class="main" data-act="slide">${slide === SLIDES.length - 1 ? "C'est compris" : "Suivant"}</button><button data-act="skip">Passer</button>`;
 
 function render() {
-  const pages = { session: Session.html, history: Session.history, exercises: Exercises.html, equipment: Equipment.html, timer: Timer.html, home, health, question, recap, past, backup, tutorial, identity: () => form("identity"), goals: () => form("goals"), availability: () => form("availability") };
-  app.innerHTML = (Store.error ? `<div class="warn">${Store.error} Restaurez une sauvegarde depuis « Sauvegarde ».</div>` : "") + (message ? `<div class="warn" role="status">${esc(message)}</div>` : "") + pages[view]();
+  const pages = { profile, progress: Dashboard.progress, session: Session.html, history: Session.history, exercises: Exercises.html, equipment: Equipment.html, timer: Timer.html, home: Dashboard.home, health, question, recap, past, backup, tutorial, identity: () => form("identity"), goals: () => form("goals"), availability: () => form("availability") };
+  app.innerHTML = (Store.error ? `<div class="warn">${Store.error} Restaurez une sauvegarde depuis « Sauvegarde ».</div>` : "") + (message ? `<div class="warn" role="status">${esc(message)}</div>` : "") + pages[view]() + nav();
   if (view === "timer") Timer.paint();
   if (view === "exercises") Exercises.draw();
   app.classList.toggle("live", view === "session" && Session.inProgress());
@@ -205,7 +208,8 @@ async function exportData() {
 app.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   const d = b.dataset;
-  if (d.se) Session.click(d);
+  if (d.db) Dashboard.click(d);
+  else if (d.se) Session.click(d);
   else if (d.ex) Exercises.click(d);
   else if (d.eq) Equipment.click(d);
   else if (d.tm) Timer.click(d);
@@ -254,7 +258,7 @@ app.addEventListener("change", e => {
   if (t.dataset.sev) Session.change(t);
   if (t.dataset.kg) {
     const int = document.querySelector("[data-kg=int]").value, dec = document.querySelector("[data-kg=dec]").value;
-    D().identity.weight = int ? `${int}.${dec}` : ""; Store.save();
+    D().identity.weight = int ? `${int}.${dec}` : ""; if (int) Dashboard.addMeasure(D().identity.weight); Store.save();
   }
   if (t.dataset.eqs) Equipment.change(t);
   if (t.dataset.tmv) Timer.change(t);

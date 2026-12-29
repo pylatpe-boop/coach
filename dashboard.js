@@ -1,0 +1,131 @@
+// Onglets « Aujourd'hui » et « Progrès ».
+const Dashboard = (() => {
+  const DAYS = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
+  const EFFORT = ["Facile", "Modéré", "Soutenu", "Dur", "Maximal"], PAIN = ["Aucune", "Légère", "Modérée", "Forte"];
+  const sessions = () => D().sessions || [];
+  const body = () => D().body || [];
+  const num = v => { const n = parseFloat(String(v ?? "").replace(",", ".")); return Number.isFinite(n) ? n : null; };
+  const fr = n => String(Math.round(n * 10) / 10).replace(".", ",");
+  const signed = n => `${n > 0 ? "+" : ""}${fr(n)}`;
+  const monday = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; };
+  const weeksAgo = k => { const d = monday(new Date()); d.setDate(d.getDate() - 7 * k); return d; };
+  const inWeek = k => sessions().filter(s => monday(s.date).getTime() === weeksAgo(k).getTime()).length;
+  const target = () => Number(D().availability.sessions) || 0;
+  // Semaines consécutives où l'objectif est atteint (la semaine en cours compte dès qu'il l'est).
+  function streak() {
+    let n = 0;
+    for (let k = inWeek(0) >= target() ? 0 : 1; k < 104 && inWeek(k) >= target(); k++) n++;
+    return n;
+  }
+
+  function addMeasure(weight, waist) {
+    const list = (D().body = body()), day = new Date().toDateString();
+    let row = list.find(m => new Date(m.date).toDateString() === day);
+    if (!row) list.push(row = { date: new Date().toISOString() });
+    if (weight) row.weight = weight;
+    if (waist) row.waist = waist;
+  }
+
+  function week() {
+    if (!target()) return `<button class="card" data-go="availability"><b>Objectif de la semaine</b><span class="muted">Choisissez vos jours et le nombre de séances</span></button>`;
+    const done = inWeek(0), s = streak();
+    return `<div class="card"><b>Cette semaine : ${done} sur ${target()}</b><div class="bar"><i style="width:${Math.min(100, 100 * done / target())}%"></i></div>
+      <span class="muted">${done >= target() ? "Objectif atteint." : `Encore ${target() - done} séance(s).`}${s ? ` ${s} semaine(s) d'affilée.` : ""}</span></div>`;
+  }
+
+  function today() {
+    if (Session.inProgress() || Session.active()) return `<div class="card hi"><b>Séance en cours</b><button class="main" data-go="session">${Session.inProgress() ? "Reprendre" : "Terminer le bilan"}</button></div>`;
+    const days = asList(D().availability.days), now = new Date().getDay();
+    const planned = !days.length || days.includes(DAYS[now]);
+    let next = "";
+    for (let k = 1; k <= 7 && !next; k++) if (days.includes(DAYS[(now + k) % 7])) next = DAYS[(now + k) % 7];
+    const done = sessions().some(s => new Date(s.date).toDateString() === new Date().toDateString());
+    const p = Session.proposal(), last = sessions().at(-1), pain = last && last.pain >= 2;
+    const head = done ? "Séance du jour faite" : planned ? "Ma séance du jour" : "Repos prévu aujourd'hui";
+    return `<div class="card hi"><b>${head}</b>
+      <span class="muted">${!planned && next ? `Prochaine séance : ${next.toLowerCase()}. ` : ""}${p.format} · environ ${p.minutes} min</span>
+      <div class="grid">${p.templates.map(([k, t]) => `<button data-db="template" data-v="${k}" aria-pressed="${p.template === k}">${t}</button>`).join("")}</div>
+      <p class="muted">${p.names.join(" · ") || "Aucun exercice."}</p>
+      ${pain ? `<div class="warn">Douleur ${PAIN[last.pain].toLowerCase()} à la dernière séance. Si elle persiste, augmente ou est inhabituelle, reposez-vous et demandez un avis médical.</div>` : ""}
+      <button class="${planned && !done && !pain ? "main" : ""}" data-db="start" ${p.names.length ? "" : "disabled"}>${done || !planned ? "Faire une séance quand même" : "Démarrer"}</button>
+      <button class="link" data-go="session">Modifier la séance ›</button></div>`;
+  }
+
+  const total = s => (s.log || []).reduce((t, x) => t + (Number(x.reps) || 0), 0);
+  const volume = s => (s.log || []).reduce((t, x) => t + (Number(x.reps) || 0) * (Number(x.kg) || 0), 0);
+  function lastCard() {
+    const list = sessions(), s = list.at(-1);
+    if (!s) return `<div class="card"><b>Dernière séance</b><span class="muted">Votre bilan apparaîtra après la première séance.</span></div>`;
+    const prev = list.slice(0, -1).reverse().find(x => x.format === s.format);
+    const compare = (label, f, unit) => f(s) ? `<p>${label} : <b class="inline">${fr(f(s))}${unit}</b>${prev && f(prev) ? ` <span class="muted">(${signed(f(s) - f(prev))})</span>` : ""}</p>` : "";
+    return `<div class="card"><b>Dernière séance · ${fmt(s.date)}</b><span class="muted">${Number(s.minutes)} min · Effort : ${EFFORT[s.effort] || "non noté"} · Douleur : ${PAIN[s.pain] || "non notée"}</span>
+      ${s.format === "amrap" ? `<p>${Number(s.rounds)} tours + ${Number(s.extra)} répétitions</p>` : compare("Répétitions", total, "") + compare("Charge totale soulevée", volume, " kg")}
+      ${prev ? `<span class="muted">Écart avec la séance précédente du même format.</span>` : ""}</div>`;
+  }
+
+  const points = key => body().filter(m => num(m[key]) !== null).map(m => ({ date: m.date, v: num(m[key]) }));
+  function change(key, unit) {
+    const p = points(key);
+    if (!p.length) return "non renseigné";
+    return `${fr(p.at(-1).v)} ${unit}${p.length > 1 ? ` (${signed(p.at(-1).v - p[0].v)} depuis le ${fmt(p[0].date)})` : ""}`;
+  }
+  function chart(key, unit) {
+    const p = points(key).slice(-30);
+    if (p.length < 2) return `<p class="muted">La courbe apparaît à partir de deux mesures, à des jours différents.</p>`;
+    const vs = p.map(x => x.v), lo = Math.min(...vs) - .5, hi = Math.max(...vs) + .5;
+    const t0 = Date.parse(p[0].date), span = Date.parse(p.at(-1).date) - t0 || 1;
+    const xy = p.map(x => [40 + 250 * (Date.parse(x.date) - t0) / span, 15 + 100 * (hi - x.v) / (hi - lo)]);
+    return `<svg viewBox="0 0 300 140" role="img" aria-label="Évolution (${unit})"><g stroke="#2b323c"><path d="M40 15H290M40 115H290"/></g>
+      <polyline fill="none" stroke="#c6f24e" stroke-width="3" points="${xy.map(a => a.map(n => n.toFixed(1)).join(",")).join(" ")}"/>${xy.map(a => `<circle cx="${a[0].toFixed(1)}" cy="${a[1].toFixed(1)}" r="3.5" fill="#c6f24e"/>`).join("")}
+      <g fill="#a3adb8" font-size="11"><text x="0" y="19">${fr(hi)}</text><text x="0" y="119">${fr(lo)}</text><text x="40" y="134">${fmt(p[0].date)}</text><text x="290" y="134" text-anchor="end">${fmt(p.at(-1).date)}</text></g></svg>`;
+  }
+
+  function home() {
+    return `<h1>Aujourd'hui</h1>${today()}${week()}${lastCard()}
+      <button class="card" data-go="progress"><b>Mon évolution</b><span class="muted">Poids : ${change("weight", "kg")}<br>Tour de taille : ${change("waist", "cm")}</span></button>
+      <button class="card" data-go="timer"><b>Chronomètre</b><span class="muted">Tours, effort et repos</span></button>`;
+  }
+
+  function records() {
+    const best = {};
+    sessions().forEach(s => (s.log || []).forEach(x => {
+      const b = (best[x.id] = best[x.id] || {});
+      ["reps", "kg", "seconds"].forEach(k => { if (Number(x[k]) > (b[k] || 0)) b[k] = Number(x[k]); });
+    }));
+    const rows = Object.entries(best).map(([id, b]) => [Exercises.LIST.find(e => e.id === id), b]).filter(r => r[0])
+      .sort((a, b) => a[0].name.localeCompare(b[0].name, "fr"));
+    if (!rows.length) return `<p class="muted">Vos records apparaîtront après vos séances.</p>`;
+    return `<div class="card">${rows.map(([e, b]) => `<p>${e.name}<br><span class="muted">${[b.kg ? `${fr(b.kg)} kg` : "", b.reps ? `${b.reps} rép.` : "", b.seconds ? `${b.seconds} s` : ""].filter(Boolean).join(" · ")}</span></p>`).join("")}</div>`;
+  }
+
+  function progress() {
+    const counts = Array.from({ length: 8 }, (_, i) => inWeek(7 - i)), max = Math.max(target(), ...counts, 1);
+    const last = key => points(key).at(-1)?.v ?? (key === "weight" ? num(D().identity.weight) : null);
+    const w = last("weight"), tenths = w === null ? null : Math.round(w * 10), waist = last("waist");
+    const opts = (from, to, sel, text = v => v) => `<option value="">Choisir</option>` + Array.from({ length: to - from + 1 }, (_, i) => from + i).map(v => `<option value="${v}" ${v === sel ? "selected" : ""}>${text(v)}</option>`).join("");
+    return `<h1>Progrès</h1>
+      <h2>Nouvelle mesure</h2>
+      <div class="card"><p><b>Poids</b></p><div class="row"><select id="m-int" aria-label="Kilos">${opts(30, 220, tenths === null ? null : Math.floor(tenths / 10))}</select><select id="m-dec" aria-label="Centaines de grammes">${opts(0, 9, tenths === null ? 0 : tenths % 10, v => `,${v} kg`)}</select></div>
+      <p><b>Tour de taille (facultatif)</b></p><select id="m-waist" aria-label="Tour de taille">${opts(50, 180, waist === null ? null : Math.round(waist), v => `${v} cm`)}</select>
+      <button class="main" data-db="measure">Enregistrer la mesure</button></div>
+      <h2>Poids</h2><div class="card">${chart("weight", "kg")}<span class="muted">${change("weight", "kg")}</span></div>
+      <h2>Tour de taille</h2><div class="card">${chart("waist", "cm")}<span class="muted">${change("waist", "cm")}</span></div>
+      <h2>Séances sur 8 semaines</h2><div class="card"><div class="weeks">${counts.map((c, i) => `<div><span>${c}</span><i style="height:${Math.round(60 * c / max) + 2}px"></i><small>${weeksAgo(7 - i).getDate()}/${weeksAgo(7 - i).getMonth() + 1}</small></div>`).join("")}</div></div>
+      <h2>Records</h2>${records()}
+      <button class="card" data-go="history"><b>Historique complet</b><span class="muted">${sessions().length} séance(s)</span></button>`;
+  }
+
+  function click(d) {
+    if (d.db === "template") Session.useTemplate(d.v);
+    else if (d.db === "start") { Session.begin(); return go("session"); }
+    else if (d.db === "measure") {
+      const i = document.getElementById("m-int").value, dec = document.getElementById("m-dec").value, waist = document.getElementById("m-waist").value;
+      if (!i && !waist) { message = "Choisissez un poids ou un tour de taille."; return render(); }
+      const weight = i ? `${i}.${dec || 0}` : "";
+      addMeasure(weight, waist); if (weight) D().identity.weight = weight;
+      Store.save(); message = "Mesure enregistrée."; return render();
+    }
+    Store.save(); const y = scrollY; render(); scrollTo(0, y);
+  }
+  return { home, progress, click, addMeasure };
+})();

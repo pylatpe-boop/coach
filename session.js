@@ -225,6 +225,12 @@ const Session = (() => {
     D().live = { format: p.format, values: { ...p.values }, items: p.items.map(i => ({ ...i })), steps: steps(p), i: 0, elapsed: 0, since: null, started: Date.now(), ended: null, log: [], rounds: 0, extra: 0, shown: 0, effort: null, pain: null };
     Timer.cfg(); Exercises.setView("q"); run(); enter(0);
   }
+  function proposal() {
+    const p = plan(), list = p.items.length ? steps(p) : [];
+    const seconds = list.reduce((t, s) => t + (s.d || (ex(p.items[s.k].id).hold ? p.values.hold + 5 : p.values.reps * 3)), 0);
+    return { format: FORMATS[p.format], template: p.template, templates: Object.entries(TEMPLATES).map(([k, t]) => [k, t[0]]), names: p.items.map(i => ex(i.id).name), minutes: Math.max(1, Math.round(seconds / 60)) };
+  }
+  function useTemplate(name) { const p = plan(); if (p.template !== name) { p.template = name; p.items = template(name); } }
   function drop(k) {
     const l = live(), rest = l.steps.slice(l.i).filter(s => s.k !== k);
     // Retire les repos en trop après suppression des séries de l'exercice.
@@ -328,5 +334,5 @@ const Session = (() => {
   if (Store.data.live) Store.data.live.since = null;
 
   const html = () => !live() ? prepare() : live().ended ? ending() : running();
-  return { html, history, click, change, draw, paint, reset: () => { saved = false; swapping = false; menu = false; }, inProgress: () => !!live() && !live().ended, active: () => !!live() };
+  return { html, history, click, change, draw, paint, reset: () => { saved = false; swapping = false; menu = false; }, inProgress: () => !!live() && !live().ended, active: () => !!live(), proposal, useTemplate, begin: start };
 })();

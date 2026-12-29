@@ -69,3 +69,16 @@ main.live{padding-top:calc(env(safe-area-inset-top) + 4px);padding-bottom:calc(e
 #ex-svg,#se-svg{touch-action:none}
 .views{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .views button{min-height:40px;font-size:14px;padding:4px}
+main:not(.live){padding-bottom:calc(env(safe-area-inset-bottom) + 92px)}
+nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:#0f1216;border-top:1px solid #262c35;padding:6px 6px calc(env(safe-area-inset-bottom) + 6px)}
+nav button{border:0;background:none;font-size:13px;color:#a3adb8;padding:4px 0}
+nav button[aria-current=page]{color:#c6f24e;font-weight:700}
+.card>button{width:100%;margin-top:8px}
+.card .grid{margin:8px 0}
+.card p{margin-top:6px}
+.card b.inline{display:inline;font-size:17px}
+.card .bar{margin:8px 0}
+.weeks{display:flex;gap:6px;align-items:flex-end;text-align:center}
+.weeks div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
+.weeks i{display:block;width:100%;background:#c6f24e;border-radius:4px}
+.weeks small{color:#a3adb8;font-size:11px}
