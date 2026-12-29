@@ -39,7 +39,7 @@ const Mine = (() => {
   }
   function receive() {
     const s = decode(document.getElementById("my-code").value);
-    if (!s) { alert("Code non reconnu. Copiez le message en entier puis réessayez."); return; }
+    if (!s) { alert(/DEFI1:/.test(document.getElementById("my-code").value) ? "Ce message est un défi : ouvrez Séances > Défis pompes > Importer un défi." : "Code non reconnu. Copiez le message en entier puis réessayez."); return; }
     const { unknown, ...session } = s;
     list().push({ id: String(Date.now()), ...session }); Store.save();
     importing = false; note = `« ${s.name} » ajoutée.${unknown ? ` ${unknown} exercice(s) inconnu(s) : mettez votre appli à jour puis réimportez.` : ""}`;

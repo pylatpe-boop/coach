@@ -132,6 +132,7 @@ const Dashboard = (() => {
         <button class="stat" data-go="progress"><span>Charge soulevée</span>${spark}<b>${vols.length ? `${fr(vols.at(-1))} kg` : "—"}</b><span>dernière séance chargée</span></button>
       </div>
       <div class="grid">${tile("flemme", "Séance flemme")}${tile("timer", "Chronomètre")}${tile("program", "Mon programme")}${tile("mine", "Mes séances")}${tile("routes", "Parcours kettlebell")}${tile("coach", "Mon coach")}</div>
+      ${Challenge.card()}
       ${programmed ? `<button class="link" data-go="session">Séance libre ›</button>` : ""}`;
   }
 
