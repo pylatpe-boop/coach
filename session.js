@@ -423,7 +423,7 @@ const Session = (() => {
   if (Store.data.live) Store.data.live.since = null;
 
   const html = () => !live() ? prepare() : live().ended ? ending() : running();
-  return { toStep: n => { wstep = n; query = ""; cat = "all"; }, current: plan, load: s => {
+  return { limits: PARAMS, used: USED, toStep: n => { wstep = n; query = ""; cat = "all"; }, current: plan, load: s => {
     wstep = 1; query = ""; cat = "all";
     const p = plan();
     if (!D().planDaily) D().planDaily = p;

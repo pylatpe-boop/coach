@@ -149,3 +149,5 @@ button.ctl.stop{background:#c62f2f;border-color:#c62f2f;color:#fff}
 .se .stepper b{font-size:44px;line-height:1}
 .se-top button.link{min-height:44px;align-self:center}
 .se-top button.link[aria-pressed=true]{background:none;border:0}
+
+.card .row+.row{margin-top:8px}
