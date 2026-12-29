@@ -63,17 +63,23 @@ const Session = (() => {
 
   // Échauffement et retour au calme : des mouvements debout ou au sol, sans appui à genoux.
   const WARM = ["neckflex", "armcircle", "armswing", "sidebend", "wallpush", "armpunch"], COOL = ["chestopen", "shouldercross", "tristretch", "cobra"];
+  // Avec un élastique dans le matériel, l'échauffement l'utilise (mouvements sans point d'ancrage).
+  const BANDED = ["armcircle", "bandpull", "bandfront", "bandlateral", "bandoverhead", "bandcurl"];
+  const lightBand = () => [...Equipment.get().bands].sort((a, b) => (a.max ?? a.min ?? 999) - (b.max ?? b.min ?? 999))[0];
+  const warmIds = () => lightBand() ? BANDED : WARM;
   const extraStep = s => s.type === "warm" || s.type === "cool";
   function routine(p) {
     const r = D().routine || (D().routine = { warm: true, cool: true, flemme: false });
     return p.flemme ? { warm: r.flemme, cool: r.flemme } : { warm: r.warm, cool: r.cool };
   }
-  const around = p => { const r = routine(p); return { warm: r.warm ? WARM.map(id => ({ type: "warm", id, d: 35 })) : [], cool: r.cool ? COOL.map(id => ({ type: "cool", id, d: 30 })) : [] }; };
+  // Le repos choisi dans les Réglages remplace celui des séances en séries.
+  const tuned = p => D().routine?.rest && p.format === "series" ? { ...p, values: { ...p.values, rest: D().routine.rest } } : p;
+  const around = p => { const r = routine(p); return { warm: r.warm ? warmIds().map(id => ({ type: "warm", id, d: D().routine.warmSec || 35 })) : [], cool: r.cool ? COOL.map(id => ({ type: "cool", id, d: D().routine.coolSec || 30 })) : [] }; };
   function toggles(flemme) {
     routine({});
     const r = D().routine, b = (k, t) => `<button data-se="routine" data-k="${k}" aria-pressed="${!!r[k]}">${t}</button>`;
     return flemme ? `<div class="grid">${b("flemme", r.flemme ? "Échauffement et retour au calme : oui" : "Échauffement et retour au calme : non")}</div>`
-      : `<div class="grid">${b("warm", "Échauffement (4 min)")}${b("cool", "Retour au calme (2 min)")}</div>`;
+      : `<div class="grid">${b("warm", `${lightBand() ? "Échauffement à l'élastique" : "Échauffement"} (${Math.round(6 * (r.warmSec || 35) / 60)} min)`)}${b("cool", `Retour au calme (${Math.round(4 * (r.coolSec || 30) / 60)} min)`)}</div>`;
   }
 
   const step = () => live().steps[live().i];
@@ -166,7 +172,8 @@ const Session = (() => {
     <h2>Réglages</h2>${USED[p.format].map(k => stepper(k, p.values[k], PARAMS[k][0])).join("")}
     <p class="muted">${p.items.length ? `Durée estimée : environ ${Math.max(1, Math.round(seconds / 60))} min, hors échauffement.` : "Ajoutez au moins un exercice."}</p>
     <div class="warn">L'application ne filtre rien selon votre santé : relisez la liste avant de démarrer.</div>
-    ${toggles(false)}<button data-se="preview" ${p.items.length ? "" : "disabled"}>Aperçu de la séance</button><button class="main" data-se="start" ${p.items.length ? "" : "disabled"}>Démarrer</button>`;
+    ${toggles(false)}<button data-se="preview" ${p.items.length ? "" : "disabled"}>Aperçu de la séance</button><button class="main" data-se="start" ${p.items.length ? "" : "disabled"}>Démarrer</button>
+    ${Mine.saver(p)}`;
   }
 
   const bandColors = () => Equipment.get().bands.map(b => String(b.color || "Sans couleur"));
@@ -181,7 +188,7 @@ const Session = (() => {
     <div class="se-top"><button class="link" data-se="leave">‹ Accueil</button><span class="muted">Étape ${l.i + 1}/${l.steps.length}</span></div>
     <div class="bar"><i style="width:${100 * l.i / l.steps.length}%"></i></div>
     <div class="center"><div class="phase rest">${paused ? "En pause" : warm ? "Échauffement" : "Retour au calme"}</div><h1>${e.name}</h1><div id="se-time" class="rest"></div></div>
-    ${animation(e)}<p class="muted center">${e.how[0]}</p>
+    ${animation(e)}<p class="muted center">${e.band && lightBand() ? `Élastique léger : ${esc(lightBand().color || "sans couleur")}. ` : ""}${e.how[0]}</p>
     <p class="se-pain">Allez doucement. Douleur inhabituelle : arrêtez.</p>
     <button class="main big" data-se="skipall">${warm ? "Passer l'échauffement" : "Terminer sans retour au calme"}</button>
     <div class="se-bar"><button data-se="next">Passer</button><button data-se="toggle">${paused ? "Reprendre" : "Pause"}</button><button data-se="stop">Arrêter</button></div></div>`;
@@ -252,15 +259,18 @@ const Session = (() => {
   }
 
   function start(custom) {
-    const p = custom || plan();
+    const p = tuned(custom || plan());
     D().live = { title: p.title || "", flemme: !!p.flemme, program: p.program || null, format: p.format, values: { ...p.values }, items: p.items.map(i => ({ ...i })), steps: [...around(p).warm, ...steps(p), ...around(p).cool], i: 0, elapsed: 0, since: null, started: Date.now(), ended: null, log: [], rounds: 0, extra: 0, shown: 0, effort: null, pain: null };
     Timer.cfg(); Exercises.setView("q"); run(); enter(0);
   }
-  function estimate(p) {
+  function estimate(source) {
+    const p = tuned(source);
     const extra = around(p), seconds = [...extra.warm, ...steps(p), ...extra.cool].reduce((t, s) => t + (s.d || (ex(p.items[s.k].id).hold ? p.values.hold + 5 : p.values.reps * 3)), 0);
     return Math.max(1, Math.round(seconds / 60));
   }
   function proposal() {
+    // Un brouillon ouvert depuis « Mes séances » ne remplace pas la séance du jour.
+    if (D().planDaily) { D().plan = D().planDaily; delete D().planDaily; Store.save(); }
     const p = plan(), list = p.items.length ? steps(p) : [];
     const seconds = list.reduce((t, s) => t + (s.d || (ex(p.items[s.k].id).hold ? p.values.hold + 5 : p.values.reps * 3)), 0);
     return { format: FORMATS[p.format], template: p.template, templates: Object.entries(TEMPLATES).map(([k, t]) => [k, t[0]]), names: p.items.map(i => ex(i.id).name), minutes: Math.max(1, Math.round(seconds / 60)) };
@@ -285,7 +295,7 @@ const Session = (() => {
     let top = false;
     if (a === "preview") return Session.preview();
     if (a === "format") plan().format = d.v;
-    else if (a === "template") { const p = plan(); p.template = d.v; p.items = template(d.v); }
+    else if (a === "template") { const p = plan(); delete p.editing; p.template = d.v; p.items = template(d.v); }
     else if (a === "remove") plan().items.splice(Number(d.k), 1);
     else if (a === "up") { const list = plan().items, k = Number(d.k); [list[k - 1], list[k]] = [list[k], list[k - 1]]; }
     else if (a === "start") { start(); top = true; }
@@ -374,5 +384,9 @@ const Session = (() => {
   if (Store.data.live) Store.data.live.since = null;
 
   const html = () => !live() ? prepare() : live().ended ? ending() : running();
-  return { toggles, perSide, preview: () => { const p = plan(); Preview.open({ format: p.format, values: { ...p.values }, items: p.items.map(i => ({ ...i })) }, "Séance libre"); }, estimate, html, history, click, change, draw, paint, reset: () => { saved = false; swapping = false; menu = false; }, inProgress: () => !!live() && !live().ended, active: () => !!live(), proposal, useTemplate, begin: () => start(), beginCustom: start };
+  return { current: plan, load: s => {
+    const p = plan();
+    if (!D().planDaily) D().planDaily = p;
+    D().plan = s ? { format: s.format, template: "", editing: s.id, values: { ...s.values }, items: s.items.map(i => ({ ...i })) } : { format: p.format, template: "", values: { ...p.values }, items: [] };
+    Store.save(); }, toggles, perSide, preview: () => { const p = plan(); Preview.open({ format: p.format, values: { ...p.values }, items: p.items.map(i => ({ ...i })) }, "Séance libre"); }, estimate, html, history, click, change, draw, paint, reset: () => { saved = false; swapping = false; menu = false; }, inProgress: () => !!live() && !live().ended, active: () => !!live(), proposal, useTemplate, begin: () => start(), beginCustom: start };
 })();
