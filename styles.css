@@ -35,3 +35,6 @@ dl{margin:0}dt{font-size:13px;color:#a3adb8;margin-top:10px}dt:first-child{margi
 #tm-time{font-size:96px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
 .work{color:#c6f24e}.rest{color:#5ec8ff}
 .card label:first-child{margin-top:0}
+html,body,button,select,input{touch-action:manipulation}
+.row select{flex:1;min-width:0;margin-top:0}
+.row button{margin:0}
