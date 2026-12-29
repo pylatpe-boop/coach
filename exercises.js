@@ -135,6 +135,7 @@ const Exercises = (() => {
     if (ex.together) s.mx = mix(pa.mx || 0, pb.mx || 0, x);
     ["hx", "fx", "lean"].forEach(k => { const d = k === "hx" ? .23 : k === "fx" ? .13 : 0; s[k] = mix(pa[k] ?? d, pb[k] ?? d, x); });
     s.narrow = pa.narrow;
+    if (pa.sw) s.sw = mixP(pa.sw, pb.sw || pa.sw, x);
     if (pa.ball || pb.ball) s.ball = mixP(pa.ball || solve(pa).arm[2], pb.ball || solve(pb).arm[2], x);
     return { s, index: raw < 0.5 ? i : (i + 1) % n };
   }
@@ -189,6 +190,8 @@ const Exercises = (() => {
     const center = vmul(vadd(hands[0], hands[1]), .5), eq = ex.eq || (ex.kb ? "kb" : ex.band ? "band" : "body");
     const ball = p => { dot(vadd(p, [0, -.06, 0]), .09, "#ff9f43"); dot(vadd(p, [0, -.15, 0]), .17, "#ff9f43"); };
     if (eq === "kb") { if (ex.twoLoads) hands.forEach(ball); else ball(ex.one || ["row", "press", "kbcurl", "floorpress"].includes(ex.id) ? hands[0] : center); }
+    if (s.sw) dot(m3(s.sw, 0), .62, "#7b6cd9");
+    if (eq === "med") dot(center, .26, "#ff9f43");
     if (eq === "wall") dot(s.ball ? m3(s.ball, 0) : center, .34, "#ff9f43");
     if (ex.prop === "wall") [-.6, -.2, .2, .6].forEach(x => seg([x, 0, 1.15], [x, 2.3, 1.15], .03, "#3a424d", true));
     if (eq === "db") (ex.oneLoad ? [center] : ex.singleLoad ? [hands[0]] : used).forEach(p => { const a = vadd(p, [0, 0, -.09]), b = vadd(p, [0, 0, .09]); seg(a, b, .04, "#ff9f43"); dot(a, .12, "#ff9f43"); dot(b, .12, "#ff9f43"); });
@@ -242,7 +245,7 @@ const Exercises = (() => {
 
   let order = [], openedId = null, listY = 0, avail = "mine", current = null, category = "all", filter = "all", playing = true, slow = false, phase = 0, previous = null;
   const hasKb = () => Object.values(Equipment.get().kettlebells).some(n => Number(n) > 0);
-  const EQUIP = { body: "Poids du corps", kb: "Kettlebell", band: "Élastique", db: "Haltères", bar: "Barre", machine: "Machine", pullup: "Barre de traction", dips: "Barres à dips", wheel: "Roue abdominale", wall: "Wall ball", rope: "Corde à sauter" };
+  const EQUIP = { body: "Poids du corps", kb: "Kettlebell", band: "Élastique", db: "Haltères", bar: "Barre", machine: "Machine", pullup: "Barre de traction", dips: "Barres à dips", wheel: "Roue abdominale", wall: "Wall ball", med: "Medicine ball", swiss: "Swiss ball", rope: "Corde à sauter" };
   const kind = e => e.eq || (e.kb ? "kb" : e.band ? "band" : "body");
   function usable(e) {
     const q = Equipment.get(), has = n => q.items.includes(n), k = kind(e);

@@ -358,4 +358,33 @@
   add("Tronc", "wall", [
     ["wbsitup", "Relevé de buste avec wall ball", "Abdominaux", [sit(180, [120, 150]), sit(-103, [145, 140])], "Allongé, ballon contre la poitrine.|Redressez le buste.|Redescendez lentement.", { ...wall, speed: 1400 }],
     ["wbtwist", "Rotation russe avec wall ball", "Obliques", [{ ...sit(-118, [140, 170]), mx: -.34 }, { ...sit(-118, [140, 170]), mx: .34 }], "Assis, buste incliné, ballon à deux mains.|Passez-le d'un côté.|Puis de l'autre.", { ...wall, speed: 1100 }]]);
+
+  // Swiss ball : « sw » place le gros ballon (vu de profil).
+  const sb = { equip: "Swiss ball" };
+  const on = (sw, pose) => ({ ...pose, sw });
+  const rest = (frames, hand) => frames.map(f => ({ ...f, hand }));
+  add("Tronc", "swiss", [
+    ["sbcrunch", "Crunch sur swiss ball", "Abdominaux", [on([105, 189], { h: [132, 160], t: 180, hand: [88, 146], f: [182, 212] }), on([105, 189], { h: [132, 160], t: -142, hand: [103, 118], f: [182, 212] })],
+      "Bas du dos posé sur le ballon, pieds au sol.|Redressez le haut du buste.|Redescendez lentement.", { ...sb }],
+    ["sbplank", "Planche sur swiss ball", "Gainage, épaules", [on([188, 189], { h: [116, 166], t: -25, hand: [192, 156], f: [35, 212] }), on([188, 189], { h: [116, 165], t: -25, hand: [192, 156], f: [35, 212] })],
+      "Avant-bras sur le ballon, pieds au sol.|Alignez épaules, hanches et chevilles.|Tenez sans cambrer.", { ...sb, hold: true }],
+    ["sbtuck", "Ramené de genoux sur swiss ball", "Abdominaux, épaules", [on([42, 189], { h: [116, 154], t: 2, hand: [178, 212], f: [36, 156] }), on([102, 189], { h: [118, 132], t: 28, hand: [178, 212], f: [96, 156] })],
+      "En appui sur les mains, tibias sur le ballon.|Ramenez les genoux vers la poitrine.|Retendez les jambes.", { ...sb, legs: true }]]);
+  add("Tirage", "swiss", [["sbextension", "Extension du dos sur swiss ball", "Bas du dos, fessiers", [on([122, 189], { h: [100, 160], t: 22, arm: [-100, 16], f: [36, 212] }), on([122, 189], { h: [100, 160], t: -16, arm: [-130, 16], f: [36, 212] })],
+    "Ventre sur le ballon, pieds calés.|Relevez le buste dans l'alignement.|Redescendez sans à-coup.", { ...sb }]]);
+  add("Poussée", "swiss", [["sbpushup", "Pompes mains sur swiss ball", "Pectoraux, triceps, gainage", [on([182, 189], { h: [106, 160], t: -34, hand: [180, 156], f: [35, 212] }), on([182, 189], { h: [115, 175], t: -19, hand: [180, 156], f: [35, 212] })],
+    "Mains de chaque côté du ballon.|Descendez la poitrine vers le ballon.|Poussez.", { ...sb }]]);
+  add("Jambes", "swiss", [["sblegcurl", "Leg curl sur swiss ball", "Arrière des cuisses, fessiers", [on([204, 189], { h: [112, 196], t: 180, hand: [112, 212], f: [202, 160] }), on([174, 189], { h: [115, 176], t: 163, hand: [110, 212], f: [172, 156] })],
+    "Allongé, talons sur le ballon.|Levez le bassin et ramenez le ballon.|Retendez les jambes.", { ...sb }]]);
+
+  // Medicine ball.
+  const med = { equip: "Medicine ball", together: true };
+  const up = (hand, mx) => P(st, { hand, mx });
+  add("Tronc", "med", [
+    ["mbchop", "Bûcheron (medicine ball)", "Obliques, épaules", [up([138, 30], .3), up([140, 140], -.3)], "Ballon tenu à deux mains, au-dessus d'une épaule.|Descendez-le en diagonale vers la hanche opposée.|Remontez, puis changez de côté.", { ...med }],
+    ["mbrotation", "Rotation debout (medicine ball)", "Obliques", [up([160, 82], -.36), up([160, 82], .36)], "Debout, ballon devant la poitrine.|Tournez d'un côté.|Puis de l'autre, sans forcer le bas du dos.", { ...med, speed: 1000 }],
+    ["mbreach", "Crunch ballon tendu (medicine ball)", "Abdominaux", [{ h: [120, 207], t: 180, hand: [66, 147], f: [185, 210] }, { h: [120, 207], t: -135, hand: [108, 104], f: [185, 210] }],
+      "Allongé, ballon bras tendus au-dessus de vous.|Montez le ballon vers le plafond.|Redescendez.", { ...med }]]);
+  add("Cardio", "med", [["mbslam", "Slam (medicine ball)", "Corps entier, cardio", [P(st, { hand: [126, -4] }), P(sq, { hand: [156, 190] })],
+    "Utilisez un ballon sans rebond.|Levez-le au-dessus de la tête.|Lancez-le au sol en fléchissant.", { ...med, legs: true, speed: 800 }]]);
 })();

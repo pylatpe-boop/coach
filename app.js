@@ -63,7 +63,7 @@ function profile() {
 }
 
 const TABS = [["home", "Aujourd'hui"], ["exercises", "Exercices"], ["progress", "Progrès"], ["profile", "Profil"]];
-const PARENT = { identity: "profile", goals: "profile", availability: "profile", equipment: "profile", backup: "profile", flemme: "home", routes: "home", program: "home", health: "profile", history: "progress" };
+const PARENT = { identity: "profile", goals: "profile", availability: "profile", equipment: "profile", backup: "profile", flemme: "home", coach: "home", routes: "home", program: "home", health: "profile", history: "progress" };
 const nav = () => {
   if (view === "tutorial" || view === "question" || view === "recap" || (view === "session" && Session.inProgress())) return "";
   const tab = TABS.some(t => t[0] === view) ? view : PARENT[view] || "home";
@@ -161,7 +161,7 @@ let shown = 0;
 const past = () => { const b = D().checkups[shown]; return `${back("Retour à la santé", "health")}<h1>Bilan du ${fmt(b.date)}</h1>${summary(b.answers)}`; };
 
 function backup() {
-  return `${back()}<h1>Sauvegarde</h1><p class="muted">Version 17</p>
+  return `${back()}<h1>Sauvegarde</h1><p class="muted">Version 19</p>
   <p>Exportez un fichier pour ne pas perdre vos données.</p>
   <div class="warn">Ce fichier contient vos données de santé et n'est pas chiffré. Rangez-le dans un endroit privé et ne le mettez jamais sur GitHub.</div>
   <button class="main" data-act="export">Exporter mes données</button>
@@ -176,6 +176,8 @@ const SLIDES = [
   ["Le chronomètre", "Réglez tours, effort et repos, puis Démarrer. Gardez l'application affichée."],
   ["Le programme", "Depuis Aujourd'hui, créez un cycle de 4, 6 ou 8 semaines. La prochaine séance vous attend à l'accueil."],
   ["Parcours kettlebell", "Cinq séances prêtes de 20 à 30 minutes, à lancer depuis Aujourd'hui."],
+  ["Mon coach et vos progrès", "Le coach commente vos séances sur Aujourd'hui. L'analyse détaillée est dans Progrès."],
+  ["Échauffement", "Il précède chaque séance et un retour au calme la termine. Les deux se désactivent ou se passent."],
   ["La séance guidée", "Choisissez un format et une séance, modifiez la liste, puis Démarrer. « Passer » remplace un exercice."],
   ["Les exercices", "Ouvrez « Bibliothèque » : animation, ralenti, étape par étape et consignes."],
   ["Sauvegardez", "Exportez régulièrement un fichier depuis « Sauvegarde »."],
@@ -186,8 +188,9 @@ const tutorial = () => `<p class="muted">Tutoriel ${slide + 1} sur ${SLIDES.leng
   <button class="main" data-act="slide">${slide === SLIDES.length - 1 ? "C'est compris" : "Suivant"}</button><button data-act="skip">Passer</button>`;
 
 function render() {
-  const pages = { routes: Routes.page, program: Program.page, flemme: Dashboard.flemme, profile, progress: Dashboard.progress, session: Session.html, history: Session.history, exercises: Exercises.html, equipment: Equipment.html, timer: Timer.html, home: Dashboard.home, health, question, recap, past, backup, tutorial, identity: () => form("identity"), goals: () => form("goals"), availability: () => form("availability") };
+  const pages = { coach: Coach.page, preview: Preview.page, routes: Routes.page, program: Program.page, flemme: Dashboard.flemme, profile, progress: Dashboard.progress, session: Session.html, history: Session.history, exercises: Exercises.html, equipment: Equipment.html, timer: Timer.html, home: Dashboard.home, health, question, recap, past, backup, tutorial, identity: () => form("identity"), goals: () => form("goals"), availability: () => form("availability") };
   app.innerHTML = (Store.error ? `<div class="warn">${Store.error} Restaurez une sauvegarde depuis « Sauvegarde ».</div>` : "") + (message ? `<div class="warn" role="status">${esc(message)}</div>` : "") + pages[view]() + nav();
+  if (view === "preview") Preview.draw();
   if (view === "timer") Timer.paint();
   if (view === "exercises") Exercises.draw();
   app.classList.toggle("live", view === "session" && Session.inProgress());
@@ -214,6 +217,7 @@ app.addEventListener("click", e => {
   else if (d.se) Session.click(d);
   else if (d.pg) Program.click(d);
   else if (d.rt) Routes.click(d);
+  else if (d.pv) Preview.click(d);
   else if (d.ex) Exercises.click(d);
   else if (d.eq) Equipment.click(d);
   else if (d.tm) Timer.click(d);
@@ -261,6 +265,7 @@ app.addEventListener("change", e => {
   if (t.dataset.exv) Exercises.change(t);
   if (t.dataset.sev) Session.change(t);
   if (t.dataset.pgv) Program.change(t);
+  if (t.dataset.an) { Analysis.pick(t.value); const y = scrollY; render(); scrollTo(0, y); }
   if (t.dataset.kg) {
     const int = document.querySelector("[data-kg=int]").value, dec = document.querySelector("[data-kg=dec]").value;
     D().identity.weight = int ? `${int}.${dec}` : ""; if (int) Dashboard.addMeasure(D().identity.weight); Store.save();

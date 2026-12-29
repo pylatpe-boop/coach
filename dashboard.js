@@ -48,7 +48,7 @@ const Dashboard = (() => {
       <p class="muted">${p.names.join(" · ") || "Aucun exercice."}</p>
       ${pain ? `<div class="warn">Douleur ${PAIN[last.pain].toLowerCase()} à la dernière séance. Si elle persiste, augmente ou est inhabituelle, reposez-vous et demandez un avis médical.</div>` : ""}
       <button class="${planned && !done && !pain ? "main" : ""}" data-db="start" ${p.names.length ? "" : "disabled"}>${done || !planned ? "Faire une séance quand même" : "Démarrer"}</button>
-      <button class="link" data-go="session">Modifier la séance ›</button></div>`;
+      <button data-db="preview">Aperçu</button><button class="link" data-go="session">Modifier la séance ›</button></div>`;
   }
 
   const total = s => (s.log || []).reduce((t, x) => t + (Number(x.reps) || 0), 0);
@@ -111,6 +111,8 @@ const Dashboard = (() => {
       <p class="muted">${s.why}</p>
       <p><b>Nombre de tours</b></p><div class="row stepper"><button data-db="rounds" data-v="-1" aria-label="Un tour de moins">−</button><b>${rounds}</b><button data-db="rounds" data-v="1" aria-label="Un tour de plus">+</button></div>
       ${link}
+      ${Session.toggles(true)}
+      <button data-db="peek">Aperçu de la séance</button>
       <button class="main" data-db="flemme">Démarrer (${rounds} min)</button>`;
   }
   const flemmeCard = () => `<button class="card" data-go="flemme"><b>Séance de la flemme</b><span class="muted">${kbs().length ? `5 min · kettlebell proposée : ${suggest().kg} kg` : "Ajoutez une kettlebell dans « Matériel »"}</span></button>`;
@@ -118,7 +120,7 @@ const Dashboard = (() => {
   function home() {
     const programmed = !Session.active() && Program.next();
     const create = Program.next() ? "" : `<button class="card" data-go="program"><b>Mon programme</b><span class="muted">Créez un cycle de 4, 6 ou 8 semaines</span></button>`;
-    return `<h1>Aujourd'hui</h1>${programmed ? `${Program.today()}<button class="link" data-go="session">Séance libre ›</button>` : today()}${create}${flemmeCard()}<button class="card" data-go="routes"><b>Parcours kettlebell</b><span class="muted">5 séances de 20 à 30 min</span></button>${week()}${lastCard()}
+    return `<h1>Aujourd'hui</h1>${Coach.card()}${programmed ? `${Program.today()}<button class="link" data-go="session">Séance libre ›</button>` : today()}${create}${flemmeCard()}<button class="card" data-go="routes"><b>Parcours kettlebell</b><span class="muted">5 séances de 20 à 30 min</span></button>${week()}${lastCard()}
       <button class="card" data-go="progress"><b>Mon évolution</b><span class="muted">Poids : ${change("weight", "kg")}<br>Tour de taille : ${change("waist", "cm")}</span></button>
       <button class="card" data-go="timer"><b>Chronomètre</b><span class="muted">Tours, effort et repos</span></button>`;
   }
@@ -149,6 +151,7 @@ const Dashboard = (() => {
       <h2>Tour de taille</h2><div class="card">${chart("waist", "cm")}<span class="muted">${change("waist", "cm")}</span></div>
       <h2>Séances sur 8 semaines</h2><div class="card"><div class="weeks">${counts.map((c, i) => `<div><span>${c}</span><i style="height:${Math.round(60 * c / max) + 2}px"></i><small>${weeksAgo(7 - i).getDate()}/${weeksAgo(7 - i).getMonth() + 1}</small></div>`).join("")}</div></div>
       <h2>Records</h2>${records()}
+      <h2>Analyse</h2>${Analysis.html()}
       <button class="card" data-go="history"><b>Historique complet</b><span class="muted">${sessions().length} séance(s)</span></button>`;
   }
 
@@ -156,12 +159,15 @@ const Dashboard = (() => {
     if (d.db === "state") { state = Number(d.v); chosen = null; }
     else if (d.db === "counts") counts = d.v === "1";
     else if (d.db === "rounds") rounds = Math.min(10, Math.max(1, rounds + Number(d.v)));
-    else if (d.db === "flemme") {
+    else if (d.db === "peek" || d.db === "flemme") {
       const kg = Number(document.getElementById("fl-kg").value);
       const n = Program.next(), program = counts && n && !n.finished ? { id: n.p.id, key: n.day.key, light: false } : null;
-      Session.beginCustom({ program, flemme: true, format: "circuit", values: { rounds, work: 45, pause: 15 }, items: [{ id: "flemme", kg }] });
+      const custom = ({ program, flemme: true, format: "circuit", values: { rounds, work: 45, pause: 15 }, items: [{ id: "flemme", kg }] });
+      if (d.db === "peek") return Preview.open(custom, "Séance de la flemme");
+      Session.beginCustom(custom);
       chosen = null; state = 1; counts = true; return go("session");
     }
+    else if (d.db === "preview") return Session.preview();
     else if (d.db === "template") Session.useTemplate(d.v);
     else if (d.db === "start") { Session.begin(); return go("session"); }
     else if (d.db === "measure") {

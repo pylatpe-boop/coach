@@ -150,6 +150,7 @@ const Program = (() => {
       ${light ? `<div class="warn">${n.why}${n.why.includes("douleur") ? " Si elle persiste, augmente ou est inhabituelle, reposez-vous et demandez un avis médical." : ""}</div>` : ""}
       <button class="main" data-pg="start" data-v="${light ? 1 : 0}">${light ? "Démarrer en version allégée" : "Démarrer"}</button>
       ${light ? `<button data-pg="start" data-v="0">Faire la version normale</button>` : ""}
+      <button data-pg="preview" data-v="${light ? 1 : 0}">Aperçu</button>
       <button class="link" data-go="program">Voir le programme ›</button></div>${proposalCards(n.day.key)}`;
   }
 
@@ -178,9 +179,9 @@ const Program = (() => {
       return `<i class="${i < count ? "done" : i === count ? "now" : ""}">${KEYS[i % 4]}${i < count ? (past[i].flemme ? " ☕" : " ✓") : ""}</i>`;
     }).join("")}</div>`).join("");
     return `${head}<p class="muted">${PLANS[p.content][0]} · ${count} séance(s) sur ${total(p)}</p><div class="bar"><i style="width:${100 * count / total(p)}%"></i></div>
-      ${n.finished ? `<p class="ok">Programme terminé.</p><button class="main" data-pg="stop">Préparer un nouveau programme</button>` : proposalCards()}
+      ${n.finished ? `<p class="ok">Programme terminé.</p>${Analysis.cycle(p)}<button class="main" data-pg="stop">Préparer un nouveau programme</button>` : proposalCards()}
       <div class="card">${weeks}</div>
-      <h2>Les séances</h2>${p.days.map(day => { repair(day); return `<details ${n.day?.key === day.key ? "open" : ""}><summary>${day.key} · ${day.name}</summary><p class="muted">${FORMAT[day.format]} · ${summaryLine(day)}</p>
+      <h2>Les séances</h2>${p.days.map(day => { repair(day); return `<details ${n.day?.key === day.key ? "open" : ""}><summary>${day.key} · ${day.name}</summary><p class="muted">${FORMAT[day.format]} · ${summaryLine(day)}</p><button data-pg="look" data-k="${day.key}">Aperçu de la séance ${day.key}</button>
         ${day.items.map((i, k) => `${swap(day, i, k)}${i.kg ? `<p class="muted">Charge : ${i.kg} kg</p>` : ""}`).join("")}</details>`; }).join("")}
       ${tutorial(false)}
       ${n.finished ? "" : `<button data-pg="stop">Arrêter ce programme</button>`}`;
@@ -192,6 +193,11 @@ const Program = (() => {
     else if (d.pg === "content") draft.content = d.v;
     else if (d.pg === "create") { create(); render(); return scrollTo(0, 0); }
     else if (d.pg === "start") { const n = next(); if (!n || n.finished || Session.active()) return; Session.beginCustom(custom(n, d.v === "1")); return go("session"); }
+    else if (d.pg === "preview") { const n = next(); return Preview.open(custom(n, d.v === "1"), `Séance ${n.day.key} · ${n.day.name}`); }
+    else if (d.pg === "look") { const n = next(), day = p.days.find(x => x.key === d.k), now = !n.finished && n.day.key === day.key;
+      // Seule la séance suivante peut compter dans le programme.
+      const c = custom({ p, day }, now && !!n.why); if (!now) c.program = null;
+      return Preview.open(c, `Séance ${day.key} · ${day.name}`); }
     else if (d.pg === "stop") { if (!next().finished && !confirm("Arrêter ce programme ? Votre historique est conservé.")) return; D().program = null; }
     else {
       const day = p.days.find(x => x.key === d.k), x = proposals().find(x => x.key === d.k);

@@ -99,3 +99,15 @@ details select{margin-top:8px}
 .eq-icon{margin:0;display:block;width:44px;height:44px;flex:none;fill:none;stroke:#c6f24e;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .eq-title{display:flex;align-items:center;justify-content:flex-start;gap:10px}
 .eq-title span{flex:none}
+
+.card.pv{display:grid;grid-template-columns:120px 1fr;gap:4px 12px;align-items:center}
+.card.pv .pv-fig{width:120px;margin:0}
+.card.pv details{grid-column:1/-1}
+.row button.main{flex:1}
+
+.card.coach{border-color:#5ec8ff}
+.an-bar{display:flex;align-items:center;gap:8px;margin:6px 0}
+.an-bar span{width:80px;font-size:14px}
+.an-bar i{flex:1;height:10px;background:#262c35;border-radius:6px;overflow:hidden}
+.an-bar i b{display:block;height:100%;background:#c6f24e;font-size:0}
+.an-bar em{font-style:normal;width:3ch;text-align:right;font-size:14px}
