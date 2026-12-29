@@ -306,13 +306,13 @@ const Exercises = (() => {
     if (current) show(current, "ex", phase);
   }
   function loop(time) {
+    requestAnimationFrame(loop); // d'abord : une erreur de dessin n'arrête pas la suite
     const dt = previous ? Math.min(100, time - previous) : 0;
     previous = time;
     if (current && playing) {
       phase = (phase + dt / (cycle(current) * (slow ? 2.5 : 1))) % 1;
       draw();
     }
-    requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
   document.addEventListener("cam", () => { if (current) draw(); });

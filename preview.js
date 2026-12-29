@@ -34,8 +34,8 @@ const Preview = (() => {
     document.querySelectorAll(".pv-fig").forEach(svg => { const e = ex(svg.dataset.id); Exercises.setView("q"); svg.innerHTML = Exercises.figure(e, Exercises.at(e, phase / e.frames.length).s); });
   }
   function loop(time) {
-    if (typeof view !== "undefined" && view === "preview" && time - last > 60) { phase = (phase + Math.min(200, time - last) / 1200) % 48; last = time; draw(); }
     requestAnimationFrame(loop);
+    if (typeof view !== "undefined" && view === "preview" && time - last > 60) { phase = (phase + Math.min(200, time - last) / 1200) % 48; last = time; draw(); }
   }
   requestAnimationFrame(loop);
   function click() {

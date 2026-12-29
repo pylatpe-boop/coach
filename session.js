@@ -402,6 +402,7 @@ const Session = (() => {
     if (el) Exercises.show(ex(el.dataset.id), "se", phase);
   }
   function loop(time) {
+    requestAnimationFrame(loop); // d'abord : une erreur de dessin n'arrête pas la suite
     const dt = previous ? Math.min(100, time - previous) : 0;
     previous = time;
     const svg = document.querySelector("#se-svg,#se-3d");
@@ -409,7 +410,6 @@ const Session = (() => {
       phase = (phase + dt / Exercises.cycle(ex(svg.dataset.id))) % 1;
       draw();
     }
-    requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
   document.addEventListener("cam", draw);
