@@ -80,8 +80,41 @@ const Dashboard = (() => {
       <g fill="#a3adb8" font-size="11"><text x="0" y="19">${fr(hi)}</text><text x="0" y="119">${fr(lo)}</text><text x="40" y="134">${fmt(p[0].date)}</text><text x="290" y="134" text-anchor="end">${fmt(p.at(-1).date)}</text></g></svg>`;
   }
 
+  // Séance de la flemme : 5 tours de 45 s / 15 s avec une seule kettlebell.
+  const STATES = ["En forme", "Normal", "Fatigué", "Douleur"];
+  let state = 1, chosen = null, rounds = 5;
+  const kbs = () => Object.entries(Equipment.get().kettlebells).filter(([, n]) => Number(n) > 0).map(([w]) => Number(w)).sort((a, b) => a - b);
+  const flemmes = () => sessions().filter(s => s.flemme);
+  const kgOf = s => Number(s.log?.[0]?.kg || s.items?.[0]?.kg) || null;
+  // Proposition : plus lourd après 2 séances faciles sans douleur ; plus léger si douleur, effort maximal ou fatigue.
+  function suggest() {
+    const list = kbs(), done = flemmes(), last = done.at(-1), prev = done.at(-2);
+    const near = w => { let i = list.findIndex(x => x >= w); return i < 0 ? list.length - 1 : i; };
+    let i = last && kgOf(last) ? near(kgOf(last)) : 0, why = last ? "Même charge que la dernière fois." : "Première séance : choisissez votre kettlebell.";
+    const easy = s => s && s.effort === 0 && s.pain === 0 && !s.interrupted;
+    if (last && last.pain >= 2) { i--; why = "Plus léger : douleur à la dernière séance."; }
+    else if (last && last.effort === 4) { i--; why = "Plus léger : dernier effort maximal."; }
+    else if (easy(last) && easy(prev) && kgOf(last) === kgOf(prev) && i < list.length - 1) { i++; why = "Plus lourd : deux séances faciles sans douleur."; }
+    if (state >= 2) { const cap = last && kgOf(last) ? near(kgOf(last)) - 1 : 0; i = Math.min(i, cap); why = state === 3 ? "Charge allégée à cause de la douleur." : "Charge allégée : vous êtes fatigué."; }
+    return { kg: list[Math.max(0, i)], why };
+  }
+  function flemme() {
+    const head = `${back()}<h1>Séance de la flemme</h1>`;
+    if (Session.active()) return `${head}<p>Une séance est déjà en cours.</p><button class="main" data-go="session">La reprendre</button>`;
+    if (!kbs().length) return `${head}<p>Ajoutez d'abord une kettlebell à votre matériel.</p><button class="main" data-go="equipment">Ouvrir « Matériel »</button>`;
+    const s = suggest(), kg = kbs().includes(chosen) ? chosen : s.kg;
+    return `${head}<p class="muted">45 s d'effort, 15 s de repos. En boucle : curl à deux mains, overshoulder droite, overshoulder gauche, pull-over.</p>
+      <p><b>Comment vous sentez-vous ?</b></p><div class="grid">${STATES.map((t, i) => `<button data-db="state" data-v="${i}" aria-pressed="${state === i}">${t}</button>`).join("")}</div>
+      ${state === 3 ? `<div class="warn">Si la douleur est inhabituelle, augmente ou persiste, ne faites pas la séance et demandez un avis médical.</div>` : ""}
+      <p><b>Kettlebell</b></p><select id="fl-kg" data-fl="kg" aria-label="Kettlebell">${kbs().map(w => `<option value="${w}" ${w === kg ? "selected" : ""}>${w} kg${w === s.kg ? " (proposée)" : ""}</option>`).join("")}</select>
+      <p class="muted">${s.why}</p>
+      <p><b>Nombre de tours</b></p><div class="row stepper"><button data-db="rounds" data-v="-1" aria-label="Un tour de moins">−</button><b>${rounds}</b><button data-db="rounds" data-v="1" aria-label="Un tour de plus">+</button></div>
+      <button class="main" data-db="flemme">Démarrer (${rounds} min)</button>`;
+  }
+  const flemmeCard = () => `<button class="card" data-go="flemme"><b>Séance de la flemme</b><span class="muted">${kbs().length ? `5 min · kettlebell proposée : ${suggest().kg} kg` : "Ajoutez une kettlebell dans « Matériel »"}</span></button>`;
+
   function home() {
-    return `<h1>Aujourd'hui</h1>${today()}${week()}${lastCard()}
+    return `<h1>Aujourd'hui</h1>${today()}${flemmeCard()}${week()}${lastCard()}
       <button class="card" data-go="progress"><b>Mon évolution</b><span class="muted">Poids : ${change("weight", "kg")}<br>Tour de taille : ${change("waist", "cm")}</span></button>
       <button class="card" data-go="timer"><b>Chronomètre</b><span class="muted">Tours, effort et repos</span></button>`;
   }
@@ -116,7 +149,14 @@ const Dashboard = (() => {
   }
 
   function click(d) {
-    if (d.db === "template") Session.useTemplate(d.v);
+    if (d.db === "state") { state = Number(d.v); chosen = null; }
+    else if (d.db === "rounds") rounds = Math.min(10, Math.max(1, rounds + Number(d.v)));
+    else if (d.db === "flemme") {
+      const kg = Number(document.getElementById("fl-kg").value);
+      Session.beginCustom({ flemme: true, format: "circuit", values: { rounds, work: 45, pause: 15 }, items: [{ id: "flemme", kg }] });
+      chosen = null; state = 1; return go("session");
+    }
+    else if (d.db === "template") Session.useTemplate(d.v);
     else if (d.db === "start") { Session.begin(); return go("session"); }
     else if (d.db === "measure") {
       const i = document.getElementById("m-int").value, dec = document.getElementById("m-dec").value, waist = document.getElementById("m-waist").value;
@@ -127,5 +167,5 @@ const Dashboard = (() => {
     }
     Store.save(); const y = scrollY; render(); scrollTo(0, y);
   }
-  return { home, progress, click, addMeasure };
+  return { home, progress, flemme, click, addMeasure, pick: v => { chosen = v; } };
 })();

@@ -63,7 +63,7 @@ function profile() {
 }
 
 const TABS = [["home", "Aujourd'hui"], ["exercises", "Exercices"], ["progress", "Progrès"], ["profile", "Profil"]];
-const PARENT = { identity: "profile", goals: "profile", availability: "profile", equipment: "profile", backup: "profile", health: "profile", history: "progress" };
+const PARENT = { identity: "profile", goals: "profile", availability: "profile", equipment: "profile", backup: "profile", flemme: "home", health: "profile", history: "progress" };
 const nav = () => {
   if (view === "tutorial" || view === "question" || view === "recap" || (view === "session" && Session.inProgress())) return "";
   const tab = TABS.some(t => t[0] === view) ? view : PARENT[view] || "home";
@@ -161,7 +161,7 @@ let shown = 0;
 const past = () => { const b = D().checkups[shown]; return `${back("Retour à la santé", "health")}<h1>Bilan du ${fmt(b.date)}</h1>${summary(b.answers)}`; };
 
 function backup() {
-  return `${back()}<h1>Sauvegarde</h1><p class="muted">Version 13</p>
+  return `${back()}<h1>Sauvegarde</h1><p class="muted">Version 14</p>
   <p>Exportez un fichier pour ne pas perdre vos données.</p>
   <div class="warn">Ce fichier contient vos données de santé et n'est pas chiffré. Rangez-le dans un endroit privé et ne le mettez jamais sur GitHub.</div>
   <button class="main" data-act="export">Exporter mes données</button>
@@ -184,7 +184,7 @@ const tutorial = () => `<p class="muted">Tutoriel ${slide + 1} sur ${SLIDES.leng
   <button class="main" data-act="slide">${slide === SLIDES.length - 1 ? "C'est compris" : "Suivant"}</button><button data-act="skip">Passer</button>`;
 
 function render() {
-  const pages = { profile, progress: Dashboard.progress, session: Session.html, history: Session.history, exercises: Exercises.html, equipment: Equipment.html, timer: Timer.html, home: Dashboard.home, health, question, recap, past, backup, tutorial, identity: () => form("identity"), goals: () => form("goals"), availability: () => form("availability") };
+  const pages = { flemme: Dashboard.flemme, profile, progress: Dashboard.progress, session: Session.html, history: Session.history, exercises: Exercises.html, equipment: Equipment.html, timer: Timer.html, home: Dashboard.home, health, question, recap, past, backup, tutorial, identity: () => form("identity"), goals: () => form("goals"), availability: () => form("availability") };
   app.innerHTML = (Store.error ? `<div class="warn">${Store.error} Restaurez une sauvegarde depuis « Sauvegarde ».</div>` : "") + (message ? `<div class="warn" role="status">${esc(message)}</div>` : "") + pages[view]() + nav();
   if (view === "timer") Timer.paint();
   if (view === "exercises") Exercises.draw();
@@ -260,6 +260,7 @@ app.addEventListener("change", e => {
     const int = document.querySelector("[data-kg=int]").value, dec = document.querySelector("[data-kg=dec]").value;
     D().identity.weight = int ? `${int}.${dec}` : ""; if (int) Dashboard.addMeasure(D().identity.weight); Store.save();
   }
+  if (t.dataset.fl) Dashboard.pick(Number(t.value));
   if (t.dataset.eqs) Equipment.change(t);
   if (t.dataset.tmv) Timer.change(t);
   if (t.id === "agree") document.getElementById("validate").disabled = !t.checked || !zonesDone(D().draft);

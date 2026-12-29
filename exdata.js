@@ -329,4 +329,19 @@
     ["butterflystretch", "Étirement papillon", "Adducteurs", hold({ h: [110, 207], t: -82, hand: [145, 200], f: [148, 205], fx: .02 }), "Assis, plantes des pieds jointes.|Laissez les genoux descendre.|Respirez.", { hold: true, legs: true }],
     ["kneehug", "Deux genoux à la poitrine", "Bas du dos", hold({ h: [130, 205], t: 180, hand: [125, 165], f: [130, 166] }), "Allongé sur le dos.|Ramenez les deux genoux.|Relâchez.", { hold: true, legs: true }]
   ]);
+
+  // Séance de la flemme : les trois mouvements et leur enchaînement.
+  const two = (hand, mx) => P(st, { hand, mx });
+  const curlSteps = [two([124, 122], 0), two([141, 70], 0)];
+  const overSteps = mx => [two([142, 100], 0), two([134, 32], mx * .9), two([98, 60], mx), two([134, 32], mx * .9)];
+  const pullSteps = [two([152, 72], 0), two([126, -2], 0), two([97, 42], 0), two([126, -2], 0)];
+  const names = (name, list) => list.map(() => name);
+  add("Tirage", "kb", [["curl2", "Curl à deux mains", "Biceps, avant-bras", curlSteps, "Kettlebell tenue à deux mains.|Montez sans bouger les coudes.|Redescendez lentement.", { together: true, labels: ["Bras tendus", "Charge à la poitrine"] }]]);
+  add("Poussée", "kb", [
+    ["overshoulder", "Overshoulder (par-dessus l'épaule)", "Épaules, dos, gainage", [...overSteps(-.22), ...overSteps(.22)], "Charge à deux mains devant vous.|Passez-la par-dessus une épaule, derrière.|Revenez devant et changez de côté.", { together: true, speed: 650, labels: [...names("Côté droit", overSteps(1)), ...names("Côté gauche", overSteps(1))], tip: "Commencez léger et éloignez la charge de la tête." }],
+    ["pulloverstand", "Pull-over debout", "Grand dorsal, triceps, épaules", pullSteps, "Charge à deux mains devant vous.|Montez-la puis descendez derrière la tête.|Ramenez-la devant.", { together: true, speed: 800, labels: ["Devant", "Au-dessus", "Derrière la tête", "Au-dessus"] }]
+  ]);
+  add("Cardio", "kb", [["flemme", "Complexe de la flemme", "Bras, épaules, dos, gainage", [...curlSteps, ...overSteps(-.22), ...overSteps(.22), ...pullSteps],
+    "Curl à deux mains.|Overshoulder à droite, puis à gauche.|Pull-over.|Recommencez jusqu'à la fin du temps.",
+    { together: true, speed: 650, labels: [...names("Curl", curlSteps), ...names("Overshoulder droite", overSteps(1)), ...names("Overshoulder gauche", overSteps(1)), ...names("Pull-over", pullSteps)], tip: "Charge légère : le mouvement passe près de la tête." }]]);
 })();

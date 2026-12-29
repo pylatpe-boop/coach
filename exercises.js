@@ -132,6 +132,7 @@ const Exercises = (() => {
       pose = { h: mixP(a.h, b.h, x), t: mix(a.t, b.t, x), hand: mixP(a.hand, b.hand, x), hand2: mixP(a.hand2, b.hand2, x), f: mixP(a.f, b.f, x), f2: mixP(a.f2, b.f2, x) };
     }
     const s = solve(pose);
+    if (ex.together) s.mx = mix(pa.mx || 0, pb.mx || 0, x);
     ["hx", "fx", "lean"].forEach(k => { const d = k === "hx" ? .23 : k === "fx" ? .13 : 0; s[k] = mix(pa[k] ?? d, pb[k] ?? d, x); });
     s.narrow = pa.narrow;
     return { s, index: raw < 0.5 ? i : (i + 1) % n };
@@ -162,7 +163,7 @@ const Exercises = (() => {
       // hx négatif : les deux mains se déplacent du même côté (rotations).
       const handX = hx < 0 || ex.id === "russian" || ex.id === "kbrussian" || ex.id === "shouldercross" ? hx + side * .03 : side * hx;
       const root = [sh[0] + side * .2 * narrow, sh[1], sh[2]], hipR = [side * .11 * narrow, hip[1], hip[2]];
-      let hand = m3(A[2], handX + lean), elbowRef = m3(A[1], side * .2);
+      let hand = m3(A[2], (ex.together ? s.mx + side * .04 : handX) + lean), elbowRef = m3(A[1], side * .2);
       if (ex.one && i) { hand = [side * .28, sh[1] - .57, sh[2] + .04]; elbowRef = [side * .3, sh[1] - .3, sh[2] - .2]; }
       const mid = vmul(vadd(root, hand), .5), flare = Math.max(0, Math.abs(handX) - .2) * .6 + .12;
       const pole = [side * flare, elbowRef[1] - mid[1], elbowRef[2] - mid[2]];
