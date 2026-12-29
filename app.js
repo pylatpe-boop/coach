@@ -43,7 +43,18 @@ function due() {
   return d < new Date();
 }
 const fmt = iso => new Date(iso).toLocaleDateString("fr-FR");
-const back = (label = "Retour", action = !D().tutorialSeen && (view === "equipment" || view === "backup") ? (view === "equipment" ? "about" : "welcome") : PARENT[view] || "home") => `<button class="link" data-go="${action}">‹ ${label}</button>`;
+const back = (label = "Retour", action = SHARED.includes(view) ? origin : !D().tutorialSeen && (view === "equipment" || view === "backup") ? (view === "equipment" ? "about" : "welcome") : PARENT[view] || "home") => `<button class="link" data-go="${action}">‹ ${label}</button>`;
+
+function seances() {
+  const card = (v, title, sub) => `<button class="card" data-go="${v}"><b>${title}</b><span class="muted">${sub}</span></button>`;
+  return `<h1>Séances</h1><button class="main big" data-db="create">Créer une séance</button>
+  ${card("program", "Mon programme", "Cycle de 4, 6 ou 8 semaines")}
+  ${card("mine", "Mes séances", "Vos séances enregistrées")}
+  ${card("flemme", "Séance de la flemme", "Courte, avec une kettlebell")}
+  ${card("routes", "Parcours kettlebell", "Cinq séances de 20 à 30 minutes")}
+  ${card("exercises", "Bibliothèque d'exercices", "Animations et consignes")}
+  ${card("timer", "Chronomètre", "Tours, effort et repos")}`;
+}
 
 function profile() {
   const c = last();
@@ -63,11 +74,14 @@ function profile() {
   <button class="link" data-go="tutorial">Revoir le tutoriel</button><button class="link" data-go="welcome">Revoir l'écran de bienvenue</button>`;
 }
 
-const TABS = [["home", "Aujourd'hui"], ["exercises", "Exercices"], ["progress", "Progrès"], ["profile", "Profil"]];
+const TABS = [["home", "Aujourd'hui"], ["seances", "Séances"], ["progress", "Progrès"], ["profile", "Profil"]];
+// Onglet d'origine des écrans ouverts depuis Aujourd'hui ou Séances.
+let origin = "seances";
+const SHARED = ["mine", "routes", "program", "flemme", "timer", "session", "exercises", "coach"];
 const PARENT = { welcome: "profile", about: "welcome", identity: "profile", goals: "profile", availability: "profile", equipment: "profile", backup: "profile", flemme: "home", mine: "home", settings: "profile", coach: "home", routes: "home", program: "home", health: "profile", history: "progress" };
 const nav = () => {
   if (!D().tutorialSeen || view === "welcome" || view === "about" || view === "tutorial" || view === "question" || view === "recap" || (view === "session" && Session.inProgress())) return "";
-  const tab = TABS.some(t => t[0] === view) ? view : PARENT[view] || "home";
+  const tab = TABS.some(t => t[0] === view) ? view : SHARED.includes(view) ? origin : PARENT[view] || "home";
   return `<nav>${TABS.map(([v, t]) => `<button data-go="${v}" ${tab === v ? 'aria-current="page"' : ""}>${t}</button>`).join("")}</nav>`;
 };
 
@@ -163,7 +177,7 @@ let shown = 0;
 const past = () => { const b = D().checkups[shown]; return `${back("Retour à la santé", "health")}<h1>Bilan du ${fmt(b.date)}</h1>${summary(b.answers)}`; };
 
 function backup() {
-  return `${back()}<h1>Sauvegarde</h1><p class="muted">Version 24</p>
+  return `${back()}<h1>Sauvegarde</h1><p class="muted">Version 25</p>
   <p>Exportez un fichier pour ne pas perdre vos données.</p>
   <div class="warn">Ce fichier contient vos données personnelles et n'est pas chiffré. Rangez-le dans un endroit privé et ne le mettez jamais sur GitHub.</div>
   <button class="main" data-act="export">Exporter mes données</button>
@@ -172,7 +186,7 @@ function backup() {
 }
 
 const SLIDES = [
-  ["Quatre onglets", "Aujourd'hui : votre séance. Exercices, Progrès pour vos mesures et records, Profil pour vos informations."],
+  ["Quatre onglets", "Aujourd'hui : le résumé et la séance du jour. Séances : tout pour s'entraîner. Progrès : vos mesures. Profil : vos informations."],
   ...(HEALTH ? [["La santé d'abord", "Répondez aux 10 questions, vérifiez le récapitulatif, puis validez. Une zone non clarifiée reste exclue."]] : []),
   ["Votre matériel", "Ouvrez « Matériel » et ajoutez ce que vous possédez avec les boutons."],
   ["Vos charges", "Sur les exercices avec kettlebell, haltères, barre ou machine, choisissez les kilos. La dernière charge est reproposée."],
@@ -183,7 +197,7 @@ const SLIDES = [
   ["Échauffement", "Il précède chaque séance et un retour au calme la termine. Les deux se désactivent ou se passent."],
   ["Mes séances et Réglages", "Enregistrez vos propres séances depuis Aujourd'hui. Le son, les durées et le rappel de sauvegarde sont dans Profil, Réglages."],
   ["La séance guidée", "Choisissez un format et une séance, modifiez la liste, puis Démarrer. « Passer » remplace un exercice."],
-  ["Les exercices", "Ouvrez « Bibliothèque » : animation, ralenti, étape par étape et consignes."],
+  ["Les exercices", "Dans Séances, ouvrez « Bibliothèque » : animation, ralenti, étape par étape et consignes."],
   ["Sauvegardez", "Exportez régulièrement un fichier depuis « Sauvegarde »."],
   ["En cas de douleur", "Passez l'exercice qui ne vous convient pas. Douleur inhabituelle, croissante ou persistante : arrêtez et demandez un avis médical."]
 ];
@@ -192,7 +206,7 @@ const tutorial = () => `<p class="muted">Tutoriel ${slide + 1} sur ${SLIDES.leng
   <button class="main" data-act="slide">${slide === SLIDES.length - 1 ? "C'est compris" : "Suivant"}</button><button data-act="skip">Passer</button>`;
 
 function render() {
-  const pages = { welcome: Welcome.page, about: Welcome.about, mine: Mine.page, settings: Settings.page, coach: Coach.page, preview: Preview.page, routes: Routes.page, program: Program.page, flemme: Dashboard.flemme, profile, progress: Dashboard.progress, session: Session.html, history: Session.history, exercises: Exercises.html, equipment: Equipment.html, timer: Timer.html, home: Dashboard.home, health, question, recap, past, backup, tutorial, identity: () => form("identity"), goals: () => form("goals"), availability: () => form("availability") };
+  const pages = { seances, welcome: Welcome.page, about: Welcome.about, mine: Mine.page, settings: Settings.page, coach: Coach.page, preview: Preview.page, routes: Routes.page, program: Program.page, flemme: Dashboard.flemme, profile, progress: Dashboard.progress, session: Session.html, history: Session.history, exercises: Exercises.html, equipment: Equipment.html, timer: Timer.html, home: Dashboard.home, health, question, recap, past, backup, tutorial, identity: () => form("identity"), goals: () => form("goals"), availability: () => form("availability") };
   app.innerHTML = (Store.error ? `<div class="warn">${Store.error} Restaurez une sauvegarde depuis « Sauvegarde ».</div>` : "") + (message ? `<div class="warn" role="status">${esc(message)}</div>` : "") + pages[view]() + nav();
   if (view === "preview") Preview.draw();
   if (view === "timer") Timer.paint();
@@ -231,7 +245,10 @@ app.addEventListener("click", e => {
   else if (d.go === "prev") { step--; go("question"); }
   else if (d.go === "correct") { step = 0; go("question"); }
   else if (d.go === "tutorial") { slide = 0; go("tutorial"); }
-  else if (d.go) { Exercises.reset(); Session.reset(); go(d.go); }
+  else if (d.go) {
+    if (view === "home" || view === "seances") { origin = view; if (d.go === "session") Session.toStep(1); }
+    Exercises.reset(); Session.reset(); go(d.go);
+  }
   else if (d.view) { shown = Number(d.view); go("past"); }
   else if (d.profile) {
     const o = D()[d.profile], v = d.value, list = asList(o[d.id]);

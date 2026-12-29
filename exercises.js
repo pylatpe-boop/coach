@@ -269,7 +269,7 @@ const Exercises = (() => {
   function list() {
     const kinds = [...new Set(LIST.map(kind))], shown = visible(), hidden = LIST.filter(e => !usable(e)).length;
     const select = (key, value, label, options) => `<select data-exv="${key}" aria-label="${label}"><option value="all">${label} : tout</option>${options.map(([v, t]) => `<option value="${v}" ${value === v ? "selected" : ""}>${t}</option>`).join("")}</select>`;
-    return `<h1>Exercices</h1><p class="muted">${shown.length} sur ${LIST.length}</p>
+    return `${back()}<h1>Exercices</h1><p class="muted">${shown.length} sur ${LIST.length}</p>
     <select data-exv="avail" aria-label="Disponibilité">${AVAIL.map(([v, t]) => `<option value="${v}" ${avail === v ? "selected" : ""}>${t}</option>`).join("")}</select>
     ${select("cat", category, "Catégorie", CATS.map(c => [c, c]))}${select("eq", filter, "Matériel", kinds.map(k => [k, EQUIP[k]]))}
     ${shown.map(e => `<button class="card" data-ex="open" data-id="${e.id}"><b>${e.name}</b><span class="muted">${catOf(e)} · ${tags(e)}</span>${usable(e) ? "" : `<span class="need">Il vous manque : ${need(e)}</span>`}</button>`).join("")}

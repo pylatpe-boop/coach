@@ -112,3 +112,40 @@ details select{margin-top:8px}
 .an-bar i b{display:block;height:100%;background:#c6f24e;font-size:0}
 .an-bar em{font-style:normal;width:3ch;text-align:right;font-size:14px}
 button.stop{background:#c62f2f;border-color:#c62f2f;color:#fff;font-weight:700}
+
+/* Version 25 : sombre et épuré */
+h1{font-size:30px}
+.card{border-radius:22px;padding:18px}
+.card.hi{border-color:#161a20}
+.card.coach{border-color:#161a20}
+button,.btn{border-radius:18px;border-width:1px;border-color:#2b313b}
+button.main{border-color:#c6f24e}
+button[aria-pressed=true]{border-width:2px;border-color:#c6f24e}
+.title{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.segments{display:flex;gap:8px}
+.segments i{flex:1;height:6px;border-radius:3px;background:#262c35}
+.segments i.on{background:#c6f24e}
+.stat{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:14px;border:0;font-size:13px;color:#a6b0bc}
+.stat b{font-size:26px;color:#f2f4f7}
+.stat svg{height:36px;margin:0}
+.quick{background:none;min-height:56px;font-size:16px}
+.wsteps{display:flex;gap:8px}
+.wsteps button{flex:1;background:none;border:0;border-top:5px solid #2b313b;border-radius:3px;padding:6px 0 0;min-height:44px;font-size:13px;color:#a6b0bc;text-align:left}
+.wsteps button.on{border-top-color:#c6f24e}
+.wsteps button[aria-current]{color:#f2f4f7;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{flex:none;min-height:44px;font-size:15px}
+.pick{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#161a20;border-radius:20px;padding:10px 12px}
+.pick[hidden]{display:none}
+.pick b{display:block;font-size:16px}
+.tick{width:44px;height:44px;min-height:44px;flex:none;border-radius:12px;border-width:2px;background:none;padding:0;display:flex;align-items:center;justify-content:center}
+.tick[aria-pressed=true]{color:#c6f24e;background:#222b14}
+.tick svg{width:24px;height:24px}
+.stick{position:sticky;bottom:calc(env(safe-area-inset-bottom) + 68px);display:flex;flex-direction:column;background:#0b0d10;padding:8px 0;z-index:1}
+.se-bar .ctl{display:flex;align-items:center;justify-content:center}
+.ctl svg{width:24px;height:24px;margin:0;flex:none}
+button.ctl.pause,button.ctl.play{background:#ff9f1c;border-color:#ff9f1c;color:#1a0f00}
+button.ctl.stop{background:#c62f2f;border-color:#c62f2f;color:#fff}
+.se .stepper b{font-size:44px;line-height:1}
+.se-top button.link{min-height:44px;align-self:center}
+.se-top button.link[aria-pressed=true]{background:none;border:0}

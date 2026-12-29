@@ -159,29 +159,60 @@ const Session = (() => {
   const legsTag = e => e.legs ? "sollicite les jambes" : "";
   const options = (skip, placeholder) => `<option value="">${placeholder}</option>` + Exercises.CATS.map(c => `<optgroup label="${c}">${available().filter(e => e.id !== skip && Exercises.catOf(e) === c).sort((a, b) => a.name.localeCompare(b.name, "fr")).map(e => `<option value="${e.id}">${e.name}${e.legs ? " (jambes)" : ""}${Exercises.usable(e) ? "" : " · hors matériel"}</option>`).join("")}</optgroup>`).join("");
 
-  function prepare() {
-    const p = plan(), list = p.items.length ? steps(p) : [];
-    const seconds = list.reduce((t, s) => t + (s.d || (ex(p.items[s.k].id).hold ? p.values.hold + 5 : p.values.reps * 3)), 0);
-    return `${back()}<h1>Séance guidée</h1>
-    <details><summary>Comment ça marche ? (30 secondes)</summary><p>1. Choisissez un format et une séance prête.</p><p>2. Modifiez la liste si besoin, puis « Démarrer ».</p><p>3. Pendant la séance : validez vos séries, ou « Passer » pour remplacer un exercice.</p><p>4. À la fin, notez effort et douleur.</p></details>
-    <p><b>Format</b></p><div class="grid">${Object.entries(FORMATS).map(([k, t]) => `<button data-se="format" data-v="${k}" aria-pressed="${p.format === k}">${t}</button>`).join("")}</div>
+  // Création en trois étapes : exercices, réglages, démarrage.
+  let wstep = 1, query = "", cat = "all";
+  const CHECK = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5L10 17.5L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const PLUS = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V19M5 12H19" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>`;
+  const fold = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const seconds = p => (p.items.length ? steps(p) : []).reduce((t, s) => t + (s.d || (ex(p.items[s.k].id).hold ? p.values.hold + 5 : p.values.reps * 3)), 0);
+  const minutes = p => Math.max(1, Math.round(seconds(p) / 60));
+
+  function chooser(p) {
+    const chosen = p.items.map(i => i.id);
+    // ordre stable : une ligne cochée ne change pas de place
+    const pool = [...new Set([...available(), ...chosen.map(ex)])].sort((a, b) => a.name.localeCompare(b.name, "fr")).filter(e => cat === "all" || Exercises.catOf(e) === cat);
+    const row = e => { const on = chosen.includes(e.id);
+      return `<div class="pick" data-name="${esc(fold(e.name))}" ${fold(e.name).includes(fold(query)) ? "" : "hidden"}><div><b>${e.name}</b><span class="muted">${Exercises.catOf(e)}${Exercises.usable(e) ? "" : " · hors matériel"}</span></div>
+        <button class="tick" data-se="pick" data-id="${e.id}" aria-pressed="${on}" aria-label="${on ? "Retirer" : "Ajouter"} ${esc(e.name)}">${on ? CHECK : PLUS}</button></div>`; };
+    return `<details><summary>Comment ça marche ? (30 secondes)</summary><p>1. Cochez vos exercices, ou partez d'une séance prête.</p><p>2. Réglez le format, les séries et les charges.</p><p>3. Démarrez, ou gardez la séance dans « Mes séances ».</p></details>
+      <details><summary>Partir d'une séance prête</summary><div class="grid">${Object.entries(TEMPLATES).map(([k, t]) => `<button data-se="template" data-v="${k}" aria-pressed="${p.template === k}">${t[0]}</button>`).join("")}</div></details>
+      <label for="se-search">Rechercher un exercice</label><input type="text" id="se-search" value="${esc(query)}" placeholder="Développé, curl…" autocomplete="off">
+      ${gear()}
+      <div class="chips">${["all", ...Exercises.CATS].map(c => `<button data-se="cat" data-v="${c}" aria-pressed="${cat === c}">${c === "all" ? "Tout" : c}</button>`).join("")}</div>
+      ${pool.map(row).join("")}
+      <div class="stick"><button class="main" data-se="wstep" data-v="2" ${chosen.length ? "" : "disabled"}>Suivant · ${chosen.length} exercice${chosen.length > 1 ? "s" : ""}</button></div>`;
+  }
+  const settings = p => `<p><b>Format</b></p><div class="grid">${Object.entries(FORMATS).map(([k, t]) => `<button data-se="format" data-v="${k}" aria-pressed="${p.format === k}">${t}</button>`).join("")}</div>
     <p class="muted">${ABOUT[p.format]}</p>
-    <p><b>Séance prête</b></p><div class="grid">${Object.entries(TEMPLATES).map(([k, t]) => `<button data-se="template" data-v="${k}" aria-pressed="${p.template === k}">${t[0]}</button>`).join("")}</div>
-    <h2>Exercices</h2>
+    ${USED[p.format].map(k => stepper(k, p.values[k], PARAMS[k][0])).join("")}
+    <h2>Ordre et charges</h2>
     ${p.items.map((i, k) => `<div class="card"><b>${ex(i.id).name}</b><span class="muted">${legsTag(ex(i.id))}</span>
       <div class="row">${loadSelect(ex(i.id), i, `data-sev="load" data-k="${k}"`) || "<span></span>"}<button data-se="up" data-k="${k}" aria-label="Monter ${ex(i.id).name}" ${k ? "" : "disabled"}>↑</button><button data-se="remove" data-k="${k}" aria-label="Retirer ${ex(i.id).name}">✕</button></div></div>`).join("")}
-    ${gear()}<select data-sev="add" aria-label="Ajouter un exercice">${options("", "+ Ajouter un exercice")}</select>
-    <h2>Réglages</h2>${USED[p.format].map(k => stepper(k, p.values[k], PARAMS[k][0])).join("")}
-    <p class="muted">${p.items.length ? `Durée estimée : environ ${Math.max(1, Math.round(seconds / 60))} min, hors échauffement.` : "Ajoutez au moins un exercice."}</p>
+    <div class="stick"><button class="main" data-se="wstep" data-v="3" ${p.items.length ? "" : "disabled"}>Suivant</button></div>`;
+  const launch = p => `<div class="card"><b>${FORMATS[p.format]} · environ ${minutes(p)} min</b><span class="muted">${p.items.map(i => ex(i.id).name).join(" · ")}<br>Durée hors échauffement.</span></div>
     <div class="warn">L'application ne filtre rien selon votre santé : relisez la liste avant de démarrer.</div>
-    ${toggles(false)}<button data-se="preview" ${p.items.length ? "" : "disabled"}>Aperçu de la séance</button><button class="main" data-se="start" ${p.items.length ? "" : "disabled"}>Démarrer</button>
+    ${toggles(false)}<button data-se="preview" ${p.items.length ? "" : "disabled"}>Aperçu de la séance</button><button class="main big" data-se="start" ${p.items.length ? "" : "disabled"}>Démarrer</button>
     ${Mine.saver(p)}`;
+
+  function prepare() {
+    const p = plan();
+    if (!p.items.length) wstep = 1;
+    const tabs = ["Exercices", "Réglages", "Démarrer"].map((t, i) => `<button data-se="wstep" data-v="${i + 1}" class="${i < wstep ? "on" : ""}" ${i && !p.items.length ? "disabled" : ""} ${wstep === i + 1 ? 'aria-current="step"' : ""}>${i + 1} ${t}</button>`).join("");
+    return `${back()}<h1>${p.editing ? "Ma séance" : "Nouvelle séance"}</h1><div class="wsteps">${tabs}</div>${[chooser, settings, launch][wstep - 1](p)}`;
   }
+  document.addEventListener("input", e => {
+    if (e.target.id !== "se-search") return;
+    query = e.target.value;
+    document.querySelectorAll(".pick").forEach(el => el.hidden = !el.dataset.name.includes(fold(query)));
+  });
 
   const bandColors = () => Equipment.get().bands.map(b => String(b.color || "Sans couleur"));
   const bandSelect = (attr, value) => !bandColors().length ? "" : `<select ${attr} aria-label="Élastique">${bandColors().map(c => `<option value="${esc(c)}" ${c === value ? "selected" : ""}>Élastique ${esc(c)}</option>`).join("")}</select>`;
   const loadSelect = (e, it, attr) => Loads.has(e) ? Loads.select(attr, e, it.kg) : e.band ? bandSelect(attr, it.band) : "";
 
+  const ICON = { pause: "M7 4h3.5v16H7zM13.5 4H17v16h-3.5z", play: "M7 4l13 8-13 8z", skip: "M5 5l10 7-10 7zM16 5h3v14h-3z", stop: "M5 5h14v14H5z" };
+  const control = (act, icon, label, extra = "") => `<button class="ctl ${icon}" data-se="${act}" aria-label="${label}" ${extra}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[icon]}" fill="currentColor"/></svg></button>`;
+  const controls = (skip, paused, extra) => `<div class="se-bar">${control("toggle", paused ? "play" : "pause", paused ? "Reprendre" : "Pause")}${control(skip, "skip", "Passer", extra)}${control("stop", "stop", "Arrêter la séance")}</div>`;
   const animation = e => `<div class="se-anim">${Exercises.viewButtons("se")}<svg id="se-svg" viewBox="0 -16 240 248" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Animation : ${e.name}" data-id="${e.id}"><g id="se-figure"></g></svg>
       <div id="se-label" class="muted"></div></div>`;
   function gentle(l, s) {
@@ -193,7 +224,7 @@ const Session = (() => {
     ${animation(e)}<p class="muted center">${e.band && lightBand() ? `Élastique léger : ${esc(lightBand().color || "sans couleur")}. ` : ""}${e.how[0]}</p>
     <p class="se-pain">Allez doucement. Douleur inhabituelle : arrêtez.</p>
     <button class="main big" data-se="skipall">${warm ? "Passer l'échauffement" : "Terminer sans retour au calme"}</button>
-    <div class="se-bar"><button data-se="next">Passer</button><button data-se="toggle">${paused ? "Reprendre" : "Pause"}</button><button class="stop" data-se="stop">Arrêter</button></div></div>`;
+    ${controls("next", paused, "")}</div>`;
   }
 
   // Écran compact : tout tient sans défiler, les actions restent en bas.
@@ -225,16 +256,15 @@ const Session = (() => {
     else if (menu) middle = `<div class="se-panel">
       <div class="grid"><button data-se="prev" ${l.i ? "" : "disabled"}>Précédent</button><button data-se="next">Suivant</button>
       <button data-se="beeps" aria-pressed="${!!D().timer?.beeps}">Bips</button><button data-se="voice" aria-pressed="${!!D().timer?.voice}">Voix</button></div>
-      <p><b>Consignes</b></p><ul>${e.how.map(h => `<li>${h}</li>`).join("")}</ul><p><b>Respiration :</b> ${e.breath}</p><p><b>Posture :</b> ${e.posture}</p><p><b>Erreurs :</b> ${e.errors.join(", ")}.</p>
-      <button class="stop" data-se="stop">Arrêter la séance</button></div>`;
+      <p><b>Consignes</b></p><ul>${e.how.map(h => `<li>${h}</li>`).join("")}</ul><p><b>Respiration :</b> ${e.breath}</p><p><b>Posture :</b> ${e.posture}</p><p><b>Erreurs :</b> ${e.errors.join(", ")}.</p></div>`;
     return `<div class="se">
-    <div class="se-top"><button class="link" data-se="leave">‹ Accueil</button><span class="muted">Étape ${l.i + 1}/${l.steps.length}</span></div>
+    <div class="se-top"><button class="link" data-se="leave">‹ Accueil</button><span class="muted">Exercice ${k + 1} sur ${l.items.length}</span><button class="link" data-se="menu" aria-pressed="${menu}">${menu ? "Fermer" : "Plus"}</button></div>
     <div class="bar"><i style="width:${100 * l.i / l.steps.length}%"></i></div>
     <div class="center"><div class="phase ${s.type === "rest" ? "rest" : "work"}">${paused ? "En pause" : title}</div><h1>${resting ? "Ensuite : " : ""}${e.name}</h1>${duration(s) ? `<div id="se-time" class="${s.type === "rest" ? "rest" : ""}"></div>` : ""}</div>
     ${middle}
     <p class="se-pain">Douleur inhabituelle ou croissante : arrêtez.</p>
     ${main}
-    <div class="se-bar"><button data-se="swap" ${s.type === "prep" ? "disabled" : ""}>Passer</button><button data-se="toggle">${paused ? "Reprendre" : "Pause"}</button><button data-se="menu" aria-pressed="${menu}">${menu ? "Fermer" : "Plus"}</button></div></div>`;
+    ${controls("swap", paused, s.type === "prep" ? "disabled" : "")}</div>`;
   }
 
   // Regroupe les séries enregistrées par exercice.
@@ -296,7 +326,10 @@ const Session = (() => {
     const a = d.se, l = live(), y = scrollY;
     let top = false;
     if (a === "preview") return Session.preview();
-    if (a === "format") plan().format = d.v;
+    if (a === "wstep") { wstep = Number(d.v); render(); return scrollTo(0, 0); }
+    if (a === "cat") { cat = d.v; return render(); }
+    if (a === "pick") { const list = plan().items, at = list.findIndex(i => i.id === d.id); if (at < 0) list.push(item(d.id)); else list.splice(at, 1); }
+    else if (a === "format") plan().format = d.v;
     else if (a === "template") { const p = plan(); delete p.editing; p.template = d.v; p.items = template(d.v); }
     else if (a === "remove") plan().items.splice(Number(d.k), 1);
     else if (a === "up") { const list = plan().items, k = Number(d.k); [list[k - 1], list[k]] = [list[k], list[k - 1]]; }
@@ -387,7 +420,8 @@ const Session = (() => {
   if (Store.data.live) Store.data.live.since = null;
 
   const html = () => !live() ? prepare() : live().ended ? ending() : running();
-  return { current: plan, load: s => {
+  return { toStep: n => { wstep = n; query = ""; cat = "all"; }, current: plan, load: s => {
+    wstep = 1; query = ""; cat = "all";
     const p = plan();
     if (!D().planDaily) D().planDaily = p;
     D().plan = s ? { format: s.format, template: "", editing: s.id, values: { ...s.values }, items: s.items.map(i => ({ ...i })) } : { format: p.format, template: "", values: { ...p.values }, items: [] };
