@@ -182,12 +182,13 @@ const Session = (() => {
       ${pool.map(row).join("")}
       <div class="stick"><button class="main" data-se="wstep" data-v="2" ${chosen.length ? "" : "disabled"}>Suivant · ${chosen.length} exercice${chosen.length > 1 ? "s" : ""}</button></div>`;
   }
-  const settings = p => `<p><b>Format</b></p><div class="grid">${Object.entries(FORMATS).map(([k, t]) => `<button data-se="format" data-v="${k}" aria-pressed="${p.format === k}">${t}</button>`).join("")}</div>
+  // L'ordre d'abord : c'est la première chose que l'on ajuste.
+  const settings = p => `<h2>Ordre des exercices</h2><p class="muted">Déplacez avec ↑ et ↓.</p>
+    ${p.items.map((i, k) => `<div class="card"><b>${k + 1}. ${ex(i.id).name}</b><span class="muted">${legsTag(ex(i.id))}</span>
+      <div class="row">${loadSelect(ex(i.id), i, `data-sev="load" data-k="${k}"`) || "<span></span>"}<button data-se="up" data-k="${k}" aria-label="Monter ${ex(i.id).name}" ${k ? "" : "disabled"}>↑</button><button data-se="down" data-k="${k}" aria-label="Descendre ${ex(i.id).name}" ${k < p.items.length - 1 ? "" : "disabled"}>↓</button><button data-se="remove" data-k="${k}" aria-label="Retirer ${ex(i.id).name}">✕</button></div></div>`).join("")}
+    <p><b>Format</b></p><div class="grid">${Object.entries(FORMATS).map(([k, t]) => `<button data-se="format" data-v="${k}" aria-pressed="${p.format === k}">${t}</button>`).join("")}</div>
     <p class="muted">${ABOUT[p.format]}</p>
     ${USED[p.format].map(k => stepper(k, p.values[k], PARAMS[k][0])).join("")}
-    <h2>Ordre et charges</h2>
-    ${p.items.map((i, k) => `<div class="card"><b>${ex(i.id).name}</b><span class="muted">${legsTag(ex(i.id))}</span>
-      <div class="row">${loadSelect(ex(i.id), i, `data-sev="load" data-k="${k}"`) || "<span></span>"}<button data-se="up" data-k="${k}" aria-label="Monter ${ex(i.id).name}" ${k ? "" : "disabled"}>↑</button><button data-se="remove" data-k="${k}" aria-label="Retirer ${ex(i.id).name}">✕</button></div></div>`).join("")}
     <div class="stick"><button class="main" data-se="wstep" data-v="3" ${p.items.length ? "" : "disabled"}>Suivant</button></div>`;
   const launch = p => `<div class="card"><b>${FORMATS[p.format]} · environ ${minutes(p)} min</b><span class="muted">${p.items.map(i => ex(i.id).name).join(" · ")}<br>Durée hors échauffement.</span></div>
     <div class="warn">L'application ne filtre rien selon votre santé : relisez la liste avant de démarrer.</div>
@@ -248,7 +249,7 @@ const Session = (() => {
     } else if (s.type === "amrap") {
       extra = `<div class="se-list">${l.items.map((i, n) => `<button data-se="show" data-k="${n}" aria-pressed="${n === k}">${ex(i.id).name} · ${ex(i.id).hold ? `${l.values.hold} s` : `${l.values.reps}${perSide(ex(i.id)) ? "/côté" : ""}`}${i.kg ? ` · ${Loads.fr(i.kg)} kg` : ""}</button>`).join("")}</div>`;
       main = `<button class="main big" data-se="round">Tour terminé (${l.rounds})</button>`;
-    } else if (s.type === "rest") main = `<button class="main big" data-se="more">+ 15 secondes</button>`;
+    } else if (s.type === "rest") main = `<div class="grid"><button class="big" data-se="more">+ 15 s</button><button class="main big" data-se="rest">Passer le repos</button></div>`;
     else if (s.type === "prep") main = `<button class="main big" data-se="next">Commencer maintenant</button>`;
 
     let middle = animation(e) + extra;
@@ -264,7 +265,7 @@ const Session = (() => {
     ${middle}
     <p class="se-pain">Douleur inhabituelle ou croissante : arrêtez.</p>
     ${main}
-    ${controls("swap", paused, s.type === "prep" ? "disabled" : "")}</div>`;
+    ${controls(s.type === "rest" ? "rest" : "swap", paused, s.type === "prep" ? "disabled" : "")}</div>`;
   }
 
   // Regroupe les séries enregistrées par exercice.
@@ -333,6 +334,7 @@ const Session = (() => {
     else if (a === "template") { const p = plan(); delete p.editing; p.template = d.v; p.items = template(d.v); }
     else if (a === "remove") plan().items.splice(Number(d.k), 1);
     else if (a === "up") { const list = plan().items, k = Number(d.k); [list[k - 1], list[k]] = [list[k], list[k - 1]]; }
+    else if (a === "down") { const list = plan().items, k = Number(d.k); if (k < list.length - 1) [list[k], list[k + 1]] = [list[k + 1], list[k]]; }
     else if (a === "start") { start(); top = true; }
     else if (a === "adj") {
       const n = Number(d.d);
@@ -358,6 +360,7 @@ const Session = (() => {
     else if (a === "toggle") l.since ? pause() : run();
     else if (a === "prev") { enter(l.i - 1); top = true; }
     else if (a === "next") { enter(l.i + 1); top = true; }
+    else if (a === "rest") { if (!l.since) run(); enter(l.i + 1); top = true; }
     else if (a === "beeps" || a === "voice") { const c = Timer.cfg(); c[a] = !c[a]; if (a === "voice" && !c.voice) Timer.hush(); }
     else if (a === "stop") { if (!confirm("Arrêter la séance ? Les séries validées sont gardées.")) return; finish(true); top = true; }
     else if (a === "note") l[d.k] = Number(d.v);
