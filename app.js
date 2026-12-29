@@ -71,9 +71,9 @@ const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => String(a + i
 const FORMS = {
   identity: ["Identité sportive", [
     ["sex", "Sexe", "one", ["Homme", "Femme", "Non précisé"]],
-    ["age", "Âge", "select", range(16, 90)],
+    ["age", "Âge", "select", range(16, 99)],
     ["height", "Taille (cm)", "select", range(140, 210)],
-    ["weight", "Poids (kg)", "select", range(40, 180)],
+    ["weight", "Poids (kg)", "kg"],
     ["level", "Niveau sportif", "one", ["Débutant", "Reprise après une pause", "Intermédiaire", "Confirmé"]],
     ["sports", "Activités déjà pratiquées", "multi", ["Musculation", "Kettlebell", "Course", "Sports collectifs", "Arts martiaux", "Autre"]],
     ["history", "Précisions (facultatif)", "area"]]],
@@ -93,6 +93,12 @@ function form(key) {
   return `${back()}<h1>${title}</h1>${fields.map(([id, label, type, options]) => {
     const v = D()[key][id];
     if (type === "area") return `<div><label for="${id}">${label}</label><textarea id="${id}" data-form="${key}" rows="3">${esc(v)}</textarea></div>`;
+    if (type === "kg") {
+      // Deux listes : les kilos puis la décimale, pour saisir à 0,1 kg près.
+      const n = parseFloat(String(v ?? "").replace(",", ".")), has = Number.isFinite(n), tenths = has ? Math.round(n * 10) : 0;
+      const kilos = has ? Math.floor(tenths / 10) : "";
+      return `<p><b>${label}</b></p><div class="row"><select data-kg="int" aria-label="Kilos"><option value="">Choisir</option>${range(30, 220).map(o => `<option value="${o}" ${String(kilos) === o ? "selected" : ""}>${o}</option>`).join("")}</select><select data-kg="dec" aria-label="Centaines de grammes">${range(0, 9).map(o => `<option value="${o}" ${has && tenths % 10 === Number(o) ? "selected" : ""}>,${o} kg</option>`).join("")}</select></div>`;
+    }
     // Une ancienne saisie libre reste proposée tant qu'elle n'est pas remplacée.
     const all = [...new Set([...options, ...asList(v)])];
     if (type === "select") return `<div><label for="${id}">${label}</label><select id="${id}" data-form="${key}"><option value="">Choisir</option>${all.map(o => `<option ${String(v) === o ? "selected" : ""}>${esc(o)}</option>`).join("")}</select></div>`;
@@ -152,7 +158,7 @@ let shown = 0;
 const past = () => { const b = D().checkups[shown]; return `${back("Retour à la santé", "health")}<h1>Bilan du ${fmt(b.date)}</h1>${summary(b.answers)}`; };
 
 function backup() {
-  return `${back()}<h1>Sauvegarde</h1><p class="muted">Version 11</p>
+  return `${back()}<h1>Sauvegarde</h1><p class="muted">Version 12</p>
   <p>Exportez un fichier pour ne pas perdre vos données.</p>
   <div class="warn">Ce fichier contient vos données de santé et n'est pas chiffré. Rangez-le dans un endroit privé et ne le mettez jamais sur GitHub.</div>
   <button class="main" data-act="export">Exporter mes données</button>
@@ -246,6 +252,10 @@ app.addEventListener("change", e => {
   const t = e.target;
   if (t.dataset.exv) Exercises.change(t);
   if (t.dataset.sev) Session.change(t);
+  if (t.dataset.kg) {
+    const int = document.querySelector("[data-kg=int]").value, dec = document.querySelector("[data-kg=dec]").value;
+    D().identity.weight = int ? `${int}.${dec}` : ""; Store.save();
+  }
   if (t.dataset.eqs) Equipment.change(t);
   if (t.dataset.tmv) Timer.change(t);
   if (t.id === "agree") document.getElementById("validate").disabled = !t.checked || !zonesDone(D().draft);
