@@ -6,10 +6,9 @@ const Free = (() => {
   const ex = id => Exercises.LIST.find(e => e.id === id);
   const get = () => D().free || null;
   const active = () => !!get() && (get().log.length > 0 || !!get().doing);
-  const fold = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
   const SIDE = { D: "Jambe droite", G: "Jambe gauche" };
-  let query = "", cat = "all", more = null, phase = 0, previous = null, lastSecond = -1, lock = null;
+  let query = "", cat = "all", gear = "all", zone = "all", order = [], pos = -1, openedId = null, listY = 0, more = null, phase = 0, previous = null, lastSecond = -1, lock = null;
 
   // ---------- Performances précédentes (uniquement les vraies données) ----------
   const past = id => (D().sessions || []).map(s => ({ date: s.date, sets: (s.log || []).filter(x => x.id === id) })).filter(s => s.sets.length).sort((a, b) => a.date.localeCompare(b.date)).reverse();
@@ -46,6 +45,21 @@ const Free = (() => {
     const f = get() || create(), done = f.log.filter(x => x.id === id);
     fill(id, ex(id).uni && done.at(-1)?.side === "D" ? "G" : "D");
     more = null; Exercises.setView("q"); phase = 0;
+  }
+  const reset = () => { cat = gear = zone = "all"; };
+  const filtered = () => cat !== "all" || gear !== "all" || zone !== "all";
+  // Ouverture depuis l'accueil ou Séances : sans série en cours, on repart de la liste complète.
+  function open() { if (!active()) { D().free = null; query = ""; reset(); Store.save(); } }
+  // Liste affichée, dans le même ordre à l'écran et pour « Précédent / Suivant ».
+  // Le nom exact d'abord, puis les noms qui commencent par la recherche.
+  const score = (g, query) => { const n = Exercises.plain(g.name), q = Exercises.plain(query.trim()); return !q ? 0 : n === q ? 3 : n.startsWith(q) ? 2 : n.includes(q) ? 1 : 0; };
+  const pool = (query = "") => Exercises.groups(available().filter(e => Exercises.zoneRank(e, zone) && Exercises.hits(Exercises.hay(e), query) && (cat === "all" || Exercises.catOf(e) === cat) && (gear === "all" || Exercises.gearOf(e) === gear)), zone).sort((a, b) => b.zone - a.zone || score(b, query) - score(a, query));
+  const recents = () => [...new Set([...(D().sessions || []).flatMap(s => s.log || []), ...(get()?.log || [])].map(x => x.id).reverse())].map(ex).filter(Boolean).slice(0, 6);
+  function place(id) {
+    const list = pool(query), key = Exercises.famKey(ex(id));
+    order = list.map(g => g.pick.id); pos = list.findIndex(g => g.key === key);
+    if (pos < 0) { order = recents().map(e => e.id); pos = order.indexOf(id); }
+    if (pos >= 0) order[pos] = id; // la version choisie est gardée en allant et venant
   }
   async function wake() {
     if (!navigator.wakeLock) return;
@@ -101,32 +115,39 @@ const Free = (() => {
     <p>1. Choisissez un exercice : vos dernières performances s'affichent.</p><p>2. Réglez la charge et les répétitions, puis « Démarrer la série ».</p>
     <p>3. « Valider la série » l'enregistre et lance 15 s de repos, à prolonger si besoin.</p><p>4. Pendant le repos, choisissez la suite : même exercice, un autre, ou terminer.</p><p>Tout est enregistré au fur et à mesure : vous pouvez fermer l'application et reprendre.</p></details>`;
   const available = () => D().allGear ? Exercises.LIST : Exercises.LIST.filter(Exercises.usable);
+  function rows() {
+    const row = g => `<button class="card fr-row" data-fr="choose" data-key="${g.key}"><b>${g.name}</b><span class="muted">${g.pick.muscles}<br>${g.gears}${g.all.some(Exercises.usable) ? "" : " · hors matériel"}</span></button>`;
+    const quick = e => `<button class="card fr-row fr-recent" data-fr="choose" data-id="${e.id}"><b>${e.name}</b><span class="muted">${e.muscles}</span></button>`;
+    const recent = filtered() || query.trim() ? [] : recents(), list = pool(query);
+    return `${recent.length ? `<h2>Récents</h2>${recent.map(quick).join("")}<h2>Tous</h2>` : ""}${list.map((g, i) => (zone !== "all" && i && list[i - 1].zone > g.zone ? "<h2>Sollicitent aussi cette zone</h2>" : "") + row(g)).join("")}`;
+  }
   function library() {
-    const f = get(), log = f?.log || [];
-    const recent = [...new Set([...(D().sessions || []).flatMap(s => s.log || []), ...log].map(x => x.id).reverse())].map(ex).filter(Boolean).slice(0, 6);
-    const pool = available().filter(e => cat === "all" || Exercises.catOf(e) === cat).sort((a, b) => a.name.localeCompare(b.name, "fr"));
-    const row = e => `<button class="card fr-row" data-fr="choose" data-id="${e.id}" data-name="${esc(fold(e.name))}" ${fold(e.name).includes(fold(query)) ? "" : "hidden"}><b>${e.name}</b><span class="muted">${Exercises.catOf(e)}${Exercises.usable(e) ? "" : " · hors matériel"}</span></button>`;
-    return `${restBar()}${back()}<h1>Séance libre</h1><p class="muted">Créez votre séance au fur et à mesure de votre entraînement.</p>
-      ${log.length ? `<button data-fr="screen" data-v="menu">Séance en cours : ${log.length} série${log.length > 1 ? "s" : ""} ›</button>` : help(!(D().sessions || []).some(s => s.free))}
-      <label for="fr-search">Choisir un exercice</label><input type="text" id="fr-search" value="${esc(query)}" placeholder="Développé, curl, mollet…" autocomplete="off">
+    const n = get()?.log.length || 0, count = pool(query).length;
+    const chips = (key, label, value, options) => `<div class="fr-chips"><span class="muted">${label}</span><div class="fr-line">${[["all", "Tout"], ...options].map(([v, t]) => `<button data-fr="filter" data-k="${key}" data-v="${v}" aria-pressed="${value === v}">${t}</button>`).join("")}</div></div>`;
+    return `${restBar()}${n ? `<button class="link" data-fr="back">‹ Retour</button><h1>Changer d'exercice</h1><p class="muted">Séance en cours : ${n} série${n > 1 ? "s" : ""}.</p>`
+        : `${back()}<h1>Séance libre</h1><p class="muted">Créez votre séance au fur et à mesure de votre entraînement.</p>${help(false)}`}
+      <label for="fr-search">Choisir un exercice</label><div class="fr-find"><input type="text" id="fr-search" value="${esc(query)}" placeholder="Curl, dos, haltères…" autocomplete="off"><button id="fr-clear" data-fr="clear" aria-label="Effacer la recherche" ${query ? "" : "hidden"}>✕</button></div>
       <div class="grid"><button data-fr="gear" data-v="0" aria-pressed="${!D().allGear}">Mon matériel</button><button data-fr="gear" data-v="1" aria-pressed="${!!D().allGear}">Tous (salle, prêt)</button></div>
-      <div class="chips">${["all", ...Exercises.CATS].map(c => `<button data-fr="cat" data-v="${c}" aria-pressed="${cat === c}">${c === "all" ? "Tout" : c}</button>`).join("")}</div>
-      ${recent.length && !query && cat === "all" ? `<h2 class="fr-recent">Récents</h2>${recent.map(e => row(e).replace("fr-row", "fr-row fr-recent")).join("")}<h2 class="fr-recent">Tous</h2>` : ""}
-      ${pool.map(row).join("")}`;
+      ${chips("gear", "Matériel", gear, Exercises.GEAR)}${chips("zone", "Zone du corps", zone, Exercises.ZONES)}${chips("cat", "Type", cat, Exercises.CATS.map(c => [c, c]))}
+      <div class="row"><span class="muted"><span id="fr-count">${count}</span> exercice(s)</span>${filtered() ? `<button class="link" data-fr="reset">Effacer les filtres</button>` : ""}</div>
+      <div id="fr-list">${rows()}</div>
+      <div id="fr-none" ${count ? "hidden" : ""}><p class="muted">Aucun exercice trouvé${D().allGear ? "" : " avec votre matériel"}.</p>${D().allGear ? "" : `<button data-fr="gear" data-v="1">Chercher aussi hors de mon matériel</button>`}</div>`;
   }
   const stepper = (k, label, shown) => `<div class="row stepper"><button data-fr="adj" data-k="${k}" data-d="-1" aria-label="Diminuer : ${label}">−</button><b>${shown}</b><button data-fr="adj" data-k="${k}" data-d="1" aria-label="Augmenter : ${label}">+</button></div>`;
   function setScreen() {
+    if (get().from !== "menu" && !order.length) place(get().id); // après un redémarrage
     const f = get(), e = ex(f.id), doing = f.doing, n = f.log.filter(x => x.id === f.id && (!f.side || x.side === f.side)).length + 1;
     const last = past(e.id)[0];
     const load = Loads.has(e) ? `<div><span class="muted">Charge${Loads.text(e, 1).slice(1).replace("kg", "").trim() ? ` (${Loads.text(e, 1).slice(2)})` : " (kg)"}</span>${stepper("kg", "charge", f.kg ? Loads.fr(f.kg) : "–")}</div>`
       : e.band && bandColors().length ? `<div><span class="muted">Élastique</span><select data-frv="band" aria-label="Élastique">${bandColors().map(c => `<option value="${esc(c)}" ${c === f.band ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></div>` : "";
     const amount = e.hold ? `<div><span class="muted">Durée (s)</span>${stepper("seconds", "durée", f.seconds)}</div>` : `<div><span class="muted">Répétitions${e.sides || Session.perSide(e) && !e.uni ? " par côté" : ""}</span>${stepper("reps", "répétitions", f.reps)}</div>`;
     const plan = doing ? `Prévu : ${e.hold ? `${doing.seconds} s` : `${doing.reps} rép.`}${doing.kg ? ` à ${Loads.fr(doing.kg)} kg` : ""}` : "";
-    return `${doing ? "" : restBar()}<button class="link" data-fr="screen" data-v="pick">‹ Changer d'exercice</button>
-      <div class="center"><div class="phase work">${doing ? "Série en cours" : `Série ${n}`}</div><h1>${e.name}</h1>${doing ? `<div id="fr-time"></div><p class="muted">${plan}</p>` : ""}</div>
-      ${e.variants ? `<div class="grid">${e.variants.map(([v, t]) => `<button data-fr="variant" data-id="${v}" aria-pressed="${v === e.id}" ${doing ? "disabled" : ""}>${t}</button>`).join("")}</div>` : ""}
+    return `${doing ? "" : restBar()}${doing ? "" : `<button class="link" data-fr="back">‹ ${f.from === "menu" ? "Retour" : "Liste des exercices"}</button>`}
+      ${doing || f.from === "menu" ? "" : `<div class="ex-nav"><button data-fr="move" data-v="-1" ${pos > 0 ? "" : "disabled"}>‹ Précédent</button><span class="muted">${pos + 1} / ${order.length}</span><button data-fr="move" data-v="1" ${pos < order.length - 1 ? "" : "disabled"}>Suivant ›</button></div>`}
+      <div class="center"><div class="phase work">${doing ? "Série en cours" : `Série ${n}`}</div><h1 class="fr-name">${e.name}</h1>${doing ? `<div id="fr-time"></div><p class="muted">${plan}</p>` : ""}</div>
+      ${Exercises.variantBar(e, "fr", !!doing, true)}
       ${e.uni ? `<div class="grid">${["D", "G"].map(v => `<button data-fr="side" data-v="${v}" aria-pressed="${f.side === v}" ${doing ? "disabled" : ""}>${SIDE[v]}</button>`).join("")}</div>` : ""}
-      ${doing ? "" : `<p class="center muted">${last ? `Dernière fois : ${last.sets.slice(0, 3).map(text).join(" · ")}${last.sets.length > 3 ? "…" : ""}` : "Première réalisation de cet exercice : créez votre référence."}</p>`}
+      ${doing ? "" : `<p class="center muted">${last ? `Dernière fois : ${last.sets.slice(0, 3).map(text).join(" · ")}${last.sets.length > 3 ? "…" : ""}` : "Première réalisation : créez votre référence."}</p>`}
       <div class="fr-inputs ${load ? "two" : ""}">${load}${amount}</div>
       <div class="fr-anim">${Exercises.viewButtons("fr")}${Exercises.stage(e, "fr", f.side)}<div id="fr-label" class="muted center"></div></div>
       ${doing || !last ? "" : history(e.id)}
@@ -142,7 +163,7 @@ const Free = (() => {
     if (!x) return library();
     const e = ex(x.id), next = e.uni ? (x.side === "D" ? "G" : "D") : null;
     const resting = f.restEnd && left();
-    return `<button class="link" data-fr="home">‹ Accueil (la séance reste en cours)</button>
+    return `${back("Quitter (la séance reste en cours)")}
       <div class="center"><div class="phase rest">${resting ? "Repos" : "Repos terminé"}</div><div id="fr-time" class="rest">${clock(left())}</div>
       <p class="muted"><span class="ok">Série enregistrée</span> · ${e.name} · ${text(x)}</p></div>
       <div class="fr-three"><button data-fr="add" data-v="15">+ 15 s</button><button data-fr="add" data-v="30">+ 30 s</button><button data-fr="skip" ${resting ? "" : "disabled"}>Passer</button></div>
@@ -156,7 +177,7 @@ const Free = (() => {
   function endScreen() {
     const f = get(), count = new Set(f.log.map(x => x.id)).size;
     const choice = (key, list) => `<div class="grid">${list.map((t, i) => `<button data-fr="note" data-k="${key}" data-v="${i}" aria-pressed="${f[key] === i}">${t}</button>`).join("")}</div>`;
-    return `<h1>Bilan de la séance</h1>
+    return `<button class="link" data-fr="back">‹ Retour</button><h1>Bilan de la séance</h1>
       <div class="card"><b>${minutes(f)} min · ${count} exercice${count > 1 ? "s" : ""} · ${f.log.length} série${f.log.length > 1 ? "s" : ""}</b>${Session.summary(f.log)}</div>
       <div class="card"><b>Vos progrès</b>${progress(f)}</div>
       <p><b>Effort ressenti</b></p>${choice("effort", EFFORT)}
@@ -185,12 +206,24 @@ const Free = (() => {
     const a = d.fr, f = get(), y = scrollY;
     let top_ = false;
     if (a === "more") more = more === d.id ? null : d.id;
-    else if (a === "cat") cat = d.v;
+    else if (a === "filter") { if (d.k === "gear") gear = d.v; else if (d.k === "zone") zone = d.v; else cat = d.v; }
+    else if (a === "reset") reset();
     else if (a === "gear") D().allGear = d.v === "1";
-    else if (a === "choose") { Timer.audio(); choose(d.id); query = ""; top_ = true; }
+    else if (a === "clear") query = "";
+    else if (a === "choose") { Timer.audio(); listY = y; const id = d.id || pool(query).find(g => g.key === d.key).pick.id; openedId = Exercises.famKey(ex(id)); choose(id); get().from = "pick"; place(id); top_ = true; }
     else if (!f) return;
-    else if (a === "screen") { f.screen = d.v; f.doing = null; if (d.v === "end") endRest(); top_ = true; }
-    else if (a === "variant") { choose(d.id); }
+    else if (a === "back") {
+      // Un écran en arrière : fiche → liste ou repos, liste → repos, bilan → repos.
+      const list = f.screen === "set" && f.from !== "menu", id = Exercises.famKey(ex(f.id));
+      f.doing = null; f.screen = list ? "pick" : "menu"; Store.save(); render();
+      if (!list) return scrollTo(0, 0);
+      // Même endroit de la liste, ou dernier exercice consulté.
+      if (id === openedId) scrollTo(0, listY); else (document.querySelector(`.fr-row:not(.fr-recent):not([hidden])[data-key="${id}"]`) || document.body).scrollIntoView({ block: "center" });
+      return;
+    }
+    else if (a === "move") { const id = order[pos + Number(d.v)]; if (id) { choose(id); pos += Number(d.v); } top_ = true; }
+    else if (a === "screen") { if (d.v === "pick") query = ""; f.screen = d.v; f.doing = null; if (d.v === "end") endRest(); top_ = true; }
+    else if (a === "variant") { choose(d.id); if (pos >= 0) order[pos] = d.id; }
     else if (a === "side") fill(f.id, d.v);
     else if (a === "view") Exercises.setView(d.v);
     else if (a === "adj") {
@@ -207,10 +240,9 @@ const Free = (() => {
     else if (a === "valid") { validate(); top_ = true; }
     else if (a === "add") { f.restEnd = Math.max(f.restEnd, Date.now()) + Number(d.v) * 1000; lastSecond = -1; Timer.audio(); wake(); }
     else if (a === "skip") { endRest(); top_ = true; }
-    else if (a === "again") { const x = f.log.at(-1); fill(x.id, ex(x.id).uni ? (x.side === "D" ? "G" : "D") : null); more = null; top_ = true; }
+    else if (a === "again") { const x = f.log.at(-1); fill(x.id, ex(x.id).uni ? (x.side === "D" ? "G" : "D") : null); f.from = "menu"; more = null; top_ = true; }
     else if (a === "undo") { if (!confirm("Effacer la dernière série enregistrée ?")) return; f.log.pop(); endRest(); if (!f.log.length) f.screen = "pick"; }
     else if (a === "note") f[d.k] = Number(d.v);
-    else if (a === "home") return go("home");
     else if (a === "save") return save();
     else if (a === "discard") { if (!confirm("Supprimer cette séance ?")) return; D().free = null; release(); Store.save(); return go("home"); }
     Store.save(); render(); scrollTo(0, top_ ? 0 : y);
@@ -219,8 +251,10 @@ const Free = (() => {
   document.addEventListener("input", e => {
     if (e.target.id !== "fr-search") return;
     query = e.target.value;
-    document.querySelectorAll(".fr-row").forEach(el => el.hidden = !el.dataset.name.includes(fold(query)) || (!!query && el.classList.contains("fr-recent")));
-    document.querySelectorAll("h2.fr-recent").forEach(el => el.hidden = !!query);
+    document.getElementById("fr-list").innerHTML = rows();
+    document.getElementById("fr-clear").hidden = !query;
+    const n = pool(query).length;
+    document.getElementById("fr-count").textContent = n; document.getElementById("fr-none").hidden = n > 0;
   });
 
   // ---------- Temps ----------
@@ -256,6 +290,10 @@ const Free = (() => {
     }
   }
   function draw() {
+    document.querySelectorAll(".fr-line").forEach(l => { const b = l.querySelector("[aria-pressed=true]"); if (b) l.scrollLeft = b.offsetLeft - l.offsetLeft - (l.clientWidth - b.offsetWidth) / 2; });
+    figure();
+  }
+  function figure() {
     const el = document.querySelector("#fr-svg,#fr-3d");
     if (el) Exercises.show(ex(el.dataset.ex), "fr", phase);
   }
@@ -264,12 +302,12 @@ const Free = (() => {
     const dt = previous ? Math.min(100, time - previous) : 0;
     previous = time;
     const el = document.querySelector("#fr-svg,#fr-3d");
-    if (el) { phase = (phase + dt / Exercises.cycle(ex(el.dataset.ex))) % 1; draw(); }
+    if (el) { phase = (phase + dt / Exercises.cycle(ex(el.dataset.ex))) % 1; figure(); }
   }
   requestAnimationFrame(loop);
-  document.addEventListener("cam", draw);
+  document.addEventListener("cam", figure);
   setInterval(tick, 100);
   document.addEventListener("visibilitychange", () => { if (!document.hidden && get() && (get().restEnd || get().doing)) { Timer.audio(); wake(); tick(); } });
 
-  return { page, card, click, change, draw, history, active };
+  return { open, page, card, click, change, draw, history, active };
 })();

@@ -181,7 +181,7 @@ let shown = 0;
 const past = () => { const b = D().checkups[shown]; return `${back("Retour à la santé", "health")}<h1>Bilan du ${fmt(b.date)}</h1>${summary(b.answers)}`; };
 
 function backup() {
-  return `${back()}<h1>Sauvegarde</h1><p class="muted">Version 38</p>
+  return `${back()}<h1>Sauvegarde</h1><p class="muted">Version 39</p>
   <p>Exportez un fichier pour ne pas perdre vos données.</p>
   <div class="warn">Ce fichier contient vos données personnelles et n'est pas chiffré. Rangez-le dans un endroit privé et ne le mettez jamais sur GitHub.</div>
   <button class="main" data-act="export">Exporter mes données</button>
@@ -259,6 +259,7 @@ app.addEventListener("click", e => {
   else if (d.go === "tutorial") { slide = 0; go("tutorial"); }
   else if (d.go) {
     if (view === "home" || view === "seances") { origin = view; if (d.go === "session") Session.toStep(1); }
+    if (d.go === "free") Free.open();
     Exercises.reset(); Session.reset(); go(d.go);
   }
   else if (d.view) { shown = Number(d.view); go("past"); }

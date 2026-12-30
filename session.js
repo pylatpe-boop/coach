@@ -188,18 +188,18 @@ const Session = (() => {
   let wstep = 1, query = "", cat = "all";
   const CHECK = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5L10 17.5L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   const PLUS = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V19M5 12H19" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>`;
-  const fold = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const seconds = p => (p.items.length ? steps(p) : []).reduce((t, s) => t + cost(p, s), 0);
   const minutes = p => Math.max(1, Math.round(seconds(p) / 60));
 
   function chooser(p) {
     const chosen = p.items.map(i => i.id);
     // ordre stable : une ligne cochée ne change pas de place
-    const pool = [...new Set([...available(), ...chosen.map(ex)])].sort((a, b) => a.name.localeCompare(b.name, "fr")).filter(e => cat === "all" || Exercises.catOf(e) === cat);
-    const row = e => { const on = chosen.includes(e.id);
-      return `<div class="pick" data-name="${esc(fold(e.name))}" ${fold(e.name).includes(fold(query)) ? "" : "hidden"}><div><b>${e.name}</b><span class="muted">${Exercises.catOf(e)}${Exercises.usable(e) ? "" : " · hors matériel"}</span></div>
-        <button class="tick" data-se="pick" data-id="${e.id}" aria-pressed="${on}" aria-label="${on ? "Retirer" : "Ajouter"} ${esc(e.name)}">${on ? CHECK : PLUS}</button></div>`; };
-    return `<details><summary>Comment ça marche ? (30 secondes)</summary><p>1. Cochez vos exercices, ou partez d'une séance prête.</p><p>2. Réglez le format, les séries et les charges.</p><p>3. Démarrez, ou gardez la séance dans « Mes séances ».</p></details>
+    const pool = Exercises.groups([...new Set([...available(), ...chosen.map(ex)])].filter(e => cat === "all" || Exercises.catOf(e) === cat));
+    const row = g => { const on = g.all.filter(e => chosen.includes(e.id));
+      return `<div class="pickw" data-name="${esc(g.hay)}" ${Exercises.hits(g.hay, query) ? "" : "hidden"}><div class="pick"><div><b>${g.name}</b><span class="muted">${g.pick.muscles}${g.all.some(Exercises.usable) ? "" : " · hors matériel"}</span></div>
+        <button class="tick" data-se="${on.length ? "unpick" : "pick"}" data-id="${g.pick.id}" data-key="${g.key}" aria-pressed="${!!on.length}" aria-label="${on.length ? "Retirer" : "Ajouter"} ${esc(g.name)}">${on.length ? CHECK : PLUS}</button></div>
+        ${on.length && g.all.length > 1 ? `<div class="chips">${g.all.map(e => { const m = e.family.list.find(x => x.id === e.id); return `<button data-se="pick" data-id="${e.id}" aria-pressed="${chosen.includes(e.id)}">${m.gear}${m.mode ? ` · ${m.mode.toLowerCase()}` : ""}</button>`; }).join("")}</div><p class="muted small">Une ou plusieurs versions.</p>` : ""}</div>`; };
+    return `<details><summary>Comment ça marche ? (30 secondes)</summary><p>1. Cochez vos exercices et choisissez le matériel, ou partez d'une séance prête.</p><p>2. Réglez le format, les séries et les charges.</p><p>3. Démarrez, ou gardez la séance dans « Mes séances ».</p></details>
       <details><summary>Partir d'une séance prête</summary><div class="grid">${Object.entries(TEMPLATES).map(([k, t]) => `<button data-se="template" data-v="${k}" aria-pressed="${p.template === k}">${t[0]}</button>`).join("")}</div></details>
       <label for="se-search">Rechercher un exercice</label><input type="text" id="se-search" value="${esc(query)}" placeholder="Développé, curl…" autocomplete="off">
       ${gear()}
@@ -229,7 +229,7 @@ const Session = (() => {
   document.addEventListener("input", e => {
     if (e.target.id !== "se-search") return;
     query = e.target.value;
-    document.querySelectorAll(".pick").forEach(el => el.hidden = !el.dataset.name.includes(fold(query)));
+    document.querySelectorAll(".pickw").forEach(el => el.hidden = !Exercises.hits(el.dataset.name, query));
   });
 
   const bandColors = () => Equipment.get().bands.map(b => String(b.color || "Sans couleur"));
@@ -375,6 +375,7 @@ const Session = (() => {
     if (a === "wstep") { wstep = Number(d.v); render(); return scrollTo(0, 0); }
     if (a === "cat") { cat = d.v; return render(); }
     if (a === "pick") { const list = plan().items, at = list.findIndex(i => i.id === d.id); if (at < 0) list.push(item(d.id)); else list.splice(at, 1); }
+    else if (a === "unpick") plan().items = plan().items.filter(i => Exercises.famKey(ex(i.id)) !== d.key);
     else if (a === "format") plan().format = d.v;
     else if (a === "template") { const p = plan(); delete p.editing; p.template = d.v; p.items = template(d.v); }
     else if (a === "remove") plan().items.splice(Number(d.k), 1);

@@ -257,7 +257,7 @@ const Exercises = (() => {
   });
   ["pointerup", "pointercancel"].forEach(n => document.addEventListener(n, () => drag = null));
 
-  let exSide = "D", order = [], openedId = null, listY = 0, avail = "mine", current = null, category = "all", filter = "all", playing = true, slow = false, phase = 0, previous = null;
+  let zone = "all", query = "", exSide = "D", order = [], openedId = null, listY = 0, avail = "mine", current = null, category = "all", filter = "all", playing = true, slow = false, phase = 0, previous = null;
   const hasKb = () => Object.values(Equipment.get().kettlebells).some(n => Number(n) > 0);
   const EQUIP = { body: "Poids du corps", kb: "Kettlebell", band: "Élastique", db: "Haltères", bar: "Barre", machine: "Machine", pullup: "Barre de traction", dips: "Barres à dips", wheel: "Roue abdominale", wall: "Wall ball", med: "Medicine ball", swiss: "Swiss ball", rope: "Corde à sauter" };
   const kind = e => e.eq || (e.kb ? "kb" : e.band ? "band" : "body");
@@ -274,27 +274,79 @@ const Exercises = (() => {
   const catOf = e => e.cat || (e.legs ? "Jambes" : ["pushup", "press", "floorpress", "pike", "triceps", "bandpress", "bandoverhead", "pushdown"].includes(e.id) ? "Poussée" : ["row", "kbcurl", "pullover", "bandrow", "bandcurl"].includes(e.id) ? "Tirage" : "Tronc");
   const tags = ex => [EQUIP[kind(ex)], ex.legs ? "sollicite les jambes" : ""].filter(Boolean).join(" · ");
 
+  // Zones du corps, lues dans les muscles de chaque fiche. Le premier muscle cité est le principal.
+  const ZONES = [["pec", "Pectoraux", /pectoraux|poitrine/], ["dos", "Dos", /^dos$|haut du dos|dorsal|trapèzes|colonne|nuque/], ["epaules", "Épaules", /épaules/], ["biceps", "Biceps", /biceps|^bras$/], ["triceps", "Triceps", /triceps|^bras$/],
+    ["avantbras", "Avant-bras", /avant-bras|poigne/], ["abdos", "Abdos et gainage", /abdominaux|obliques|gainage|flancs/], ["lombaires", "Bas du dos", /bas du dos/], ["fessiers", "Fessiers et hanches", /fessiers|hanche/],
+    ["cuisses", "Cuisses", /^cuisses|avant des cuisses|avant de la cuisse|jambes|adducteurs/], ["ischios", "Arrière des cuisses", /arrière des (cuisses|jambes)/], ["mollets", "Mollets", /mollets|cheville/], ["cardio", "Cardio, corps entier", /cardio|corps entier/]];
+  // 2 : zone principale, 1 : zone aussi sollicitée, 0 : non concernée.
+  function zoneRank(e, z) {
+    if (z === "all") return 2;
+    const test = ZONES.find(x => x[0] === z)[2], at = e.muscles.toLowerCase().split(/,\s*/).findIndex(m => test.test(m));
+    return at < 0 ? 0 : at ? 1 : 2;
+  }
+  const GEAR = [["db", "Haltères"], ["kb", "Kettlebell"], ["machine", "Machine et poulie"], ["bar", "Barre"], ["body", "Poids du corps"], ["band", "Élastique"], ["other", "Autres"]];
+  // Tractions et dips comptent comme du poids du corps.
+  const gearOf = e => { const k = ["pullup", "dips"].includes(kind(e)) ? "body" : kind(e); return GEAR.some(g => g[0] === k) ? k : "other"; };
+  // Recherche : nom, muscles et matériel, sans accents, tous les mots devant être présents.
+  const plain = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const WORDS = { db: "dumbbell halteres", kb: "kettlebell kb", body: "pdc poids du corps", bar: "barbell barre", machine: "machine poulie", band: "elastique bande" };
+  const hay = e => plain(`${e.family ? e.family.name : ""} ${e.name} ${e.muscles} ${EQUIP[kind(e)]} ${WORDS[gearOf(e)] || ""}`);
+  const hits = (text, query) => { const words = plain(query).split(/\s+/).filter(Boolean); return text.split("|").some(t => words.every(w => t.includes(w))); };
+  // Regroupement par famille. Version ouverte : la dernière pratiquée, sinon la première possible avec le matériel.
+  const famKey = e => e.family ? e.family.key : e.id;
+  function groups(list, z = "all") {
+    const map = new Map(), done = {};
+    (D().sessions || []).concat(D().free ? [{ log: D().free.log }] : []).forEach((s, n) => (s.log || []).forEach((x, i) => { done[x.id] = n * 1000 + i + 1; }));
+    list.forEach(e => { const k = famKey(e); if (!map.has(k)) map.set(k, { key: k, name: e.family ? e.family.name : e.name, all: [] }); map.get(k).all.push(e); });
+    const rank = e => e.family ? e.family.list.findIndex(m => m.id === e.id) : 0;
+    return [...map.values()].map(g => {
+      g.all.sort((a, b) => rank(a) - rank(b));
+      g.zone = Math.max(...g.all.map(e => zoneRank(e, z)));
+      g.pick = [...g.all].sort((a, b) => (done[b.id] || 0) - (done[a.id] || 0) || usable(b) - usable(a))[0];
+      g.hay = g.all.map(hay).join("|");
+      g.gears = [...new Set(g.all.map(e => e.family ? e.family.list.find(m => m.id === e.id).gear : GEAR.find(x => x[0] === gearOf(e))[1]))].join(", ");
+      return g;
+    }).sort((a, b) => b.zone - a.zone || a.name.localeCompare(b.name, "fr"));
+  }
+  // Choix du matériel, puis de l'exécution, sur la fiche.
+  function variantBar(e, attr, off, line) {
+    if (!e.family) return "";
+    const list = e.family.list, me = list.find(m => m.id === e.id), away = id => usable(LIST.find(x => x.id === id)) ? "" : "away";
+    const b = (id, on, t) => `<button class="${away(id)}" data-${attr}="variant" data-id="${id}" aria-pressed="${on}" ${off ? "disabled" : ""}>${t}</button>`;
+    const gears = [...new Set(list.map(m => m.gear))], modes = list.filter(m => m.gear === me.gear);
+    return `<div class="variants">${gears.length > 1 ? `<div class="${line ? "fr-line" : "chips"}">${gears.map(g => b((list.find(m => m.gear === g && m.mode === me.mode) || list.find(m => m.gear === g)).id, g === me.gear, g)).join("")}</div>` : ""}
+      ${modes.length > 1 ? `<div class="grid">${modes.map(m => b(m.id, m === me, m.mode)).join("")}</div>` : ""}
+      ${!line && list.some(m => away(m.id)) ? `<p class="muted small">En pointillés : hors de votre matériel.</p>` : ""}</div>`;
+  }
+
   const CATS = ["Jambes", "Poussée", "Tirage", "Tronc", "Cardio", "Mobilité"];
   const need = e => e.needs || e.equip || EQUIP[kind(e)];
   const AVAIL = [["mine", "Avec mon matériel"], ["other", "Sans mon matériel"], ["all", "Tous les exercices"]];
   function visible() {
-    return LIST.filter(e => (avail === "all" || usable(e) === (avail === "mine")) && (filter === "all" || kind(e) === filter) && (category === "all" || catOf(e) === category)).sort((a, b) => a.name.localeCompare(b.name, "fr"));
+    return groups(LIST.filter(e => zoneRank(e, zone) &&  (avail === "all" || usable(e) === (avail === "mine")) && (filter === "all" || kind(e) === filter) && (category === "all" || catOf(e) === category) && hits(hay(e), query)), zone);
   }
   function list() {
-    const kinds = [...new Set(LIST.map(kind))], shown = visible(), hidden = LIST.filter(e => !usable(e)).length;
+    const kinds = [...new Set(LIST.map(kind))], typed = query; query = ""; const all = visible(); query = typed; const shown = visible(), hidden = groups(LIST).filter(g => !g.all.some(usable)).length, keys = shown.map(g => g.key);
     const select = (key, value, label, options) => `<select data-exv="${key}" aria-label="${label}"><option value="all">${label} : tout</option>${options.map(([v, t]) => `<option value="${v}" ${value === v ? "selected" : ""}>${t}</option>`).join("")}</select>`;
-    return `${back()}<h1>Exercices</h1><p class="muted">${shown.length} sur ${LIST.length}</p>
+    return `${back()}<h1>Exercices</h1><p class="muted"><span id="ex-count">${shown.length}</span> sur ${groups(LIST).length}</p>
+    <input type="text" id="ex-search" value="${esc(query)}" placeholder="Rechercher : curl, dos, haltères…" aria-label="Rechercher un exercice" autocomplete="off">
     <select data-exv="avail" aria-label="Disponibilité">${AVAIL.map(([v, t]) => `<option value="${v}" ${avail === v ? "selected" : ""}>${t}</option>`).join("")}</select>
-    ${select("cat", category, "Catégorie", CATS.map(c => [c, c]))}${select("eq", filter, "Matériel", kinds.map(k => [k, EQUIP[k]]))}
-    ${shown.map(e => `<button class="card" data-ex="open" data-id="${e.id}"><b>${e.name}</b><span class="muted">${catOf(e)} · ${tags(e)}</span>${usable(e) ? "" : `<span class="need">Il vous manque : ${need(e)}</span>`}</button>`).join("")}
-    ${shown.length ? "" : `<p class="muted">Aucun exercice avec ces filtres.</p>`}
+    ${select("zone", zone, "Zone du corps", ZONES)}${select("cat", category, "Catégorie", CATS.map(c => [c, c]))}${select("eq", filter, "Matériel", kinds.map(k => [k, EQUIP[k]]))}
+    ${all.map(g => `<button class="card ex-row" data-ex="open" data-key="${g.key}" data-hay="${esc(g.hay)}" ${keys.includes(g.key) ? "" : "hidden"}><b>${g.name}</b><span class="muted">${g.pick.muscles}<br>${g.gears}</span>${g.all.some(usable) ? "" : `<span class="need">Il vous manque : ${need(g.pick)}</span>`}</button>`).join("")}
+    <p class="muted" id="ex-none" ${shown.length ? "hidden" : ""}>Aucun exercice avec ces filtres.</p>
     ${avail === "mine" && hidden ? `<p class="muted">${hidden} exercices demandent un autre matériel : choisissez « Sans mon matériel » pour les voir.</p>` : ""}`;
   }
+  document.addEventListener("input", e => {
+    if (e.target.id !== "ex-search") return;
+    query = e.target.value; let n = 0;
+    document.querySelectorAll(".ex-row").forEach(el => { el.hidden = !hits(el.dataset.hay, query); if (!el.hidden) n++; });
+    document.getElementById("ex-count").textContent = n; document.getElementById("ex-none").hidden = n > 0;
+  });
   function detail() {
     const ex = current, ul = items => `<ul>${items.map(i => `<li>${i}</li>`).join("")}</ul>`;
-    return `<button class="link" data-ex="close">‹ Tous les exercices</button><div class="ex-nav"><button data-ex="move" data-v="-1" ${order.indexOf(ex.id) > 0 ? "" : "disabled"}>‹ Précédent</button><span class="muted">${order.indexOf(ex.id) + 1} / ${order.length}</span><button data-ex="move" data-v="1" ${order.indexOf(ex.id) < order.length - 1 ? "" : "disabled"}>Suivant ›</button></div>
+    return `<button class="link" data-ex="close">‹ Tous les exercices</button><div class="ex-nav"><button data-ex="move" data-v="-1" ${order.indexOf(famKey(ex)) > 0 ? "" : "disabled"}>‹ Précédent</button><span class="muted">${order.indexOf(famKey(ex)) + 1} / ${order.length}</span><button data-ex="move" data-v="1" ${order.indexOf(famKey(ex)) < order.length - 1 ? "" : "disabled"}>Suivant ›</button></div>
     <h1>${ex.name}</h1><p class="muted">${tags(ex)}</p>${usable(ex) ? "" : `<p class="need">Il vous manque : ${need(ex)}</p>`}
-    ${ex.variants ? `<div class="grid">${ex.variants.map(([v, t]) => `<button data-ex="variant" data-id="${v}" aria-pressed="${v === ex.id}">${t}</button>`).join("")}</div>` : ""}
+    ${variantBar(ex, "ex")}
     ${ex.uni ? `<div class="grid">${[["D", "Jambe droite"], ["G", "Jambe gauche"]].map(([v, t]) => `<button data-ex="side" data-v="${v}" aria-pressed="${exSide === v}">${t}</button>`).join("")}</div>` : ""}
     ${viewButtons("ex")}
     <div class="card center">${stage(ex, "ex", exSide)}<div id="ex-label"></div>${Body3D.has(ex.id) ? `<p class="muted legend"><i class="on"></i>muscles principaux <i></i>en soutien<br>Un doigt pour tourner, deux pour zoomer.</p>` : `<p class="muted">Glissez le doigt pour tourner.</p>`}</div>
@@ -323,15 +375,15 @@ const Exercises = (() => {
 
   function click(d) {
     if (d.ex === "filter") filter = d.v;
-    else if (d.ex === "open") { listY = scrollY; openedId = d.id; order = visible().map(e => e.id); current = LIST.find(e => e.id === d.id); phase = 0; playing = true; slow = false; setView("q"); }
-    else if (d.ex === "move") { const id = order[order.indexOf(current.id) + Number(d.v)]; if (id) { current = LIST.find(e => e.id === id); phase = 0; playing = true; } }
+    else if (d.ex === "open") { listY = scrollY; openedId = d.key; const shown = visible(); order = shown.map(g => g.key); current = shown.find(g => g.key === d.key).pick; phase = 0; playing = true; slow = false; setView("q"); }
+    else if (d.ex === "move") { const key = order[order.indexOf(famKey(current)) + Number(d.v)], g = visible().find(x => x.key === key); if (g) { current = g.pick; phase = 0; playing = true; } }
     else if (d.ex === "view") setView(d.v);
     else if (d.ex === "side") exSide = d.v;
     else if (d.ex === "variant") { current = LIST.find(e => e.id === d.id); phase = 0; playing = true; }
     else if (d.ex === "close") {
-      const id = current.id; current = null; render();
+      const id = famKey(current); current = null; render();
       // Retour au même endroit de la liste, ou sur le dernier exercice consulté.
-      if (id === openedId) scrollTo(0, listY); else document.querySelector(`[data-ex=open][data-id="${id}"]`)?.scrollIntoView({ block: "center" });
+      if (id === openedId) scrollTo(0, listY); else document.querySelector(`[data-ex=open][data-key="${id}"]`)?.scrollIntoView({ block: "center" });
       return;
     }
     else if (d.ex === "play") playing = !playing;
@@ -339,6 +391,6 @@ const Exercises = (() => {
     else if (d.ex === "step") { playing = false; const n = current.frames.length, T = Body3D.has(current.id) && Body3D.total(current.id); if (T) phase = Body3D.next(current.id, phase * T) / T; else phase = ((Math.floor(phase * n + 0.001) + 1) % n) / n; }
     const y = scrollY; render(); scrollTo(0, d.ex === "open" || d.ex === "move" ? 0 : y);
   }
-  return { html: () => current ? detail() : list(), click, draw, reset: () => { current = null; }, LIST, usable, kind, catOf, CATS, at, figure, stage, cycle, show, viewButtons, setView, change: t => { const k = t.dataset.exv; if (k === "cat") category = t.value; else if (k === "avail") avail = t.value; else filter = t.value; render(); } };
+  return { html: () => current ? detail() : list(), click, draw, reset: () => { current = null; query = ""; }, ZONES, GEAR, gearOf, zoneRank, hay, hits, groups, plain, famKey, variantBar, LIST, usable, kind, catOf, CATS, at, figure, stage, cycle, show, viewButtons, setView, change: t => { const k = t.dataset.exv; if (k === "cat") category = t.value; else if (k === "zone") zone = t.value; else if (k === "avail") avail = t.value; else filter = t.value; render(); } };
 
 })();

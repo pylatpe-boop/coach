@@ -487,9 +487,63 @@
   from("dbsplit").name = "Fente bulgare deux haltères";
   from("dbsplit1").oneLoad = true;
   ["legext1", "calf1", "dbcalf1", "legpresscalf1"].forEach(id => from(id).uni = true);
-  // Exercices liés : on passe de l'un à l'autre en un toucher.
-  [["legext", "Deux jambes", "legext1", "Une jambe"], ["calf", "Deux jambes", "calf1", "Une jambe"], ["dbcalf", "Deux jambes", "dbcalf1", "Une jambe"], ["legpresscalf", "Deux jambes", "legpresscalf1", "Une jambe"], ["dbsplit", "Deux haltères", "dbsplit1", "Un haltère"]]
-    .forEach(([a, ta, b, tb]) => { from(a).variants = from(b).variants = [[a, ta], [b, tb]]; });
   // Les fentes bulgares se comptent jambe par jambe.
   ["dbsplit", "dbsplit1", "bulgare", "kbbulgare"].forEach(id => from(id).sides = true);
+
+  // Familles : un même mouvement, une seule fiche. Chaque version (id) garde ses charges et son historique.
+  // nom | id Matériel[/Exécution], ...
+  const PDC = "Poids du corps", KB = "Kettlebell", DB = "Haltères", BAR = "Barre", EL = "Élastique", PO = "Poulie", MA = "Machine", SB = "Swiss ball";
+  Exercises.families = [
+    ["Squat", ["squat", PDC], ["goblet", KB], ["dbsquat", DB], ["backsquat", BAR], ["bandsquat", EL]],
+    ["Front squat", ["frontsquat", BAR], ["kbfrontsquat", KB]],
+    ["Squat sumo", ["sumosquat", PDC], ["dbsumo", DB]],
+    ["Squat fendu", ["splitsquat", PDC], ["barsplit", BAR]],
+    ["Squat avec pause", ["pausesquat", PDC], ["pausebacksquat", BAR]],
+    ["Fente arrière", ["lunge", PDC], ["kblunge", KB], ["dblunge", DB], ["barlunge", BAR]],
+    ["Fente latérale", ["sidelunge", PDC], ["dbsidelunge", DB]],
+    ["Fente bulgare", ["bulgare", PDC], ["kbbulgare", KB], ["dbsplit", DB, "Deux haltères"], ["dbsplit1", DB, "Un haltère"]],
+    ["Montée sur banc", ["stepup", PDC], ["dbstepup", DB]],
+    ["Soulevé de terre", ["deadlift", KB], ["bardl", BAR]],
+    ["Soulevé de terre roumain", ["kbrdl", KB], ["dbrdl", DB], ["barrdl", BAR]],
+    ["Soulevé de terre sumo", ["kbsumodl", KB], ["barsumo", BAR]],
+    ["Good morning", ["goodmorning", PDC], ["barmorning", BAR]],
+    ["Hip thrust", ["hipthrust", PDC], ["barthrust", BAR]],
+    ["Leg curl", ["legcurl", MA], ["sblegcurl", SB]],
+    ["Leg extension", ["legext", MA, "Deux jambes"], ["legext1", MA, "Une jambe"]],
+    ["Presse à cuisses", ["legpress", MA, "Deux jambes"], ["legpressone", MA, "Une jambe"]],
+    ["Mollets", ["calf", PDC, "Deux jambes"], ["calf1", PDC, "Une jambe"], ["dbcalf", DB, "Deux jambes"], ["dbcalf1", DB, "Une jambe"], ["barcalf", BAR], ["legpresscalf", "Presse", "Deux jambes"], ["legpresscalf1", "Presse", "Une jambe"]],
+    ["Extension de hanche", ["backkick", PDC], ["cablekick", PO]],
+    ["Pompes", ["pushup", PDC], ["bandpushup", EL], ["sbpushup", SB]],
+    ["Développé épaules", ["press", KB, "Un bras"], ["kbpress2", KB, "Deux mains"], ["dbpress", DB, "Deux bras"], ["dbonepress", DB, "Un bras"], ["ohp", BAR], ["bandoverhead", EL]],
+    ["Développé épaules assis", ["dbseatpress", DB], ["barseatpress", BAR]],
+    ["Push press", ["kbpushpress", KB], ["pushpressbar", BAR]],
+    ["Thruster", ["thruster", KB], ["dbthruster", DB]],
+    ["Développé couché", ["dbbench", DB], ["benchpress", BAR], ["chestmachine", MA]],
+    ["Développé incliné", ["dbincline", DB], ["barincline", BAR]],
+    ["Développé au sol", ["floorpress", KB], ["dbfloor", DB], ["barfloor", BAR]],
+    ["Élévations latérales", ["dblateral", DB], ["bandlateral", EL], ["cablelateral", PO]],
+    ["Élévations frontales", ["dbfront", DB], ["barfront", BAR], ["bandfront", EL], ["cablefrontraise", PO]],
+    ["Écarté pectoraux", ["dbfly", DB], ["bandfly", EL], ["cablefly", PO, "Poulie haute"], ["cableflylow", PO, "Poulie basse"], ["pecdeck", MA]],
+    ["Extension triceps nuque", ["triceps", KB], ["dboverext", DB], ["cableoverext", PO]],
+    ["Extension triceps couché", ["dbskull", DB], ["barskull", BAR]],
+    ["Extension triceps vers le bas", ["pushdown", EL], ["cablepush", PO]],
+    ["Planche", ["plank", PDC], ["sbplank", SB]],
+    ["Crunch", ["crunch", PDC], ["sbcrunch", SB], ["cablecrunch", PO]],
+    ["Relevé de buste", ["situp", PDC], ["wbsitup", "Wall ball"]],
+    ["Rotation russe", ["russian", PDC], ["kbrussian", KB], ["wbtwist", "Wall ball"]],
+    ["Bûcheron", ["mbchop", "Medicine ball"], ["cablechop", PO]],
+    ["Presse Pallof", ["pallof", EL], ["cablepallof", PO]],
+    ["Curl", ["kbcurl", KB, "Un bras"], ["curl2", KB, "Deux mains"], ["dbcurl", DB], ["barcurl", BAR], ["bandcurl", EL], ["cablecurl", PO]],
+    ["Curl marteau", ["hammer", DB], ["bandhammer", EL], ["cablehammer", PO]],
+    ["Rowing buste penché", ["kbrow2", KB], ["dbrow", DB], ["barrow", BAR]],
+    ["Rowing un bras", ["row", KB], ["dbonerow", DB], ["cableonerow", PO]],
+    ["Tirage horizontal", ["bandrow", EL], ["cablerow", PO]],
+    ["Tirage vertical", ["bandpulldown", EL], ["latpull", PO, "Prise large"], ["cableclose", PO, "Prise serrée"]],
+    ["Shrugs", ["dbshrug", DB], ["barshrug", BAR]],
+    ["Tirage menton", ["kbupright", KB], ["dbupright", DB], ["barupright", BAR], ["cableupright", PO]],
+    ["Pull-over allongé", ["pullover", KB], ["dbpullover", DB], ["barpullover", BAR]],
+    ["Face pull", ["facepull", EL], ["cablefacepull", PO]],
+    ["Oiseau", ["dbrear", DB], ["cablerear", PO], ["reversepec", MA]]
+  ].map(([name, ...list]) => ({ key: list[0][0], name, list: list.map(([id, gear, mode]) => ({ id, gear, mode })) }));
+  Exercises.families.forEach(f => f.list.forEach(m => { from(m.id).family = f; }));
 })();

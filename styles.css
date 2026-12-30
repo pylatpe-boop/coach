@@ -184,3 +184,23 @@ button.big small{display:block;font-size:14px;font-weight:400;opacity:.8}
 .fr-three button{min-height:56px}
 .fr-bar{position:sticky;top:env(safe-area-inset-top);z-index:2;display:flex;justify-content:center;align-items:center;gap:12px;background:#12222c;color:#5ec8ff;border-radius:14px;padding:8px 14px}
 .fr-bar b{font-size:24px;font-variant-numeric:tabular-nums}
+.fr-find{position:relative}
+.fr-find input{width:100%;padding-right:56px}
+#fr-clear{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;min-height:44px;padding:0;border:0;background:none}
+[hidden]{display:none!important}
+.fr-chips>.muted{font-size:13px}
+.fr-line{display:flex;gap:8px;overflow-x:auto;margin:4px -16px 0;padding:0 16px 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.fr-line::-webkit-scrollbar{display:none}
+.fr-line button{flex:none;min-height:44px;font-size:15px;padding:4px 14px;white-space:nowrap}
+.variants{display:flex;flex-direction:column;gap:8px}
+.variants .chips{justify-content:center}
+button.away{border-style:dashed;color:#a3adb8}
+.small{font-size:12px;text-align:center}
+.pickw{background:#161a20;border-radius:20px}
+.pickw .chips{padding:0 12px 12px}
+.pickw .small{padding-bottom:10px}
+#fr-list{display:flex;flex-direction:column;gap:12px}
+h1.fr-name{font-size:24px}
+.variants .fr-line{margin-top:0}
+.fr-line button:first-child{margin-left:auto}.fr-line button:last-child{margin-right:auto}
+.fr-chips .fr-line button:first-child{margin-left:0}
