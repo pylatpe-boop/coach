@@ -738,6 +738,54 @@ Object.assign(EX,{
  happybaby:{hold:true,on:["adducteurs","fessiers"],sec:["lombaires"],phases:HO("Laissez descendre les genoux.","Bas du dos au sol, respirez."),pose:d=>{const P=SUP({hip:[0,.152,.16],pitch:-98,head:16}),K=add([.108,.14,.16],mul(norm([.58,.10,-.80]),.42)),A=add(K,mul(norm([-.05,1,.12]),.4365));P.leg={p:A,rot:mm(RX(180+8),I),pole:[1,.1,-1]};return {...P,arm:{p:[A[0]+.06,A[1]-.02,A[2]-.085],dir:[-.45,.75,.3],palm:[-.75,-.3,.2],pole:[1,-.4,-.3],curl:.7}};},props:B=>PROPS.mat(B),view:[.6,.2],target:[0,.35,0],size:1.65}
 });
 EX.backkick.pose=d=>{const P=EX.cablekick.pose(d);return {...P,arm:{p:[.16,.985,.42],dir:[-.03,-.05,1],palm:[0,-1,-.05],pole:[.6,.1,-1],curl:-.2}};};
+// Lot 4 (V37) : halo à hauteur constante, around the world, mouvements à deux mains, variantes à une jambe.
+// Un tour complet dans un sens puis dans l'autre : u de 0 à 1 donne l'angle (0 devant, +90° à gauche).
+const BOTHWAYS=d=>{const u=clamp(d/8),h=u<.5?u*2:(1-u)*2,e=h-Math.sin(2*Math.PI*h)/(2*Math.PI)*.45;return 2*Math.PI*e;};
+const WAYS=(a,b)=>loopPh(8,.55,[[4,a],[4,b]]);
+const HALOY=1.47;
+// Le bras droit se décrit en miroir.
+const MIR=g=>({...g,grip:fx(g.grip),dir:fx(g.dir),palm:fx(g.palm),pole:fx(g.pole)});
+function HALOAT(d){const a=BOTHWAYS(d),s=Math.sin(a),c=Math.cos(a);return {a,s,c,p:[.235*s,HALOY,.03+(c>0?.235:.215)*c]};}
+// Position des coudes selon l'angle (valeurs ajustées pour que les avant-bras évitent la tête et le torse).
+const HP=[1.934,1.437,.285,-.776,-2.29,.6,-1.48,2.177,-1.563,.598,2.428,-2.67,-.212,-1.267];
+const HPOLE=(c,s)=>[HP[0]+HP[1]*c+HP[2]*s,HP[3]+HP[4]*c+HP[5]*s,HP[6]+HP[7]*c+HP[8]*s];
+function HALOHANDS(d){const {s,c,p}=HALOAT(d),t=norm([c*c+.12,0,-s]),v=norm([.16*s,1,.16*c]);
+  const back=smooth(clamp(.5-c)),G=k=>({grip:add(p,mul(t,k*.036)),dir:norm(add(v,mul([k*HP[12],0,HP[13]],back))),palm:norm(add(mul(t,-k),mul([k*HP[9],HP[10],HP[11]],back))),pole:[0,-1,0]});return {armL:{...G(1),pole:HPOLE(c,s)},armR:{...MIR(G(-1)),pole:HPOLE(c,-s)}};}
+// Around the world : la kettlebell passe d'une main à l'autre autour des hanches.
+function AWAT(d){const a=BOTHWAYS(d),s=Math.sin(a),c=Math.cos(a);return {a,s,c,p:[.335*s,.925,.015+(c>0?.245:.215)*c]};}
+function AWHANDS(d){const {s,c,p}=AWAT(d);
+  const G=k=>{const w=smooth(clamp(1+k*s*2.1)),rest=[k*.30,.86,.02];return {grip:add(mix(rest,p,w),[k*.03*w*Math.abs(c),0,0]),dir:[0,-1,.04],palm:[-k,0,0],pole:[k*.5,.15,-1],curl:lerp(.35,1,w)};};
+  return {armL:G(1),armR:MIR(G(-1))};}
+// Variante à une jambe : S est la jambe qui travaille, T l'autre.
+function UNI(id,make){EX[id]=make("R","L");EX[id+"_g"]=make("L","R");}
+Object.assign(EX,{
+ kbhalo:{flow:true,on:["delt_l","delt_a","trap"],sec:["triceps","abdos"],phases:WAYS("Un tour : la charge reste à hauteur du visage.","Puis un tour dans l'autre sens."),
+  pose:d=>({...ST(),head:3,...HALOHANDS(d)}),props:(B,d)=>PROPS.kbAt(HALOAT(d).p,sub(B.gripL.at,B.gripR.at),add(B.gripL.dir,B.gripR.dir),.8),view:[.5,.14],target:[0,1.22,0],size:1.9},
+ kbaround:{flow:true,on:["abdos","obliques","avantbras"],sec:["delt_a","fessiers","dorsal"],phases:WAYS("Passez la charge d'une main à l'autre autour des hanches.","Puis dans l'autre sens."),
+  pose:d=>({...ST(),head:6,...AWHANDS(d)}),props:(B,d)=>{const {c,s,p}=AWAT(d);return PROPS.kbAt(p,norm([c,0,-s]),[0,-1,0],.85);},view:[.55,.16],target:[0,.85,0],size:2.0},
+ kbpress2:{on:["delt_a","delt_l","triceps"],sec:["trap","abdos"],phases:ph(1.2,1.6,"Poussez au-dessus de la tête en soufflant.","Bras tendus, côtes basses.","Redescendez à la poitrine.","Deux mains sur la poignée."),
+  pose:d=>{const k=smooth(d);return {...ST(),head:2,...both(mix([0,1.33,.23],[0,1.93,.07],k).map((v,i)=>i===2?v+.11*Math.sin(Math.PI*k):v),norm(mix([0,.9,.35],[0,1,.02],k)),1,{pole:mix([.55,-1,-.2],[.9,-.3,.4],k)})};},props:B=>PROPS.kb2(B,.85),view:[.85,.08],target:[0,1.15,.05],size:2.45},
+ kbupright:{on:["delt_l","trap"],sec:["biceps","avantbras"],phases:ph(1.1,1.5,"Tirez les coudes vers le haut.","Charge sous le menton, coudes au-dessus des mains.","Redescendez lentement.","Charge près du corps."),
+  pose:d=>({...ST(),head:2,...both([0,lerp(.80,1.33,d),lerp(.19,.215,d)],[0,-1,.04],0,{pole:mix([.8,0,-1],[1,.85,-.25],d)})}),props:B=>PROPS.kb2(B,.85),view:[.6,.08],target:[0,1.0,.05],size:2.15}
+});
+UNI("legext1",(S,T)=>{const k=S==="L"?1:-1,base=EX.legext;const P=(a)=>{const knee=[.13,.655,.295];return {p:add(knee,mul([0,-Math.cos(rad(a)),Math.sin(rad(a))],.437)),pitch:-a,toe:0,pole:[0,1,.35]};};
+  return {on:["quadriceps"],sec:[],phases:ph(1.2,1.8,"Tendez une jambe en soufflant.","Serrez la cuisse une seconde.","Redescendez lentement.","L'autre jambe reste immobile."),
+  pose:d=>{const Q=base.pose(d),o={...Q};delete o.leg;o["leg"+S]=P(lerp(-6,80,d));o["leg"+T]=P(-6);return o;},
+  props:B=>{const f=B["foot"+S].at,kn=B["sh"+S].at,u=norm(sub(f,kn)),n=norm(cross([1,0,0],u)),s=n[2]<0?mul(n,-1):n,c=add([0,f[1],f[2]],add(mul(u,-.055),mul(s,.098)));
+   return [...PROPS.hold(B,.08),{t:"cyl",a:add(c,[k*.03,0,0]),b:add(c,[k*.25,0,0]),r:.045,c:PAD},...PROPS.seat(-.03,.555,{l:.2}),...PROPS.back(-.225,.56,.62,80,{w:.19}),tube([k*.30,kn[1],kn[2]],add(c,[k*.25,0,0]),.02),...[1,-1].map(x=>tube([x*B.gripL.at[0],B.gripL.at[1]-.07,B.gripL.at[2]+.05],[x*.16,.52,.02],.013)),post(.3,.62,.295),post(-.3,.62,.295)];},
+  view:[k*1.0,.12],target:[0,.75,.1],size:1.75};});
+// Debout sur une jambe, l'autre pied replié derrière, une main sur un appui.
+function ONECALF(S,T,d,weight){const k=S==="L"?1:-1,a=38*d,p=[.075,.072,-.02],A=heel(p,a),dy=A[1]-p[1],hip=[k*.035,.918+dy,-.008+A[2]-p[2]+.03*d],o={hip};
+  o["leg"+S]={p:A,pitch:a};o["leg"+T]={p:[.11,.40+dy,-.27],pitch:62,toe:0,pole:[.05,-.3,1]};
+  o["arm"+T]={p:[.36,1.06+dy,.12],dir:[-.1,.05,1],palm:[0,-1,0],pole:[.6,-.4,-.7],curl:.6};
+  o["arm"+S]={p:[.285,.872+dy,.04],dir:[0,-1,.03],palm:[-1,0,-.1],pole:[.3,0,-1],curl:weight?1:.3};return o;}
+const CALFPH=ph(1,1.6,"Montez sur la pointe d'un seul pied.","Marquez une seconde en haut.","Redescendez lentement.","Une main sur un appui stable.");
+UNI("calf1",(S,T)=>({on:["mollets"],sec:["tibial"],phases:CALFPH,pose:d=>ONECALF(S,T,d),props:()=>PROPS.pole((T==="L"?1:-1)*.40,.12,1.05),view:[S==="R"?-2.3:2.3,.12],target:[0,.92,0],size:2.0}));
+UNI("dbcalf1",(S,T)=>({on:["mollets"],sec:["tibial"],phases:CALFPH,pose:d=>ONECALF(S,T,d,true),props:B=>[...PROPS.pole((T==="L"?1:-1)*.40,.12,1.05),...PROPS.one(B["grip"+S].at,B["grip"+S].ax)],view:[S==="R"?-2.3:2.3,.12],target:[0,.92,0],size:2.0}));
+UNI("legpresscalf1",(S,T)=>{const base=EX.legpresscalf;return {on:["mollets"],sec:["quadriceps"],phases:ph(1,1.5,"Poussez avec une seule cheville.","Mollet serré une seconde.","Revenez lentement.","L'autre pied reste au sol."),
+  pose:d=>{const Q=base.pose(d),o={...Q};delete o.leg;o["leg"+S]={...Q.leg,p:[.10,Q.leg.p[1],Q.leg.p[2]],pole:[.2,.9,-.5]};o["leg"+T]={p:[.19,.072,.20],yaw:12,pole:[.3,1,.4]};return o;},props:(B,d)=>base.props(B,d),view:base.view,target:base.target,size:base.size};});
+EX.dbsplit1=like("kbbulgare",{phases:ph(1.8,1.2,"Descendez à la verticale, haltère contre la poitrine.","Genou avant dans l'axe du pied.","Poussez dans le talon avant.","Le pied arrière sert juste d'appui."),
+  props:B=>{const c=mul(add(B.gripL.at,B.gripR.at),.5);return [...bulgP(),...PROPS.one(c,[0,1,0])];}});
 
 // ---------- Lien avec l'appli ----------
 let V=null,ready=false;const cam={name:"q",yaw:.9,pitch:.12,zoom:1},SIDE={side:[Math.PI/2,.05],front:[0,.05],top:[Math.PI/2,1.35]};

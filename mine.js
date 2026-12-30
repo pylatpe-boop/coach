@@ -1,6 +1,6 @@
 // « Mes séances » : vos séances nommées, enregistrées sur l'appareil.
 const Mine = (() => {
-  const FORMAT = { series: "Séries", circuit: "Circuit", amrap: "AMRAP", emom: "EMOM" };
+  const FORMAT = { series: "Séries", circuit: "Circuit", amrap: "AMRAP", emom: "EMOM", tours: "Tours enchaînés" };
   const list = () => D().custom || (D().custom = []);
   const ex = id => Exercises.LIST.find(e => e.id === id);
   const weights = () => Object.entries(Equipment.get().kettlebells).filter(([, n]) => Number(n) > 0).map(([w]) => Number(w)).sort((a, b) => a - b);

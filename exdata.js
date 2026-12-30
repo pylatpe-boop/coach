@@ -468,4 +468,28 @@
     ["lyingtwist", "Torsion allongée", "Bas du dos, fessiers", hold({ h: [130, 207], t: 180, hand: [75, 210], hx: .7, f: [150, 180], fx: .4 }), "Sur le dos, bras en croix.|Laissez tomber les genoux d'un côté.|Changez de côté.", still({ legs: true })],
     ["happybaby", "Posture du bébé heureux", "Hanches, bas du dos", hold({ h: [130, 207], t: 180, hand: [140, 150], f: [160, 145], fx: .35, hx: .35 }), "Sur le dos, attrapez vos pieds.|Laissez descendre les genoux.|Respirez.", still({ legs: true })]
   ]);
+
+  // V37 : mouvements à deux mains, around the world et variantes à une jambe.
+  const from = id => L.find(e => e.id === id);
+  add("Tronc", "kb", [["kbaround", "Around the world kettlebell", "Gainage, obliques, poigne", [P(st, { hand: [142, 130] }), P(st, { hand: [106, 128], hx: .34 })],
+    "Charge à une main devant les hanches.|Passez-la dans le dos et changez de main.|Ramenez-la devant : un tour.|Faites les deux sens.", { tip: "Charge légère. Bassin et buste restent immobiles." }]]);
+  add("Poussée", "kb", [["kbpress2", "Développé à deux mains kettlebell", "Épaules, triceps, gainage", [P(st, { hand: [146, 80] }), P(st, { hand: [126, 2] })],
+    "Kettlebell tenue à deux mains, à la poitrine.|Poussez au-dessus de la tête.|Redescendez lentement.", { together: true }]]);
+  add("Tirage", "kb", [["kbupright", "Tirage menton kettlebell", "Épaules, trapèzes", [P(st, { hand: [132, 124] }), P(st, { hand: [140, 74] })],
+    "Charge à deux mains devant les cuisses.|Montez les coudes, charge sous le menton.|Redescendez lentement.", { together: true, tip: "Arrêtez-vous avant toute gêne dans l'épaule." }]]);
+  // Variante : mêmes images 2D et même matériel que l'exercice d'origine.
+  const variant = (id, base, name, how) => { const b = from(base); L.push({ ...b, id, name, how: how.split("|"), tip: "Commencez par votre côté le plus faible et faites le même nombre de répétitions de l'autre." }); };
+  variant("legext1", "legext", "Leg extension à une jambe", "Assis, une cheville sous le coussin.|Tendez la jambe.|Redescendez lentement.|Faites l'autre jambe.");
+  variant("calf1", "calf", "Montée sur une pointe", "Debout sur un pied, une main sur un appui stable.|Montez sur la pointe.|Redescendez lentement.|Faites l'autre jambe.");
+  variant("dbcalf1", "dbcalf", "Mollet à une jambe avec haltère", "Haltère du côté qui travaille, l'autre main sur un appui.|Montez sur la pointe.|Redescendez.|Faites l'autre jambe.");
+  variant("legpresscalf1", "legpresscalf", "Mollet à la presse, une jambe", "Avant d'un pied sur le plateau.|Poussez avec la cheville.|Revenez lentement.|Faites l'autre jambe.");
+  variant("dbsplit1", "dbsplit", "Fente bulgare un haltère", "Haltère à deux mains contre la poitrine, pied arrière sur un banc stable.|Descendez à la verticale.|Remontez.|Changez de jambe.");
+  from("dbsplit").name = "Fente bulgare deux haltères";
+  from("dbsplit1").oneLoad = true;
+  ["legext1", "calf1", "dbcalf1", "legpresscalf1"].forEach(id => from(id).uni = true);
+  // Exercices liés : on passe de l'un à l'autre en un toucher.
+  [["legext", "Deux jambes", "legext1", "Une jambe"], ["calf", "Deux jambes", "calf1", "Une jambe"], ["dbcalf", "Deux jambes", "dbcalf1", "Une jambe"], ["legpresscalf", "Deux jambes", "legpresscalf1", "Une jambe"], ["dbsplit", "Deux haltères", "dbsplit1", "Un haltère"]]
+    .forEach(([a, ta, b, tb]) => { from(a).variants = from(b).variants = [[a, ta], [b, tb]]; });
+  // Les fentes bulgares se comptent jambe par jambe.
+  ["dbsplit", "dbsplit1", "bulgare", "kbbulgare"].forEach(id => from(id).sides = true);
 })();

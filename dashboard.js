@@ -126,14 +126,14 @@ const Dashboard = (() => {
     const tile = (v, t) => `<button class="quick" data-go="${v}">${t}</button>`;
     return `<div class="title"><h1>Aujourd'hui</h1>${n && !n.finished ? `<span class="muted">Semaine ${n.week} sur ${n.p.weeks}</span>` : ""}</div>
       ${goal ? `<div class="segments" role="img" aria-label="${done} séance(s) sur ${goal} cette semaine">${Array.from({ length: goal }, (_, i) => `<i class="${i < done ? "on" : ""}"></i>`).join("")}</div>` : ""}
-      ${Settings.reminder()}${programmed ? Program.today() : today()}
+      ${Settings.reminder()}${Free.active() ? Free.card() : ""}${programmed ? Program.today() : today()}${Free.active() ? "" : Free.card()}
       <div class="grid">
         <button class="stat" data-go="${goal ? "progress" : "availability"}"><span>Cette semaine</span><b>${goal ? `${done} / ${goal}` : done}</b><span>${goal ? "séances faites" : "choisir un objectif"}</span></button>
         <button class="stat" data-go="progress"><span>Charge soulevée</span>${spark}<b>${vols.length ? `${fr(vols.at(-1))} kg` : "—"}</b><span>dernière séance chargée</span></button>
       </div>
       <div class="grid">${tile("flemme", "Séance flemme")}${tile("timer", "Chronomètre")}${tile("program", "Mon programme")}${tile("mine", "Mes séances")}${tile("routes", "Parcours kettlebell")}${tile("coach", "Mon coach")}</div>
       ${Challenge.card()}
-      ${programmed ? `<button class="link" data-go="session">Séance libre ›</button>` : ""}`;
+      ${programmed ? `<button class="link" data-go="session">Ma séance sur mesure ›</button>` : ""}`;
   }
 
   function records() {

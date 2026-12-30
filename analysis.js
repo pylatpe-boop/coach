@@ -16,8 +16,8 @@ const Analysis = (() => {
       <g fill="#a3adb8" font-size="11"><text x="0" y="19">${fr(hi)}</text><text x="0" y="119">${fr(lo)}</text><text x="40" y="134">${fmt(points[0].date)}</text><text x="290" y="134" text-anchor="end">${fmt(points.at(-1).date)}</text></g></svg>`;
   }
   // Une valeur par séance pour l'exercice choisi.
-  const series = (id, key, combine) => sessions().map(s => {
-    const vs = (s.log || []).filter(x => x.id === id).map(x => Number(x[key])).filter(n => n > 0);
+  const series = (id, key, combine, side) => sessions().map(s => {
+    const vs = (s.log || []).filter(x => x.id === id && (!side || x.side === side)).map(x => Number(x[key])).filter(n => n > 0);
     return vs.length ? { date: s.date, v: combine(vs) } : null;
   }).filter(Boolean).slice(-20);
 
@@ -26,7 +26,7 @@ const Analysis = (() => {
     if (!ids.length) return `<p class="muted">Disponible après vos premières séries validées.</p>`;
     if (!ids.includes(chosen)) chosen = ids[0];
     const blocks = [["kg", "Charge la plus lourde (kg)", a => Math.max(...a)], ["reps", "Répétitions par séance", sum], ["seconds", "Temps d'effort par séance (s)", sum]]
-      .map(([key, title, combine]) => { const p = series(chosen, key, combine); return p.length ? `<p><b>${title}</b></p>${chart(p, title)}<span class="muted">Dernière : ${fr(p.at(-1).v)}${p.length > 1 ? ` · départ : ${fr(p[0].v)}` : ""}</span>` : ""; }).join("");
+      .flatMap(b => ex(chosen).uni ? [["D", "jambe droite"], ["G", "jambe gauche"]].map(([side, t]) => [b[0], `${b[1]} · ${t}`, b[2], side]) : [b]).map(([key, title, combine, side]) => { const p = series(chosen, key, combine, side); return p.length ? `<p><b>${title}</b></p>${chart(p, title)}<span class="muted">Dernière : ${fr(p.at(-1).v)}${p.length > 1 ? ` · départ : ${fr(p[0].v)}` : ""}</span>` : ""; }).join("");
     return `<select data-an="ex" aria-label="Exercice à analyser">${ids.map(id => `<option value="${id}" ${id === chosen ? "selected" : ""}>${ex(id).name}</option>`).join("")}</select>${blocks}`;
   }
   // Séries faites par famille de mouvements sur 28 jours.

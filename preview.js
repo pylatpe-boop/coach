@@ -1,6 +1,6 @@
 // Aperçu d'une séance avant de la démarrer.
 const Preview = (() => {
-  const FORMAT = { series: "Séries", circuit: "Circuit", amrap: "AMRAP", emom: "EMOM" };
+  const FORMAT = { series: "Séries", circuit: "Circuit", amrap: "AMRAP", emom: "EMOM", tours: "Tours enchaînés" };
   const FLEMME = ["curl2", "overshoulder", "pulloverstand"];
   let current = null, from = "home", phase = 0, last = 0;
   const ex = id => Exercises.LIST.find(e => e.id === id);
@@ -15,13 +15,13 @@ const Preview = (() => {
     if (format === "circuit") return `${v.work} s d'effort · ${v.pause} s de repos`;
     return what;
   }
-  const rule = c => c.format === "circuit" ? `${c.values.rounds} tours` : c.format === "amrap" ? `Le plus de tours en ${c.values.minutes} min` : c.format === "emom" ? `${c.values.minutes} min, un exercice à chaque minute` : "Une série après l'autre, avec repos";
+  const rule = c => c.format === "tours" ? `${c.values.rounds} tours · pas de repos entre les exercices · ${c.values.roundRest} s après chaque tour` : c.format === "circuit" ? `${c.values.rounds} tours` : c.format === "amrap" ? `Le plus de tours en ${c.values.minutes} min` : c.format === "emom" ? `${c.values.minutes} min, un exercice à chaque minute` : "Une série après l'autre, avec repos";
   function page() {
     if (!current) return `${back("Retour", "home")}<p>Aucune séance à afficher.</p>`;
     const c = current.custom;
     const items = c.flemme ? FLEMME.map(id => ({ id, kg: c.items[0].kg })) : c.items;
     return `${back("Retour", from)}<h1>${esc(current.title)}</h1><p class="muted">${FORMAT[c.format]} · environ ${Session.estimate(c)} min<br>${rule(c)}</p>
-      ${Session.toggles(!!c.flemme)}
+      ${Session.toggles(!!c.flemme, Session.kbCircuit(c))}
       <button class="main" data-pv="start">Démarrer</button>
       ${items.map((i, k) => { const e = ex(i.id); return `<div class="card pv">${Body3D.has(e.id) ? `<canvas class="pv-3d" data-id="${e.id}" role="img" aria-label="Animation : ${e.name}"></canvas>` : `<svg class="pv-fig" data-id="${e.id}" viewBox="0 -16 240 248" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Animation : ${e.name}"></svg>`}
         <div><b>${k + 1}. ${e.name}</b><span class="muted">${c.flemme ? (e.id === "overshoulder" ? "Droite puis gauche" : "Dans l'enchaînement") : target(c.format, c.values, e)}${i.kg ? `<br>${Loads.text(e, i.kg)}` : ""}${i.band ? `<br>Élastique ${esc(i.band)}` : ""}${e.legs ? "<br>Sollicite les jambes" : ""}</span></div>

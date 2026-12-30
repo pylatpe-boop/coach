@@ -234,14 +234,15 @@ const Exercises = (() => {
 
   // Rotation au doigt sur le dessin.
   // Zone de dessin : mannequin 3D si l'exercice en a un, sinon l'ancienne silhouette.
-  const stage = (e, p) => Body3D.has(e.id) ? `<div class="b3d" id="${p}-3d" data-id="${e.id}" role="img" aria-label="Animation : ${e.name}"></div>`
-    : `<svg id="${p}-svg" viewBox="0 -16 240 248" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Animation : ${e.name}" data-id="${e.id}"><g id="${p}-figure"></g></svg>`;
+  const moveOf = (e, side) => side === "G" && Body3D.has(`${e.id}_g`) ? `${e.id}_g` : e.id;
+  const stage = (e, p, side) => Body3D.has(e.id) ? `<div class="b3d" id="${p}-3d" data-ex="${e.id}" data-id="${moveOf(e, side)}" role="img" aria-label="Animation : ${e.name}"></div>`
+    : `<svg id="${p}-svg" viewBox="0 -16 240 248" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Animation : ${e.name}" data-ex="${e.id}" data-id="${e.id}"><g id="${p}-figure"></g></svg>`;
   // Durée d'un cycle complet, en millisecondes.
   const cycle = e => Body3D.has(e.id) ? Body3D.total(e.id) * 1000 : (e.hold ? 2500 : e.speed || (e.id === "swing" ? 550 : 1400)) * e.frames.length;
   function show(e, p, u) {
     const box = document.getElementById(`${p}-3d`), g = document.getElementById(`${p}-figure`), label = document.getElementById(`${p}-label`);
     let text;
-    if (box) { const s = u * Body3D.total(e.id); Body3D.draw(box, s); text = Body3D.at(e.id, s).cue; }
+    if (box) { const id = box.dataset.id, s = u * Body3D.total(id); Body3D.draw(box, s); text = Body3D.at(id, s).cue; }
     else if (g) { const { s, index } = at(e, u); g.innerHTML = figure(e, s); text = e.labels[index]; }
     if (label && text && label.textContent !== text) label.textContent = text;
   }
@@ -256,7 +257,7 @@ const Exercises = (() => {
   });
   ["pointerup", "pointercancel"].forEach(n => document.addEventListener(n, () => drag = null));
 
-  let order = [], openedId = null, listY = 0, avail = "mine", current = null, category = "all", filter = "all", playing = true, slow = false, phase = 0, previous = null;
+  let exSide = "D", order = [], openedId = null, listY = 0, avail = "mine", current = null, category = "all", filter = "all", playing = true, slow = false, phase = 0, previous = null;
   const hasKb = () => Object.values(Equipment.get().kettlebells).some(n => Number(n) > 0);
   const EQUIP = { body: "Poids du corps", kb: "Kettlebell", band: "Élastique", db: "Haltères", bar: "Barre", machine: "Machine", pullup: "Barre de traction", dips: "Barres à dips", wheel: "Roue abdominale", wall: "Wall ball", med: "Medicine ball", swiss: "Swiss ball", rope: "Corde à sauter" };
   const kind = e => e.eq || (e.kb ? "kb" : e.band ? "band" : "body");
@@ -293,12 +294,15 @@ const Exercises = (() => {
     const ex = current, ul = items => `<ul>${items.map(i => `<li>${i}</li>`).join("")}</ul>`;
     return `<button class="link" data-ex="close">‹ Tous les exercices</button><div class="ex-nav"><button data-ex="move" data-v="-1" ${order.indexOf(ex.id) > 0 ? "" : "disabled"}>‹ Précédent</button><span class="muted">${order.indexOf(ex.id) + 1} / ${order.length}</span><button data-ex="move" data-v="1" ${order.indexOf(ex.id) < order.length - 1 ? "" : "disabled"}>Suivant ›</button></div>
     <h1>${ex.name}</h1><p class="muted">${tags(ex)}</p>${usable(ex) ? "" : `<p class="need">Il vous manque : ${need(ex)}</p>`}
+    ${ex.variants ? `<div class="grid">${ex.variants.map(([v, t]) => `<button data-ex="variant" data-id="${v}" aria-pressed="${v === ex.id}">${t}</button>`).join("")}</div>` : ""}
+    ${ex.uni ? `<div class="grid">${[["D", "Jambe droite"], ["G", "Jambe gauche"]].map(([v, t]) => `<button data-ex="side" data-v="${v}" aria-pressed="${exSide === v}">${t}</button>`).join("")}</div>` : ""}
     ${viewButtons("ex")}
-    <div class="card center">${stage(ex, "ex")}<div id="ex-label"></div>${Body3D.has(ex.id) ? `<p class="muted legend"><i class="on"></i>muscles principaux <i></i>en soutien<br>Un doigt pour tourner, deux pour zoomer.</p>` : `<p class="muted">Glissez le doigt pour tourner.</p>`}</div>
+    <div class="card center">${stage(ex, "ex", exSide)}<div id="ex-label"></div>${Body3D.has(ex.id) ? `<p class="muted legend"><i class="on"></i>muscles principaux <i></i>en soutien<br>Un doigt pour tourner, deux pour zoomer.</p>` : `<p class="muted">Glissez le doigt pour tourner.</p>`}</div>
     <div class="grid"><button data-ex="play">${playing ? "Pause" : "Lecture"}</button><button data-ex="slow" aria-pressed="${slow}">Ralenti</button></div>
     <button data-ex="step">Étape suivante</button>
     <h2>Exécution</h2>${ul(ex.how)}
     <p><b>Muscles :</b> ${ex.muscles}</p>
+    ${Free.history(ex.id)}
     <details><summary>Respiration, posture et erreurs</summary><p><b>Respiration :</b> ${ex.breath}</p><p><b>Posture :</b> ${ex.posture}</p><p><b>Erreurs fréquentes :</b></p>${ul(ex.errors)}<p><b>Conseil :</b> ${ex.tip}</p></details>
     <div class="warn">Douleur inhabituelle, croissante ou persistante : arrêtez l'exercice et demandez un avis médical.</div>`;
   }
@@ -322,6 +326,8 @@ const Exercises = (() => {
     else if (d.ex === "open") { listY = scrollY; openedId = d.id; order = visible().map(e => e.id); current = LIST.find(e => e.id === d.id); phase = 0; playing = true; slow = false; setView("q"); }
     else if (d.ex === "move") { const id = order[order.indexOf(current.id) + Number(d.v)]; if (id) { current = LIST.find(e => e.id === id); phase = 0; playing = true; } }
     else if (d.ex === "view") setView(d.v);
+    else if (d.ex === "side") exSide = d.v;
+    else if (d.ex === "variant") { current = LIST.find(e => e.id === d.id); phase = 0; playing = true; }
     else if (d.ex === "close") {
       const id = current.id; current = null; render();
       // Retour au même endroit de la liste, ou sur le dernier exercice consulté.

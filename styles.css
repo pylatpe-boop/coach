@@ -164,3 +164,19 @@ button.ctl.stop{background:#c62f2f;border-color:#c62f2f;color:#fff}
 #ex-label{min-height:2.7em;display:flex;align-items:center;justify-content:center}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;background:#3f9aa5;margin:0 5px 0 10px}.legend i.on{background:#a6e02c;margin-left:0}
 .card.pv .pv-3d{width:120px;height:132px;border-radius:10px;background:#161a20}
+
+/* Version 37 : séance libre */
+.fr-anim .b3d{height:min(30vh,270px)}
+.fr-inputs{display:grid;gap:10px;text-align:center}
+.fr-inputs.two{grid-template-columns:1fr 1fr}
+.fr-inputs .muted{font-size:13px}
+.fr-inputs .stepper{gap:4px;margin-top:4px}
+.fr-inputs .stepper button{flex:0 0 52px;min-height:52px;padding:0}
+.fr-inputs .stepper b{flex:1;font-size:28px;text-align:center;min-width:0}
+.card .chips{margin:8px 0}
+.fr-row{width:100%;text-align:left}
+.fr-row[hidden],h2[hidden]{display:none}
+button.big small{display:block;font-size:14px;font-weight:400;opacity:.8}
+#fr-time{font-size:56px;font-weight:800;font-variant-numeric:tabular-nums}
+.se h1 small{display:block;font-size:15px}
+.se .card{padding:12px 14px}

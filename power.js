@@ -86,12 +86,15 @@ const Power = (() => {
     data().run = null;
   }
 
+  let beeped = 0;
   function countdown() {
     clearInterval(tick);
     tick = setInterval(() => {
       const r = D().power?.run, el = document.getElementById("pw-time");
       if (!r || !el) return clearInterval(tick);
       if (r.restEnd <= Date.now()) { clearInterval(tick); r.restEnd = 0; Timer.beep(1100, 0.4); return render(); }
+      const soon = Math.ceil((r.restEnd - Date.now()) / 1000);
+      if (soon <= 3 && soon !== beeped) { beeped = soon; Timer.beep(); }
       el.textContent = clock((r.restEnd - Date.now()) / 1000);
     }, 250);
   }

@@ -31,20 +31,43 @@ const Timer = (() => {
     return { i, inside: t };
   }
 
+  // Un seul système sonore pour toute l'application.
+  // iOS peut suspendre ou couper l'audio (arrière-plan, appel, musique) : on le relance à chaque toucher,
+  // et on le reconstruit après un passage en arrière-plan.
+  let stale = false;
   function audio() {
     try { if (navigator.audioSession) navigator.audioSession.type = cfg().mode; } catch (e) {}
     const A = window.AudioContext || window.webkitAudioContext;
     if (!A) return;
-    ctx = ctx || new A();
-    if (ctx.state !== "running") ctx.resume();
+    if (ctx && (stale || ctx.state === "closed")) { try { ctx.close().catch(() => {}); } catch (e) {} ctx = null; }
+    stale = false;
+    try {
+      if (!ctx) {
+        ctx = new A();
+        // Un son muet, joué pendant le toucher, débloque l'audio sur iPhone.
+        const src = ctx.createBufferSource(); src.buffer = ctx.createBuffer(1, 1, 22050); src.connect(ctx.destination); src.start(0);
+      }
+      if (ctx.state !== "running") ctx.resume().catch(() => {});
+    } catch (e) { ctx = null; }
+  }
+  function tone(freq, length, volume) {
+    const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime;
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(volume, t); g.gain.setValueAtTime(volume, t + Math.max(0, length - .03)); g.gain.linearRampToValueAtTime(0, t + length);
+    o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + length);
   }
   function beep(freq = 880, length = 0.15) {
     const c = cfg();
-    if (!c.beeps || !ctx || !c.volume) return;
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.frequency.value = freq; g.gain.value = c.volume;
-    o.connect(g).connect(ctx.destination); o.start(); o.stop(ctx.currentTime + length);
+    if (!c.beeps || !c.volume) return;
+    if (!ctx || ctx.state === "closed") audio();
+    if (!ctx) return;
+    if (ctx.state === "running") return tone(freq, length, c.volume);
+    const asked = Date.now();
+    // Un bip en retard de plus d'une demi-seconde n'a plus de sens : on l'abandonne.
+    ctx.resume().then(() => { if (Date.now() - asked < 500) tone(freq, length, c.volume); }).catch(() => {});
   }
+  ["touchend", "click"].forEach(n => document.addEventListener(n, () => { if (stale || !ctx || ctx.state !== "running") audio(); }, true));
+  document.addEventListener("visibilitychange", () => { if (document.hidden && ctx) stale = true; });
   const hush = () => { if (window.speechSynthesis) speechSynthesis.cancel(); };
   function say(text) {
     if (!cfg().voice || !window.speechSynthesis) return;

@@ -118,6 +118,7 @@ const Challenge = (() => {
     (m[1] === "goal" ? newGoal : newDaily)(target); test = null; importing = false; note = "Défi ajouté."; Store.save(); render(); scrollTo(0, 0);
   }
 
+  let beeped = 0;
   function countdown() {
     clearInterval(tick);
     tick = setInterval(() => {
@@ -125,6 +126,8 @@ const Challenge = (() => {
       if (!r || !el) return clearInterval(tick);
       const left = Math.ceil((r.restEnd - Date.now()) / 1000);
       if (left <= 0) { clearInterval(tick); r.restEnd = 0; Timer.beep(1100, 0.4); return render(); }
+      const soon = Math.ceil((r.restEnd - Date.now()) / 1000);
+      if (soon <= 3 && soon !== beeped) { beeped = soon; Timer.beep(); }
       el.textContent = `${left} s`;
     }, 250);
   }
