@@ -11,8 +11,8 @@ const Equipment = (() => {
     "Barres": ["Barre olympique", "Barre droite standard", "Barre EZ (curl)", "Barre triceps", "Trap bar (hexagonale)", "Haltères réglables"],
     "Structures": ["Barre de traction", "Barres à dips", "Banc plat", "Banc inclinable", "Rack ou cage à squat", "Sangles de suspension", "Anneaux"],
     "Accessoires": ["Corde à sauter", "Roue abdominale", "Swiss ball", "Medicine ball", "Wall ball", "Gilet lesté", "Box (caisson)", "Parallettes", "Rouleau de massage"],
-    "Cardio": ["Vélo d'appartement", "Rameur", "Tapis de course", "Vélo elliptique"],
-    "Machines de salle": ["Poulie", "Presse à cuisses", "Machine à quadriceps", "Machine à ischio-jambiers", "Machine à pectoraux"]
+    "Cardio": ["Vélo d'appartement", "Rameur", "Tapis de course", "Vélo elliptique", "Air bike"],
+    "Machines de salle": ["Poulie", "Presse à cuisses", "Machine à quadriceps", "Machine à ischio-jambiers", "Machine à pectoraux", "Machine Smith (barre guidée)", "Hack squat", "Machine à épaules", "Machine à dos", "Machine à biceps", "Machine à mollets", "Machine abducteurs / adducteurs", "Machine à tractions assistées", "Banc à lombaires", "Pupitre à biceps", "Landmine"]
   };
   // Pictogrammes dessinés pour l'application (grille 48 × 48).
   const C = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
@@ -52,6 +52,18 @@ const Equipment = (() => {
     "Machine à quadriceps": "M10 10v20h18M18 30v12M28 30l12 6" + C(40, 38, 4),
     "Machine à ischio-jambiers": "M5 30h30M10 30v12M30 30v12M35 30l6-12" + C(41, 14, 4),
     "Machine à pectoraux": "M24 12v30M14 42h20M24 14H8v20M24 14h16v20M5 34h6M37 34h6",
+    "Air bike": C(33, 32, 11) + C(33, 32, 3) + "M22 34L14 18M8 18h12M22 34h11M28 22L24 8M36 21L34 6M8 44h34",
+    "Machine Smith (barre guidée)": "M10 4v40M38 4v40M4 44h12M32 44h12M10 6h28M2 22h44M7 16v12M41 16v12",
+    "Hack squat": "M8 44h34M12 40L34 6M20 44L40 10M14 30l10-4M18 22l12 6",
+    "Machine à épaules": "M24 14v28M14 42h20M16 28h16M8 10v10M40 10v10M8 12h8l8 6 8-6h8",
+    "Machine à dos": "M30 6v38M22 44h20M22 14v14M22 20h8M30 10H10v8M14 32h10",
+    "Machine à biceps": "M8 32h12M14 32v12M22 24l12 10M28 30v14M34 34L42 16" + C(42, 13, 3),
+    "Machine à mollets": "M8 44h32M12 44v-6h12v6M30 4v40M14 10h16M20 16v14l-3 8",
+    "Machine abducteurs / adducteurs": "M24 8v18M18 26h12M24 26v16M14 42h20M18 26L6 34M30 26l12 8M4 28v10M44 28v10",
+    "Machine à tractions assistées": "M8 4v40M40 4v40M8 8h32M18 8v6M30 8v6M14 32h20M24 32v8M8 40h32",
+    "Banc à lombaires": "M6 44h36M14 44L30 18M24 14l12 8M10 34l8 4M12 26v10",
+    "Pupitre à biceps": "M8 32h12M14 32v12M22 20l14 14M30 28v16M22 44h16",
+    "Landmine": "M4 44h12M10 44L40 12" + C(33, 19, 7) + "M36 8l8 8",
     "Élastiques": "M14 10c-14 6-6 34 10 32s24-28 8-34-10 8-2 10M14 10c8-4 12 0 8 6",
     "Handgrip": "M12 8c6 0 9 8 12 14 3-6 6-14 12-14M24 22l-9 20M24 22l9 20" + C(24, 22, 5),
     "Tapis": "M6 30h30v8H6zM36 34a6 6 0 1 0 0-12 6 6 0 0 0-6 6v2"

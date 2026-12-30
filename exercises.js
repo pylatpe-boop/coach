@@ -268,6 +268,7 @@ const Exercises = (() => {
     if (k === "kb") return hasKb();
     if (k === "band") return q.bands.length > 0;
     if (k === "db") return Object.values(q.dumbbells).some(n => Number(n) > 0) || has("Haltères réglables");
+    if (e.equip === "Trap bar (hexagonale)") return true;
     if (k === "bar") return ["Barre olympique", "Barre droite standard", "Barre EZ (curl)"].some(has);
     return true;
   }

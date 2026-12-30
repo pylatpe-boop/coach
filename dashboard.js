@@ -35,19 +35,27 @@ const Dashboard = (() => {
 
   function today() {
     if (Session.inProgress() || Session.active()) return `<div class="card hi"><b>Séance en cours</b><button class="main" data-go="session">${Session.inProgress() ? "Reprendre" : "Terminer le bilan"}</button></div>`;
+    const done = sessions().some(s => new Date(s.date).toDateString() === new Date().toDateString()), plan = Agenda.planned();
+    const last = sessions().at(-1), pain = last && last.pain >= 2 ? `<div class="warn">Douleur ${PAIN[last.pain].toLowerCase()} à la dernière séance. Si elle persiste, augmente ou est inhabituelle, reposez-vous et demandez un avis médical.</div>` : "";
+    const other = `<button class="link" data-ag="menu">Choisir une autre séance ›</button>`;
+    const empty = (title, text, strong = true) => `<div class="card hi"><b>${title}</b><span class="muted">${text}</span>${pain}<button class="${strong ? "main" : ""} big" data-ag="menu">${done ? "Faire une autre séance" : "Démarrer"}</button><button data-ag="plan">Planifier une séance</button></div>`;
+    if (done) return empty("Séance du jour faite", "Bravo. Le repos fait aussi partie de l'entraînement.", false);
+    // 1. Une séance planifiée pour aujourd'hui.
+    if (plan) { const r = Agenda.resolve(plan.ref); return `<div class="card hi"><b>Ma séance du jour</b><p>${esc(r.title)}</p><span class="muted">${esc(r.sub)}</span>${pain}
+      <button class="main big" data-ag="go">Démarrer</button><div class="row"><button data-ag="look">Aperçu</button><button data-ag="drop" data-v="${plan.date}">Annuler</button></div>${other}</div>`; }
+    // 2. Un programme en cours.
+    if (Program.next()) return Program.today() + other;
+    // 3. Un objectif par semaine : la séance réglée dans « Créer une séance », les jours prévus.
+    if (!target()) return empty("Prêt à vous entraîner ?", "Choisissez votre séance au moment de commencer, ou planifiez-la.");
     const days = asList(D().availability.days), now = new Date().getDay();
-    const planned = !days.length || days.includes(DAYS[now]);
-    let next = "";
-    for (let k = 1; k <= 7 && !next; k++) if (days.includes(DAYS[(now + k) % 7])) next = DAYS[(now + k) % 7];
-    const done = sessions().some(s => new Date(s.date).toDateString() === new Date().toDateString());
-    const p = Session.proposal(), last = sessions().at(-1), pain = last && last.pain >= 2;
-    const head = done ? "Séance du jour faite" : planned ? "Ma séance du jour" : "Repos prévu aujourd'hui";
-    return `<div class="card hi"><b>${head}</b>
-      <span class="muted">${!planned && next ? `Prochaine séance : ${next.toLowerCase()}. ` : ""}${p.format} · environ ${p.minutes} min</span>
-      <p class="muted">${p.names.join(" · ") || "Aucun exercice."}</p>
-      ${pain ? `<div class="warn">Douleur ${PAIN[last.pain].toLowerCase()} à la dernière séance. Si elle persiste, augmente ou est inhabituelle, reposez-vous et demandez un avis médical.</div>` : ""}
-      <button class="${planned && !done && !pain ? "main" : ""}" data-db="start" ${p.names.length ? "" : "disabled"}>${done || !planned ? "Faire une séance quand même" : "Démarrer"}</button>
-      <button data-db="preview">Aperçu</button><button class="link" data-go="session">Modifier la séance ›</button></div>`;
+    if (days.length && !days.includes(DAYS[now])) {
+      let next = ""; for (let k = 1; k <= 7 && !next; k++) if (days.includes(DAYS[(now + k) % 7])) next = DAYS[(now + k) % 7];
+      return empty("Repos prévu aujourd'hui", `Prochaine séance : ${next.toLowerCase()}.`, false);
+    }
+    const p = Session.proposal();
+    if (!p.names.length) return empty("Prêt à vous entraîner ?", "Choisissez votre séance.");
+    return `<div class="card hi"><b>Ma séance du jour</b><span class="muted">${p.format} · environ ${p.minutes} min</span><p class="muted">${p.names.join(" · ")}</p>${pain}
+      <button class="main big" data-db="start">Démarrer</button><div class="row"><button data-db="preview">Aperçu</button><button data-go="session">Modifier</button></div>${other}</div>`;
   }
 
   const total = s => (s.log || []).reduce((t, x) => t + (Number(x.reps) || 0), 0);
@@ -116,24 +124,27 @@ const Dashboard = (() => {
   }
   const flemmeCard = () => `<button class="card" data-go="flemme"><b>Séance de la flemme</b><span class="muted">${kbs().length ? `5 min · kettlebell proposée : ${suggest().kg} kg` : "Ajoutez une kettlebell dans « Matériel »"}</span></button>`;
 
-  // Tableau de bord : la semaine, la séance du jour, deux chiffres et six raccourcis.
+  // La semaine : un rond par jour, plein si une séance a été faite.
+  function weekCard() {
+    const goal = target(), done = inWeek(0), start = monday(new Date()).getTime(), today = (new Date().getDay() + 6) % 7, s = streak();
+    const days = new Set(sessions().filter(x => monday(x.date).getTime() === start).map(x => (new Date(x.date).getDay() + 6) % 7));
+    const last = sessions().map(volume).filter(v => v > 0).at(-1);
+    const start_ = new Date(start), plans = Agenda.days(), at = i => { const x = new Date(start_); x.setDate(x.getDate() + i); return Agenda.key(x); };
+    return `<button class="card weekly" data-go="progress"><b>Ma semaine</b><span class="days">${["L", "M", "M", "J", "V", "S", "D"].map((t, i) => `<i class="${days.has(i) ? "on" : ""} ${i === today ? "now" : ""} ${plans.includes(at(i)) && !days.has(i) ? "plan" : ""}">${t}</i>`).join("")}</span>
+      <span class="muted">${goal ? `${done} séance${done > 1 ? "s" : ""} sur ${goal}${done >= goal ? " · objectif atteint" : ""}` : `${done} séance${done > 1 ? "s" : ""} cette semaine`}${goal && s > 1 ? ` · ${s} semaines d'affilée` : ""}${last ? `<br>Dernière séance chargée : ${fr(last)} kg soulevés` : ""}</span></button>
+      ${goal ? "" : `<button class="link" data-go="availability">Choisir un objectif par semaine ›</button>`}`;
+  }
+  const askName = () => firstname() || D().noName ? "" : `<div class="card"><label for="home-name"><b>Comment vous appelez-vous ?</b></label><input type="text" id="home-name" maxlength="20" autocomplete="given-name" placeholder="Prénom">
+    <div class="row"><button data-db="noname">Non merci</button><button class="main" data-db="name">Enregistrer</button></div></div>`;
+
+  // Accueil : le mot du coach, la séance du jour, la semaine.
   function home() {
-    const n = Program.next(), done = inWeek(0), goal = target();
-    const programmed = !Session.active() && n;
-    const vols = sessions().map(volume).filter(v => v > 0).slice(-6);
-    const spark = vols.length < 2 ? "" : (() => { const lo = Math.min(...vols), span = Math.max(...vols) - lo || 1;
-      return `<svg viewBox="0 0 130 46" role="img" aria-label="Charge soulevée par séance"><polyline fill="none" stroke="#c6f24e" stroke-width="4" stroke-linecap="round" points="${vols.map((v, i) => `${4 + 122 * i / (vols.length - 1)},${40 - 32 * (v - lo) / span}`).join(" ")}"/></svg>`; })();
-    const tile = (v, t) => `<button class="quick" data-go="${v}">${t}</button>`;
-    return `<div class="title"><h1>Aujourd'hui</h1>${n && !n.finished ? `<span class="muted">Semaine ${n.week} sur ${n.p.weeks}</span>` : ""}</div>
-      ${goal ? `<div class="segments" role="img" aria-label="${done} séance(s) sur ${goal} cette semaine">${Array.from({ length: goal }, (_, i) => `<i class="${i < done ? "on" : ""}"></i>`).join("")}</div>` : ""}
-      ${Settings.reminder()}${Free.active() ? Free.card() : ""}${programmed ? Program.today() : today()}${Free.active() ? "" : Free.card()}
-      <div class="grid">
-        <button class="stat" data-go="${goal ? "progress" : "availability"}"><span>Cette semaine</span><b>${goal ? `${done} / ${goal}` : done}</b><span>${goal ? "séances faites" : "choisir un objectif"}</span></button>
-        <button class="stat" data-go="progress"><span>Charge soulevée</span>${spark}<b>${vols.length ? `${fr(vols.at(-1))} kg` : "—"}</b><span>dernière séance chargée</span></button>
-      </div>
-      <div class="grid">${tile("flemme", "Séance flemme")}${tile("timer", "Chronomètre")}${tile("program", "Mon programme")}${tile("mine", "Mes séances")}${tile("routes", "Parcours kettlebell")}${tile("coach", "Mon coach")}</div>
-      ${Challenge.card()}
-      ${programmed ? `<button class="link" data-go="session">Ma séance sur mesure ›</button>` : ""}`;
+    return `${Coach.greeting()}
+      ${askName()}
+      ${Free.active() ? Free.card() : ""}${today()}
+      ${Agenda.upcoming()}
+      ${weekCard()}
+      ${Challenge.card()}${Settings.reminder()}`;
   }
 
   function records() {
@@ -167,6 +178,8 @@ const Dashboard = (() => {
   }
 
   function click(d) {
+    if (d.db === "noname") { D().noName = true; Store.save(); return render(); }
+    if (d.db === "name") { const v = document.getElementById("home-name").value.trim(); if (!v) return; D().identity.firstname = v; Store.save(); render(); return scrollTo(0, 0); }
     if (d.db === "create") { Session.load(null); origin = view; return go("session"); }
     if (d.db === "state") { state = Number(d.v); chosen = null; }
     else if (d.db === "counts") counts = d.v === "1";

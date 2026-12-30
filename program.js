@@ -165,8 +165,7 @@ const Program = (() => {
       ${light ? `<div class="warn">${n.why}${n.why.includes("douleur") ? " Si elle persiste, augmente ou est inhabituelle, reposez-vous et demandez un avis médical." : ""}</div>` : ""}
       <button class="main" data-pg="start" data-v="${light ? 1 : 0}">${light ? "Démarrer en version allégée" : "Démarrer"}</button>
       ${light ? `<button data-pg="start" data-v="0">Faire la version normale</button>` : ""}
-      <button data-pg="preview" data-v="${light ? 1 : 0}">Aperçu</button>
-      <button class="link" data-go="program">Voir le programme ›</button></div>${proposalCards(n.day.key)}`;
+      <div class="row"><button data-pg="preview" data-v="${light ? 1 : 0}">Aperçu</button><button data-go="program">Programme</button></div></div>${proposalCards(n.day.key)}`;
   }
 
   const tutorial = open => `<details ${open ? "open" : ""}><summary>Comment marche le programme ? (30 secondes)</summary>

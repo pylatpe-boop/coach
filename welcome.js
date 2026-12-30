@@ -16,7 +16,7 @@ const Welcome = (() => {
     ${D().tutorialSeen ? "" : `<button class="link" data-go="backup">J'ai déjà une sauvegarde ›</button>`}`;
   }
   // Les mêmes champs que dans Profil : rien n'est obligatoire.
-  const ASK = { identity: ["sex", "age", "height", "weight", "level"], goals: ["main"], availability: ["sessions", "minutes"] };
+  const ASK = { identity: ["firstname", "sex", "age", "height", "weight", "level"], goals: ["main"], availability: ["sessions", "minutes"] };
   const about = () => `${back("Retour", "welcome")}<h1>Vos informations</h1>
     <p class="muted">Tout est facultatif et reste sur ce téléphone. Vous pourrez les mettre à jour dans Profil.</p>
     ${Object.entries(ASK).map(([key, ids]) => ids.map(id => field(key, FORMS[key][1].find(f => f[0] === id))).join("")).join("")}

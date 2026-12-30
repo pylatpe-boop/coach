@@ -99,7 +99,7 @@ const Timer = (() => {
     const { i, inside } = position(now());
     if (i >= plan.length) {
       running = false; done = true; elapsed = total(plan); release();
-      beep(1320, 0.6); say("Séance terminée, bravo"); render(); return;
+      beep(1320, 0.6); say(hello("Séance terminée, bravo")); render(); return;
     }
     const step = plan[i], left = Math.ceil(step.d - inside);
     if (i !== lastIndex) {

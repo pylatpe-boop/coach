@@ -90,5 +90,5 @@ const Mine = (() => {
     Object.assign(target, { name, format: p.format, values: { ...p.values }, items: p.items.map(i => ({ ...i })) });
     p.editing = target.id; Store.save(); go("mine");
   }
-  return { page, saver, click };
+  return { page, saver, click, launch };
 })();

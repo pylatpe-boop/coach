@@ -4,7 +4,7 @@ const Loads = (() => {
   const DUMBBELLS = [...range(1, 10, 1), 12, 12.5, 14, 15, 16, 17.5, 18, 20, 22.5, 24, 25, 27.5, 30, 32.5, 35, 40, 45, 50];
   const fr = n => String(n).replace(".", ",");
   const kind = e => e.eq || (e.kb ? "kb" : e.band ? "band" : "body");
-  const has = e => ["kb", "db", "bar", "machine"].includes(kind(e)) && e.cat !== "Cardio";
+  const has = e => !e.noload && ["kb", "db", "bar", "machine"].includes(kind(e)) && e.cat !== "Cardio";
   const adjustable = () => Equipment.get().items.includes("Haltères réglables");
   const owned = key => Object.entries(Equipment.get()[key]).filter(([, n]) => Number(n) > 0).map(([w]) => Number(w)).sort((a, b) => a - b);
   // all : toutes les charges d'une salle, sinon celles que l'on possède.

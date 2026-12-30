@@ -490,44 +490,124 @@
   // Les fentes bulgares se comptent jambe par jambe.
   ["dbsplit", "dbsplit1", "bulgare", "kbbulgare"].forEach(id => from(id).sides = true);
 
+  // V40 : lot 5. Textes écrits pour l'application. make : reprend le secours 2D d'un exercice proche.
+  // id | base | nom | muscles | consignes | matériel, options
+  const make = (id, base, cat, eq, name, muscles, how, o = {}) => { const b = from(base); L.push({ ...b, equip: undefined, needs: undefined, sides: undefined, uni: undefined, one: undefined, prop: b.prop, tip: b.tip, ...{
+    id, name, muscles, cat, eq, kb: eq === "kb", band: eq === "band", legs: cat === "Jambes", how: how.split("|"), breath: TEXT[cat][0], posture: TEXT[cat][1], errors: TEXT[cat][2], ...o } }); };
+  const SM = { equip: "Machine Smith (barre guidée)", tip: "Réglez les butées de sécurité avant de charger." }, LM = { equip: "Landmine" };
+  make("smithsquat", "backsquat", "Jambes", "machine", "Squat à la barre guidée (Smith)", "Cuisses, fessiers", "Barre sur le haut du dos, pieds un peu en avant.|Descendez en contrôlant.|Remontez en poussant dans tout le pied.", SM);
+  make("smithbulg", "bulgare", "Jambes", "machine", "Fente bulgare à la barre guidée (Smith)", "Cuisses, fessiers", "Pied arrière sur un banc, barre sur le haut du dos.|Descendez à la verticale.|Poussez sur la jambe avant, puis changez.", { ...SM, sides: true });
+  make("smithbench", "benchpress", "Poussée", "machine", "Développé couché à la barre guidée (Smith)", "Pectoraux, triceps", "Banc placé pour que la barre tombe au milieu de la poitrine.|Descendez jusqu'à effleurer la poitrine.|Repoussez.", SM);
+  make("smithohp", "barseatpress", "Poussée", "machine", "Développé épaules à la barre guidée (Smith)", "Épaules, triceps", "Assis, dossier presque vertical.|Poussez au-dessus de la tête.|Redescendez jusqu'au menton.", SM);
+  make("smithcalf", "barcalf", "Jambes", "machine", "Mollets à la barre guidée (Smith)", "Mollets", "Barre sur le haut du dos.|Montez sur les pointes.|Redescendez lentement.", SM);
+  make("smithhip", "barthrust", "Jambes", "machine", "Hip thrust à la barre guidée (Smith)", "Fessiers, arrière des cuisses", "Haut du dos sur un banc, barre protégée sur les hanches.|Montez le bassin.|Redescendez en contrôlant.", SM);
+  make("hacksquat", "legpress", "Jambes", "machine", "Hack squat", "Cuisses, fessiers", "Dos et épaules contre les coussins, pieds sur le plateau.|Débloquez la sécurité et descendez lentement.|Poussez sans verrouiller les genoux.", { equip: "Hack squat" });
+  make("shouldermach", "barseatpress", "Poussée", "machine", "Développé épaules à la machine", "Épaules, triceps", "Réglez le siège : poignées à hauteur d'épaules.|Poussez vers le haut.|Redescendez sans relâcher.", { equip: "Machine à épaules" });
+  make("inclmach", "chestmachine", "Poussée", "machine", "Développé incliné à la machine", "Haut des pectoraux, épaules, triceps", "Dos calé, poignées en haut de la poitrine.|Poussez vers l'avant et le haut.|Revenez lentement.", { equip: "Machine à pectoraux" });
+  make("rowmach", "cablerow", "Tirage", "machine", "Rowing à la machine, poitrine en appui", "Dos, biceps", "Poitrine contre le coussin.|Tirez les coudes vers l'arrière.|Revenez jusqu'à l'étirement.", { equip: "Machine à dos" });
+  make("highrow", "latpull", "Tirage", "machine", "Tirage haut à la machine", "Grand dorsal, haut du dos, biceps", "Poitrine contre le coussin, bras vers le haut.|Tirez les coudes vers les côtes.|Remontez en contrôlant.", { equip: "Machine à dos" });
+  make("lateralm", "dblateral", "Poussée", "machine", "Élévations latérales à la machine", "Épaules, trapèzes", "Assis, avant-bras contre les coussins.|Montez les coudes à hauteur d'épaules.|Redescendez lentement.", { equip: "Machine à épaules" });
+  make("seatlegcurl", "legext", "Jambes", "machine", "Leg curl assis", "Arrière des cuisses", "Dos calé, boudin derrière les chevilles, cuisses bloquées.|Ramenez les talons sous le siège.|Remontez lentement.", { equip: "Machine à ischio-jambiers" });
+  make("abductor", "legext", "Jambes", "machine", "Machine à abducteurs", "Fessiers, hanches", "Assis, coussins à l'extérieur des genoux.|Écartez les jambes.|Refermez lentement.", { equip: "Machine abducteurs / adducteurs" });
+  make("adductor", "legext", "Jambes", "machine", "Machine à adducteurs", "Adducteurs", "Assis, coussins à l'intérieur des genoux.|Rapprochez les jambes.|Ouvrez lentement, sans forcer l'étirement.", { equip: "Machine abducteurs / adducteurs" });
+  make("bicepsm", "dbseatcurl", "Tirage", "machine", "Curl à la machine", "Biceps, avant-bras", "Bras posés sur le pupitre, coudes face à l'axe.|Montez les poignées.|Redescendez sans claquer la charge.", { equip: "Machine à biceps" });
+  make("barpreacher", "dbseatcurl", "Tirage", "bar", "Curl au pupitre", "Biceps, avant-bras", "Arrière des bras posé sur le pupitre.|Montez la barre sans décoller les bras.|Redescendez presque jusqu'aux bras tendus.", { equip: "Pupitre à biceps" });
+  make("calfmach", "barcalf", "Jambes", "machine", "Mollets debout à la machine", "Mollets", "Épaules sous les coussins, avant des pieds sur la marche.|Montez sur les pointes.|Descendez les talons lentement.", { equip: "Machine à mollets" });
+  make("seatcalfm", "legpresscalf", "Jambes", "machine", "Mollets assis à la machine", "Mollets", "Assis, coussin sur les cuisses, avant des pieds sur la marche.|Montez les talons.|Redescendez lentement.", { equip: "Machine à mollets" });
+  make("dbseatcalf", "legpresscalf", "Jambes", "db", "Mollets assis haltères", "Mollets", "Assis, un haltère posé sur chaque cuisse, avant des pieds surélevé.|Montez les talons.|Redescendez lentement.");
+  make("backext", "sbextension", "Tirage", "machine", "Extension du dos au banc à lombaires", "Bas du dos, fessiers, arrière des cuisses", "Hanches sur le coussin, chevilles calées.|Descendez le buste, dos long.|Remontez jusqu'à l'alignement, pas plus haut.", { equip: "Banc à lombaires", noload: true });
+  make("assistpull", "pullup", "Tirage", "machine", "Tractions assistées à la machine", "Dos, biceps", "Genoux sur le coussin.|Tirez jusqu'au menton au-dessus de la barre.|Redescendez bras presque tendus.", { equip: "Machine à tractions assistées", noload: true, tip: "Plus la charge affichée est grande, plus la machine vous aide : baissez-la pour progresser." });
+  make("cablelat1", "latpull", "Tirage", "machine", "Tirage vertical un bras", "Grand dorsal, biceps", "Assis, une poignée en main, bras tendu vers le haut.|Tirez le coude vers la hanche.|Remontez lentement. Changez de bras.", { equip: "Poulie", sides: true });
+  make("latunder", "latpull", "Tirage", "machine", "Tirage vertical supination", "Grand dorsal, biceps", "Paumes vers vous, mains à largeur d'épaules.|Tirez la barre au haut de la poitrine.|Remontez en contrôlant.", { equip: "Poulie" });
+  make("cablechest", "cablefly", "Poussée", "machine", "Développé debout à la poulie", "Pectoraux, triceps, gainage", "Dos aux poulies, un pied devant, mains à la poitrine.|Poussez devant vous.|Revenez lentement.", { equip: "Poulie" });
+  make("cablerdl", "barrdl", "Jambes", "machine", "Soulevé de terre roumain à la poulie", "Arrière des cuisses, fessiers", "Face à la poulie basse, barre en mains.|Reculez les hanches, dos plat.|Redressez-vous en serrant les fessiers.", { equip: "Poulie" });
+  make("cableabd", "sidelegraise", "Jambes", "machine", "Abduction de hanche à la poulie", "Fessiers, hanches", "Sangle à la cheville la plus loin de la poulie.|Écartez la jambe sans pencher le buste.|Revenez lentement. Changez de côté.", { equip: "Poulie", sides: true });
+  make("cablepush1", "cablepush", "Poussée", "machine", "Extension triceps un bras à la poulie", "Triceps", "Une poignée en main, coude au corps.|Tendez le bras vers le bas.|Remontez lentement. Changez de bras.", { equip: "Poulie", sides: true });
+  make("bayesian", "cablecurl", "Tirage", "machine", "Curl bras en arrière à la poulie", "Biceps", "Dos à la poulie basse, bras légèrement en arrière.|Montez la main sans avancer le coude.|Redescendez jusqu'à l'étirement. Changez de bras.", { equip: "Poulie", sides: true });
+  make("lmpress", "dbonepress", "Poussée", "bar", "Développé landmine un bras", "Épaules, haut des pectoraux, triceps", "Bout de la barre à l'épaule, un pied devant.|Poussez vers le haut et l'avant.|Ramenez à l'épaule. Changez de bras.", { ...LM, sides: true });
+  make("lmsquat", "goblet", "Jambes", "bar", "Squat landmine", "Cuisses, fessiers, gainage", "Bout de la barre tenu contre la poitrine.|Descendez buste droit.|Remontez en poussant dans le sol.", LM);
+  make("tbar", "barrow", "Tirage", "bar", "Rowing barre en T (landmine)", "Dos, biceps", "Barre entre les jambes, dos plat.|Tirez vers le ventre.|Redescendez en contrôlant.", LM);
+  make("lmrow", "dbonerow", "Tirage", "bar", "Rowing landmine un bras", "Dos, biceps", "À côté du bout de la barre, main libre sur la cuisse.|Tirez vers la hanche.|Redescendez. Changez de bras.", { ...LM, sides: true });
+  make("trapdl", "deadlift", "Jambes", "bar", "Soulevé de terre barre hexagonale", "Fessiers, cuisses, arrière des cuisses, dos", "Au centre de la barre, poignées sur les côtés.|Dos plat, poussez le sol.|Redescendez en reculant les hanches.", { equip: "Trap bar (hexagonale)" });
+  make("barbox", "backsquat", "Jambes", "bar", "Squat sur box à la barre", "Cuisses, fessiers", "Box derrière vous, barre sur le haut du dos.|Reculez les hanches et touchez la box sans vous relâcher.|Remontez.", { equip: "Box (caisson)" });
+  make("sitstand", "squat", "Jambes", "body", "Assis-debout", "Cuisses, fessiers", "Devant une chaise stable.|Asseyez-vous lentement.|Relevez-vous sans élan ni appui des mains.");
+  make("dbthrust", "barthrust", "Jambes", "db", "Hip thrust haltère", "Fessiers, arrière des cuisses", "Haut du dos sur un banc, haltère sur les hanches.|Montez le bassin.|Redescendez en contrôlant.");
+  make("dbfarmer", "kbfarmer", "Tronc", "db", "Marche du fermier haltères", "Gainage, poigne, trapèzes", "Un haltère dans chaque main.|Marchez à petits pas, épaules basses.|Gardez le buste droit.");
+  make("kbsuitcase", "dbsuitcase", "Tronc", "kb", "Marche de la valise kettlebell", "Obliques, gainage, poigne", "Une kettlebell d'un seul côté.|Marchez sans pencher.|Changez de main.");
+  make("dbfrontsquat", "kbfrontsquat", "Jambes", "db", "Front squat haltères", "Cuisses, gainage", "Un haltère sur chaque épaule.|Descendez, buste droit.|Remontez.");
+  make("dbonerdl", "kbonerdl", "Jambes", "db", "Soulevé de terre sur une jambe haltère", "Fessiers, arrière des cuisses, équilibre", "Haltère en main, en appui sur une jambe.|Penchez-vous, la jambe libre monte derrière.|Redressez-vous. Changez de côté.", { sides: true });
+  make("dbseatlat", "dblateral", "Poussée", "db", "Élévations latérales assis", "Épaules, trapèzes", "Assis au bord d'un banc, dos droit.|Montez les bras à hauteur d'épaules.|Redescendez lentement.");
+  make("dbchestfly", "dbrear", "Tirage", "db", "Oiseau sur banc incliné", "Arrière des épaules, haut du dos", "Poitrine sur un banc incliné.|Ouvrez les bras sur les côtés.|Refermez lentement.", { equip: "Banc inclinable" });
+  make("kbrack", "kbfarmer", "Tronc", "kb", "Marche kettlebells aux épaules", "Gainage, épaules", "Une kettlebell posée à chaque épaule.|Marchez, coudes au corps.|Respirez sans cambrer.", { twoLoads: true });
+  make("kboverwalk", "kbfarmer", "Tronc", "kb", "Marche bras tendu au-dessus de la tête", "Épaules, gainage", "Une kettlebell bras tendu vers le haut.|Marchez, côtes basses.|Changez de bras.", { tip: "Charge légère. Gardez un espace dégagé autour de vous." });
+  make("bandbridge", "bridge", "Jambes", "band", "Pont fessier avec élastique", "Fessiers, arrière des cuisses", "Élastique court au-dessus des genoux.|Montez le bassin en poussant les genoux vers l'extérieur.|Redescendez.");
+  make("bandpullup", "pullup", "Tirage", "band", "Tractions avec élastique", "Dos, biceps", "Élastique noué à la barre, un genou dedans.|Tirez jusqu'au menton au-dessus de la barre.|Redescendez en contrôlant.", { needs: "Barre de traction", prop: "bar", tip: "Vérifiez l'élastique et le nœud avant chaque série." });
+  make("bandrear", "dbrear", "Tirage", "band", "Oiseau à l'élastique", "Arrière des épaules, haut du dos", "Élastique sous les pieds, buste penché.|Ouvrez les bras.|Refermez lentement.");
+  make("bandrow2", "barrow", "Tirage", "band", "Rowing penché à l'élastique", "Dos, biceps", "Élastique sous les pieds, dos plat.|Tirez les coudes vers l'arrière.|Redescendez lentement.");
+  make("bandtri", "triceps", "Poussée", "band", "Extension nuque à l'élastique", "Triceps", "Élastique coincé sous le pied arrière.|Tendez les bras vers le haut, coudes près de la tête.|Redescendez lentement.");
+  make("bandwalk", "wallsit", "Jambes", "band", "Pas latéraux avec élastique", "Fessiers, hanches", "Élastique court au-dessus des genoux, jambes fléchies.|Faites des pas de côté sans relâcher l'élastique.|Revenez dans l'autre sens.", { hold: undefined });
+  make("clamshell", "sideplank", "Jambes", "body", "Ouverture de hanche sur le côté (clamshell)", "Fessiers, hanches", "Allongé sur le côté, genoux pliés, pieds joints.|Ouvrez le genou du dessus sans rouler en arrière.|Refermez. Changez de côté.", { hold: undefined, sides: true });
+  make("frogpump", "bridge", "Jambes", "body", "Pont fessier pieds joints (frog pump)", "Fessiers", "Sur le dos, plantes de pieds jointes, genoux ouverts.|Montez le bassin.|Redescendez sans vous reposer.");
+  make("stepcalf", "calf", "Jambes", "body", "Mollets sur une marche", "Mollets", "Avant des pieds sur une marche, mains au mur.|Montez sur les pointes.|Descendez les talons sous la marche.");
+  make("kneeplank", "plank", "Tronc", "body", "Planche sur les genoux", "Abdominaux, épaules", "Avant-bras au sol, coudes sous les épaules.|Alignez épaules, bassin et genoux.|Tenez en respirant.", { hold: true });
+  make("slidecurl", "bridge", "Jambes", "body", "Leg curl glissé au sol", "Arrière des cuisses, fessiers", "Talons sur une serviette, bassin levé.|Laissez glisser les talons.|Ramenez-les sans poser le bassin.");
+  make("beartap", "shouldertap", "Tronc", "body", "Position de l'ours, touche d'épaule", "Abdominaux, épaules", "À quatre pattes, genoux décollés.|Touchez l'épaule opposée.|Alternez, bassin immobile.");
+  make("inclclimb", "climber", "Tronc", "body", "Mountain climber mains surélevées", "Abdominaux, cuisses, cardio", "Mains sur un support stable.|Ramenez un genou vers la poitrine.|Alternez.");
+  make("elliptical", "bike", "Cardio", "machine", "Vélo elliptique", "Cardio, cuisses, fessiers", "Pieds à plat, poignées en mains.|Poussez et tirez de façon fluide.|Gardez le buste droit.", { equip: "Vélo elliptique" });
+  make("airbike", "bike", "Cardio", "machine", "Air bike", "Cardio, cuisses, épaules", "Réglez la selle à hauteur de hanche.|Pédalez en poussant et tirant les bras.|Dosez l'effort : la résistance suit votre vitesse.", { equip: "Air bike" });
+  make("walk", "treadmill", "Cardio", "machine", "Marche rapide sur tapis", "Cardio, mollets, fessiers", "Commencez lentement, puis accélérez.|Marchez à grands pas naturels.|Une légère pente augmente l'effort.", { equip: "Tapis de course" });
+  make("walklunge", "revlunge", "Jambes", "body", "Fentes marchées", "Cuisses, fessiers, équilibre", "Faites un grand pas devant et descendez.|Poussez sur le pied avant pour avancer.|Enchaînez avec l'autre jambe.");
+  make("dbwalklunge", "revlunge", "Jambes", "db", "Fentes marchées haltères", "Cuisses, fessiers, équilibre", "Un haltère dans chaque main.|Faites un grand pas devant et descendez.|Avancez et changez de jambe.");
+
   // Familles : un même mouvement, une seule fiche. Chaque version (id) garde ses charges et son historique.
   // nom | id Matériel[/Exécution], ...
-  const PDC = "Poids du corps", KB = "Kettlebell", DB = "Haltères", BAR = "Barre", EL = "Élastique", PO = "Poulie", MA = "Machine", SB = "Swiss ball";
+  const PDC = "Poids du corps", KB = "Kettlebell", DB = "Haltères", BAR = "Barre", EL = "Élastique", PO = "Poulie", MA = "Machine", SB = "Swiss ball", SG = "Barre guidée", LA = "Landmine";
   Exercises.families = [
-    ["Squat", ["squat", PDC], ["goblet", KB], ["dbsquat", DB], ["backsquat", BAR], ["bandsquat", EL]],
-    ["Front squat", ["frontsquat", BAR], ["kbfrontsquat", KB]],
+    ["Squat", ["squat", PDC], ["goblet", KB], ["dbsquat", DB], ["backsquat", BAR], ["bandsquat", EL], ["smithsquat", SG], ["lmsquat", LA]],
+    ["Front squat", ["frontsquat", BAR], ["kbfrontsquat", KB], ["dbfrontsquat", DB]],
     ["Squat sumo", ["sumosquat", PDC], ["dbsumo", DB]],
     ["Squat fendu", ["splitsquat", PDC], ["barsplit", BAR]],
     ["Squat avec pause", ["pausesquat", PDC], ["pausebacksquat", BAR]],
     ["Fente arrière", ["lunge", PDC], ["kblunge", KB], ["dblunge", DB], ["barlunge", BAR]],
     ["Fente latérale", ["sidelunge", PDC], ["dbsidelunge", DB]],
-    ["Fente bulgare", ["bulgare", PDC], ["kbbulgare", KB], ["dbsplit", DB, "Deux haltères"], ["dbsplit1", DB, "Un haltère"]],
+    ["Fente bulgare", ["bulgare", PDC], ["kbbulgare", KB], ["dbsplit", DB, "Deux haltères"], ["dbsplit1", DB, "Un haltère"], ["smithbulg", SG]],
     ["Montée sur banc", ["stepup", PDC], ["dbstepup", DB]],
-    ["Soulevé de terre", ["deadlift", KB], ["bardl", BAR]],
-    ["Soulevé de terre roumain", ["kbrdl", KB], ["dbrdl", DB], ["barrdl", BAR]],
+    ["Soulevé de terre", ["deadlift", KB], ["bardl", BAR], ["trapdl", "Barre hexagonale"]],
+    ["Soulevé de terre roumain", ["kbrdl", KB], ["dbrdl", DB], ["barrdl", BAR], ["cablerdl", PO]],
+    ["Soulevé de terre sur une jambe", ["kbonerdl", KB], ["dbonerdl", DB]],
+    ["Squat sur box ou chaise", ["sitstand", PDC], ["barbox", BAR]],
+    ["Pont fessier", ["bridge", PDC], ["bandbridge", EL]],
+    ["Fentes marchées", ["walklunge", PDC], ["dbwalklunge", DB]],
+    ["Abduction de hanche debout", ["sidelegraise", PDC], ["cableabd", PO]],
     ["Soulevé de terre sumo", ["kbsumodl", KB], ["barsumo", BAR]],
     ["Good morning", ["goodmorning", PDC], ["barmorning", BAR]],
-    ["Hip thrust", ["hipthrust", PDC], ["barthrust", BAR]],
-    ["Leg curl", ["legcurl", MA], ["sblegcurl", SB]],
+    ["Hip thrust", ["hipthrust", PDC], ["dbthrust", DB], ["barthrust", BAR], ["smithhip", SG]],
+    ["Leg curl", ["legcurl", MA, "Allongé"], ["seatlegcurl", MA, "Assis"], ["slidecurl", PDC], ["sblegcurl", SB]],
     ["Leg extension", ["legext", MA, "Deux jambes"], ["legext1", MA, "Une jambe"]],
     ["Presse à cuisses", ["legpress", MA, "Deux jambes"], ["legpressone", MA, "Une jambe"]],
-    ["Mollets", ["calf", PDC, "Deux jambes"], ["calf1", PDC, "Une jambe"], ["dbcalf", DB, "Deux jambes"], ["dbcalf1", DB, "Une jambe"], ["barcalf", BAR], ["legpresscalf", "Presse", "Deux jambes"], ["legpresscalf1", "Presse", "Une jambe"]],
+    ["Mollets", ["calf", PDC, "Deux jambes"], ["calf1", PDC, "Une jambe"], ["stepcalf", PDC, "Sur une marche"], ["dbcalf", DB, "Deux jambes"], ["dbcalf1", DB, "Une jambe"], ["barcalf", BAR], ["legpresscalf", "Presse", "Deux jambes"], ["legpresscalf1", "Presse", "Une jambe"], ["calfmach", MA], ["smithcalf", SG]],
+    ["Mollets assis", ["dbseatcalf", DB], ["seatcalfm", MA]],
     ["Extension de hanche", ["backkick", PDC], ["cablekick", PO]],
     ["Pompes", ["pushup", PDC], ["bandpushup", EL], ["sbpushup", SB]],
     ["Développé épaules", ["press", KB, "Un bras"], ["kbpress2", KB, "Deux mains"], ["dbpress", DB, "Deux bras"], ["dbonepress", DB, "Un bras"], ["ohp", BAR], ["bandoverhead", EL]],
-    ["Développé épaules assis", ["dbseatpress", DB], ["barseatpress", BAR]],
+    ["Développé épaules assis", ["dbseatpress", DB], ["barseatpress", BAR], ["shouldermach", MA], ["smithohp", SG]],
     ["Push press", ["kbpushpress", KB], ["pushpressbar", BAR]],
     ["Thruster", ["thruster", KB], ["dbthruster", DB]],
-    ["Développé couché", ["dbbench", DB], ["benchpress", BAR], ["chestmachine", MA]],
-    ["Développé incliné", ["dbincline", DB], ["barincline", BAR]],
+    ["Développé couché", ["dbbench", DB], ["benchpress", BAR], ["chestmachine", MA], ["smithbench", SG], ["cablechest", PO]],
+    ["Développé incliné", ["dbincline", DB], ["barincline", BAR], ["inclmach", MA]],
     ["Développé au sol", ["floorpress", KB], ["dbfloor", DB], ["barfloor", BAR]],
-    ["Élévations latérales", ["dblateral", DB], ["bandlateral", EL], ["cablelateral", PO]],
+    ["Élévations latérales", ["dblateral", DB, "Debout"], ["dbseatlat", DB, "Assis"], ["bandlateral", EL], ["cablelateral", PO], ["lateralm", MA]],
     ["Élévations frontales", ["dbfront", DB], ["barfront", BAR], ["bandfront", EL], ["cablefrontraise", PO]],
     ["Écarté pectoraux", ["dbfly", DB], ["bandfly", EL], ["cablefly", PO, "Poulie haute"], ["cableflylow", PO, "Poulie basse"], ["pecdeck", MA]],
-    ["Extension triceps nuque", ["triceps", KB], ["dboverext", DB], ["cableoverext", PO]],
+    ["Extension triceps nuque", ["triceps", KB], ["dboverext", DB], ["bandtri", EL], ["cableoverext", PO]],
     ["Extension triceps couché", ["dbskull", DB], ["barskull", BAR]],
-    ["Extension triceps vers le bas", ["pushdown", EL], ["cablepush", PO]],
-    ["Planche", ["plank", PDC], ["sbplank", SB]],
+    ["Extension triceps vers le bas", ["pushdown", EL], ["cablepush", PO, "Deux bras"], ["cablepush1", PO, "Un bras"]],
+    ["Planche", ["plank", PDC, "Complète"], ["kneeplank", PDC, "Sur les genoux"], ["sbplank", SB]],
+    ["Mountain climber", ["climber", PDC, "Au sol"], ["inclclimb", PDC, "Mains surélevées"]],
+    ["Marche du fermier", ["kbfarmer", KB], ["dbfarmer", DB]],
+    ["Marche de la valise", ["kbsuitcase", KB], ["dbsuitcase", DB]],
+    ["Curl au pupitre", ["barpreacher", BAR], ["bicepsm", MA]],
+    ["Tractions pronation", ["pullup", PDC], ["bandpullup", EL], ["assistpull", MA]],
     ["Crunch", ["crunch", PDC], ["sbcrunch", SB], ["cablecrunch", PO]],
     ["Relevé de buste", ["situp", PDC], ["wbsitup", "Wall ball"]],
     ["Rotation russe", ["russian", PDC], ["kbrussian", KB], ["wbtwist", "Wall ball"]],
@@ -535,15 +615,15 @@
     ["Presse Pallof", ["pallof", EL], ["cablepallof", PO]],
     ["Curl", ["kbcurl", KB, "Un bras"], ["curl2", KB, "Deux mains"], ["dbcurl", DB], ["barcurl", BAR], ["bandcurl", EL], ["cablecurl", PO]],
     ["Curl marteau", ["hammer", DB], ["bandhammer", EL], ["cablehammer", PO]],
-    ["Rowing buste penché", ["kbrow2", KB], ["dbrow", DB], ["barrow", BAR]],
-    ["Rowing un bras", ["row", KB], ["dbonerow", DB], ["cableonerow", PO]],
-    ["Tirage horizontal", ["bandrow", EL], ["cablerow", PO]],
-    ["Tirage vertical", ["bandpulldown", EL], ["latpull", PO, "Prise large"], ["cableclose", PO, "Prise serrée"]],
+    ["Rowing buste penché", ["kbrow2", KB], ["dbrow", DB], ["barrow", BAR], ["bandrow2", EL], ["tbar", LA]],
+    ["Rowing un bras", ["row", KB], ["dbonerow", DB], ["cableonerow", PO], ["lmrow", LA]],
+    ["Tirage horizontal", ["bandrow", EL], ["cablerow", PO], ["rowmach", MA]],
+    ["Tirage vertical", ["bandpulldown", EL], ["latpull", PO, "Prise large"], ["cableclose", PO, "Prise serrée"], ["latunder", PO, "Prise supination"], ["cablelat1", PO, "Un bras"], ["highrow", MA]],
     ["Shrugs", ["dbshrug", DB], ["barshrug", BAR]],
     ["Tirage menton", ["kbupright", KB], ["dbupright", DB], ["barupright", BAR], ["cableupright", PO]],
     ["Pull-over allongé", ["pullover", KB], ["dbpullover", DB], ["barpullover", BAR]],
     ["Face pull", ["facepull", EL], ["cablefacepull", PO]],
-    ["Oiseau", ["dbrear", DB], ["cablerear", PO], ["reversepec", MA]]
+    ["Oiseau", ["dbrear", DB, "Debout"], ["dbchestfly", DB, "Sur banc"], ["bandrear", EL], ["cablerear", PO], ["reversepec", MA]]
   ].map(([name, ...list]) => ({ key: list[0][0], name, list: list.map(([id, gear, mode]) => ({ id, gear, mode })) }));
   Exercises.families.forEach(f => f.list.forEach(m => { from(m.id).family = f; }));
 })();

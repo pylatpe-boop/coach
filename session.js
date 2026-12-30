@@ -136,7 +136,7 @@ const Session = (() => {
     const l = live();
     interrupted = interrupted && l.steps.slice(l.i).some(s => s.type !== "cool");
     l.ended = Date.now(); l.since = null; l.interrupted = interrupted; release();
-    if (!interrupted) { Timer.beep(1320, 0.6); Timer.say("Séance terminée, bravo"); } else Timer.hush();
+    if (!interrupted) { Timer.beep(1320, 0.6); Timer.say(hello("Séance terminée, bravo")); } else Timer.hush();
     Store.save();
   }
   function record(extra) {

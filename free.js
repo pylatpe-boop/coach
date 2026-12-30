@@ -163,7 +163,7 @@ const Free = (() => {
     if (!x) return library();
     const e = ex(x.id), next = e.uni ? (x.side === "D" ? "G" : "D") : null;
     const resting = f.restEnd && left();
-    return `${back("Quitter (la séance reste en cours)")}
+    return `${back("Quitter (la séance reste en cours)", "home")}
       <div class="center"><div class="phase rest">${resting ? "Repos" : "Repos terminé"}</div><div id="fr-time" class="rest">${clock(left())}</div>
       <p class="muted"><span class="ok">Série enregistrée</span> · ${e.name} · ${text(x)}</p></div>
       <div class="fr-three"><button data-fr="add" data-v="15">+ 15 s</button><button data-fr="add" data-v="30">+ 30 s</button><button data-fr="skip" ${resting ? "" : "disabled"}>Passer</button></div>

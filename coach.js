@@ -46,8 +46,11 @@ const Coach = (() => {
     return out;
   }
   const card = () => { const [title, text] = messages()[0]; return `<button class="card coach" data-go="coach"><b>Mon coach · ${title}</b><span class="muted">${text}</span></button>`; };
-  const page = () => `${back()}<h1>Mon coach</h1>${messages().map(([t, m]) => `<div class="card"><b>${t}</b><p>${m}</p></div>`).join("")}
+  const page = () => `${back()}<h1>Mon coach</h1>${firstname() ? `<p class="muted">Pour vous, ${esc(firstname())}.</p>` : ""}${messages().map(([t, m]) => `<div class="card"><b>${t}</b><p>${m}</p></div>`).join("")}
     <details><summary>D'où viennent ces messages ? (20 secondes)</summary><p>De règles simples appliquées à vos séances : régularité, effort, douleur, records et équilibre.</p><p>Ce n'est ni une intelligence artificielle ni un avis médical, et rien ne sort de votre téléphone.</p></details>`;
-  const after = () => { const [title, text] = messages()[0]; return `<div class="card coach"><b>Le mot du coach · ${title}</b><p>${text}</p></div>`; };
-  return { card, page, after, messages };
+  // Phrase d'accueil : le bonjour, puis le message du moment.
+  const greeting = () => { const [title, text] = messages()[0], h = new Date().getHours();
+    return `<h1 class="hello">${h >= 18 || h < 4 ? "Bonsoir" : "Bonjour"}${firstname() ? ` ${esc(firstname())}` : ""}</h1><button class="say" data-go="coach"><b>${title}.</b> ${text} <span>›</span></button>`; };
+  const after = () => { const [title, text] = messages()[0]; return `<div class="card coach"><b>Le mot du coach · ${title}</b><p>${firstname() ? `${esc(firstname())}, ${text[0].toLowerCase()}${text.slice(1)}` : text}</p></div>`; };
+  return { greeting, card, page, after, messages };
 })();

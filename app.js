@@ -45,19 +45,31 @@ function due() {
 const fmt = iso => new Date(iso).toLocaleDateString("fr-FR");
 const back = (label = "Retour", action = SHARED.includes(view) ? origin : !D().tutorialSeen && (view === "equipment" || view === "backup") ? (view === "equipment" ? "about" : "welcome") : PARENT[view] || "home") => `<button class="link" data-go="${action}">‹ ${label}</button>`;
 
+// Prénom choisi dans le profil ; vide si non renseigné.
+const firstname = () => String(D().identity.firstname || "").trim().slice(0, 20);
+const hello = text => firstname() ? `${text} ${firstname()}` : text;
+const GLYPHS = {
+  free: "M12 5v14M5 12h14", ready: "M5 7h14M5 12h14M5 17h9", flemme: "M8.5 9c-2-7 9-7 7 0M12 9a6 6 0 1 0 .01 0", routes: "M5 19c0-6 14-4 14-10M5 19h.01M19 5v4h-4", create: "M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3",
+  mine: "M7 4h10v16l-5-4-5 4z", program: "M5 6h14v14H5zM5 10h14M9 3v4M15 3v4", challenge: "M7 4h10v5a5 5 0 0 1-10 0zM12 14v4M8 20h8", power: "M3 12h18M6 8v8M9 6v12M15 6v12M18 8v8", exercises: "M11 4a7 7 0 1 0 .01 0M16 16l4 4", timer: "M12 6a7 7 0 1 0 .01 0M12 9v4l3 2M10 3h4" };
+const tile = (v, title, sub, attr = `data-go="${v}"`) => `<button class="tile" ${attr}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GLYPHS[v]}"/></svg><b>${title}</b><span>${sub}</span></button>`;
 function seances() {
-  const card = (v, title, sub) => `<button class="card" data-go="${v}"><b>${title}</b><span class="muted">${sub}</span></button>`;
-  return `<h1>Séances</h1><button class="main big" data-db="create">Créer une séance</button>
-  ${Free.card()}
-  ${card("ready", "Séances prêtes", "Push, pull, jambes et par zone")}
-  ${card("program", "Mon programme", "Cycle de 4, 6 ou 8 semaines")}
-  ${card("mine", "Mes séances", "Vos séances enregistrées")}
-  ${card("flemme", "Séance de la flemme", "Courte, avec une kettlebell")}
-  ${card("challenge", "Défis pompes", "Objectif progressif ou cumul du jour")}
-  ${card("power", "Powerlifting", "Squat, développé couché, soulevé de terre")}
-  ${card("routes", "Parcours kettlebell", "Tour complet et cinq séances prêtes")}
-  ${card("exercises", "Bibliothèque d'exercices", "Animations et consignes")}
-  ${card("timer", "Chronomètre", "Tours, effort et repos")}`;
+  return `<h1>Séances</h1>
+  ${Free.active() ? Free.card() : ""}
+  <h2>S'entraîner maintenant</h2><div class="tiles">
+    ${Free.active() ? "" : tile("free", "Séance libre", "Au fur et à mesure")}
+    ${tile("ready", "Séances prêtes", "Push, pull, jambes, zones")}
+    ${tile("flemme", "Séance flemme", "Courte, une kettlebell")}
+    ${tile("routes", "Parcours kettlebell", "Tour complet et 5 séances")}</div>
+  <h2>Mes séances</h2><div class="tiles">
+    ${tile("create", "Créer une séance", "Exercices et réglages", 'data-db="create"')}
+    ${tile("mine", "Mes séances", "Vos séances enregistrées")}
+    ${tile("program", "Mon programme", "4, 6 ou 8 semaines")}</div>
+  <h2>Défis et force</h2><div class="tiles">
+    ${tile("challenge", "Défis pompes", "Objectif ou cumul du jour")}
+    ${tile("power", "Powerlifting", "Squat, couché, terre")}</div>
+  <h2>Outils</h2><div class="tiles">
+    ${tile("exercises", "Bibliothèque", "Animations et consignes")}
+    ${tile("timer", "Chronomètre", "Tours, effort, repos")}</div>`;
 }
 
 function profile() {
@@ -69,7 +81,7 @@ function profile() {
   <p class="muted">Vos données restent sur cet appareil.</p>
   ${HEALTH ? card("health", "Santé et limitations", health) : ""}
   ${HEALTH && c && Rules.needsDoctor(c.answers) ? `<div class="warn">Votre dernier bilan signale une douleur forte ou en aggravation. Demandez un avis médical avant de vous entraîner.</div>` : ""}
-  ${card("identity", "Identité sportive", [id.age && `${esc(id.age)} ans`, id.height && `${esc(id.height)} cm`, id.weight && `${esc(String(id.weight).replace(".", ","))} kg`].filter(Boolean).join(" · ") || "Âge, taille, poids, niveau")}
+  ${card("identity", "Identité sportive", [esc(firstname()), id.age && `${esc(id.age)} ans`, id.height && `${esc(id.height)} cm`, id.weight && `${esc(String(id.weight).replace(".", ","))} kg`].filter(Boolean).join(" · ") || "Prénom, âge, taille, poids, niveau")}
   ${card("goals", "Objectifs", esc(asList(D().goals.main).join(", ")) || "Recomposition, muscle, objectifs intermédiaires")}
   ${card("availability", "Disponibilités", av.sessions ? `${esc(av.sessions)} séance(s) par semaine` : "Jours, durée, contraintes")}
   ${card("equipment", "Matériel", Equipment.count() ? `${Equipment.count()} élément(s)` : "Kettlebells, élastiques, accessoires")}
@@ -85,13 +97,14 @@ const SHARED = ["mine", "routes", "program", "flemme", "timer", "session", "exer
 const PARENT = { free: "home", welcome: "profile", about: "welcome", identity: "profile", goals: "profile", availability: "profile", equipment: "profile", backup: "profile", flemme: "home", mine: "home", settings: "profile", coach: "home", challenge: "seances", power: "seances", ready: "seances", routes: "home", program: "home", health: "profile", history: "progress" };
 const nav = () => {
   if (!D().tutorialSeen || view === "welcome" || view === "about" || view === "tutorial" || view === "question" || view === "recap" || (view === "session" && Session.inProgress())) return "";
-  const tab = TABS.some(t => t[0] === view) ? view : SHARED.includes(view) ? origin : PARENT[view] || "home";
+  const raw = TABS.some(t => t[0] === view) || view === "choose" ? view : SHARED.includes(view) ? origin : PARENT[view] || "home", tab = raw === "choose" ? Agenda.origin() : raw;
   return `<nav>${TABS.map(([v, t]) => `<button data-go="${v}" ${tab === v ? 'aria-current="page"' : ""}>${t}</button>`).join("")}</nav>`;
 };
 
 const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => String(a + i));
 const FORMS = {
   identity: ["Identité sportive", [
+    ["firstname", "Prénom (facultatif)", "text"],
     ["sex", "Sexe", "one", ["Homme", "Femme", "Non précisé"]],
     ["age", "Âge", "select", range(16, 99)],
     ["height", "Taille (cm)", "select", range(140, 210)],
@@ -117,6 +130,7 @@ function form(key) {
 function field(key, [id, label, type, options]) {
     const v = D()[key][id];
     if (type === "area") return `<div><label for="${id}">${label}</label><textarea id="${id}" data-form="${key}" rows="3">${esc(v)}</textarea></div>`;
+    if (type === "text") return `<div><label for="${id}">${label}</label><input type="text" id="${id}" data-form="${key}" maxlength="20" autocomplete="given-name" value="${esc(v)}"></div>`;
     if (type === "kg") {
       // Deux listes : les kilos puis la décimale, pour saisir à 0,1 kg près.
       const n = parseFloat(String(v ?? "").replace(",", ".")), has = Number.isFinite(n), tenths = has ? Math.round(n * 10) : 0;
@@ -181,7 +195,7 @@ let shown = 0;
 const past = () => { const b = D().checkups[shown]; return `${back("Retour à la santé", "health")}<h1>Bilan du ${fmt(b.date)}</h1>${summary(b.answers)}`; };
 
 function backup() {
-  return `${back()}<h1>Sauvegarde</h1><p class="muted">Version 39</p>
+  return `${back()}<h1>Sauvegarde</h1><p class="muted">Version 41</p>
   <p>Exportez un fichier pour ne pas perdre vos données.</p>
   <div class="warn">Ce fichier contient vos données personnelles et n'est pas chiffré. Rangez-le dans un endroit privé et ne le mettez jamais sur GitHub.</div>
   <button class="main" data-act="export">Exporter mes données</button>
@@ -190,16 +204,17 @@ function backup() {
 }
 
 const SLIDES = [
-  ["Quatre onglets", "Aujourd'hui : le résumé et la séance du jour. Séances : tout pour s'entraîner. Progrès : vos mesures. Profil : vos informations."],
+  ["Quatre onglets", "Aujourd'hui : votre séance et votre semaine. Séances : tout pour s'entraîner. Progrès : vos mesures. Profil : vos informations."],
+  ["Votre séance du jour", "Elle se remplit avec un programme, un objectif par semaine ou une séance planifiée. Sinon, « Démarrer » vous laisse choisir."],
   ...(HEALTH ? [["La santé d'abord", "Répondez aux 10 questions, vérifiez le récapitulatif, puis validez. Une zone non clarifiée reste exclue."]] : []),
   ["Votre matériel", "Ouvrez « Matériel » et ajoutez ce que vous possédez avec les boutons."],
   ["Vos charges", "Sur les exercices avec kettlebell, haltères, barre ou machine, choisissez les kilos. La dernière charge est reproposée."],
   ["Le chronomètre", "Réglez tours, effort et repos, puis Démarrer. Gardez l'application affichée."],
-  ["Le programme", "Depuis Aujourd'hui, créez un cycle de 4, 6 ou 8 semaines, à la maison ou en salle. La prochaine séance vous attend à l'accueil."],
-  ["Parcours kettlebell", "Cinq séances prêtes de 20 à 30 minutes, à lancer depuis Aujourd'hui."],
+  ["Le programme", "Depuis Séances, créez un cycle de 4, 6 ou 8 semaines, à la maison ou en salle. La prochaine séance vous attend à l'accueil."],
+  ["Parcours kettlebell", "Un tour complet et cinq séances prêtes, à lancer depuis Séances."],
   ["Mon coach et vos progrès", "Le coach commente vos séances sur Aujourd'hui. L'analyse détaillée est dans Progrès."],
   ["Échauffement", "Il précède chaque séance et un retour au calme la termine. Les deux se désactivent ou se passent."],
-  ["Mes séances et Réglages", "Enregistrez vos propres séances depuis Aujourd'hui. Le son, les durées et le rappel de sauvegarde sont dans Profil, Réglages."],
+  ["Mes séances et Réglages", "Enregistrez vos propres séances depuis Séances. Le son, les durées et le rappel de sauvegarde sont dans Profil, Réglages."],
   ["La séance guidée", "Choisissez un format et une séance, modifiez la liste, puis Démarrer. « Passer » remplace un exercice."],
   ["Séance libre", "Depuis Aujourd'hui, construisez votre séance en vous entraînant : choisissez un exercice, validez vos séries, et comparez avec vos dernières performances."],
   ["Les exercices", "Dans Séances, ouvrez « Bibliothèque » : animation, ralenti, étape par étape et consignes."],
@@ -211,7 +226,7 @@ const tutorial = () => `<p class="muted">Tutoriel ${slide + 1} sur ${SLIDES.leng
   <button class="main" data-act="slide">${slide === SLIDES.length - 1 ? "C'est compris" : "Suivant"}</button><button data-act="skip">Passer</button>`;
 
 function render() {
-  const pages = { ready: Ready.page, power: Power.page, challenge: Challenge.page, seances, welcome: Welcome.page, about: Welcome.about, mine: Mine.page, settings: Settings.page, coach: Coach.page, preview: Preview.page, routes: Routes.page, program: Program.page, flemme: Dashboard.flemme, profile, progress: Dashboard.progress, free: Free.page, session: Session.html, history: Session.history, exercises: Exercises.html, equipment: Equipment.html, timer: Timer.html, home: Dashboard.home, health, question, recap, past, backup, tutorial, identity: () => form("identity"), goals: () => form("goals"), availability: () => form("availability") };
+  const pages = { ready: Ready.page, power: Power.page, challenge: Challenge.page, seances, welcome: Welcome.page, about: Welcome.about, mine: Mine.page, settings: Settings.page, coach: Coach.page, preview: Preview.page, routes: Routes.page, program: Program.page, flemme: Dashboard.flemme, profile, progress: Dashboard.progress, choose: Agenda.page, free: Free.page, session: Session.html, history: Session.history, exercises: Exercises.html, equipment: Equipment.html, timer: Timer.html, home: Dashboard.home, health, question, recap, past, backup, tutorial, identity: () => form("identity"), goals: () => form("goals"), availability: () => form("availability") };
   app.innerHTML = (Store.error ? `<div class="warn">${Store.error} Restaurez une sauvegarde depuis « Sauvegarde ».</div>` : "") + (message ? `<div class="warn" role="status">${esc(message)}</div>` : "") + pages[view]() + nav();
   if (view === "preview") Preview.draw();
   if (view === "timer") Timer.paint();
@@ -242,6 +257,7 @@ app.addEventListener("click", e => {
   if (d.db) Dashboard.click(d);
   else if (d.se) Session.click(d);
   else if (d.fr) Free.click(d);
+  else if (d.ag) Agenda.click(d);
   else if (d.pg) Program.click(d);
   else if (d.wc) Welcome.click(d);
   else if (d.rt) Routes.click(d);
@@ -258,7 +274,7 @@ app.addEventListener("click", e => {
   else if (d.go === "correct") { step = 0; go("question"); }
   else if (d.go === "tutorial") { slide = 0; go("tutorial"); }
   else if (d.go) {
-    if (view === "home" || view === "seances") { origin = view; if (d.go === "session") Session.toStep(1); }
+    if (["home", "seances", "choose"].includes(view)) { origin = view; if (d.go === "session") Session.toStep(1); }
     if (d.go === "free") Free.open();
     Exercises.reset(); Session.reset(); go(d.go);
   }

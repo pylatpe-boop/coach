@@ -48,5 +48,5 @@ const Routes = (() => {
     if (Session.active()) return go("session");
     Session.beginCustom(custom(Number(d.rt))); go("session");
   }
-  return { page, click };
+  return { page, click, custom, tour, names: LIST.map(x => x[0]), hasKb: () => weights().length > 0 };
 })();
