@@ -180,3 +180,7 @@ button.big small{display:block;font-size:14px;font-weight:400;opacity:.8}
 #fr-time{font-size:56px;font-weight:800;font-variant-numeric:tabular-nums}
 .se h1 small{display:block;font-size:15px}
 .se .card{padding:12px 14px}
+.fr-three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.fr-three button{min-height:56px}
+.fr-bar{position:sticky;top:env(safe-area-inset-top);z-index:2;display:flex;justify-content:center;align-items:center;gap:12px;background:#12222c;color:#5ec8ff;border-radius:14px;padding:8px 14px}
+.fr-bar b{font-size:24px;font-variant-numeric:tabular-nums}
