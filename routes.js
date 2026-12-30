@@ -20,8 +20,9 @@ const Routes = (() => {
     return { title: `Parcours ${name}`, format, items, values: { sets: 3, reps: 10, rest: 60, hold: 30, work: 40, pause: 20, rounds: 4, minutes: 20, ...v } };
   }
   function tour() {
-    const done = (D().sessions || []).flatMap(s => s.items || []).reverse(), w = weights();
-    const items = TOUR.map(id => { const last = done.find(i => i.id === id)?.kg; return { id, kg: w.includes(last) ? last : w[0], band: null }; });
+    // Une seule charge pour tout le tour : celle du dernier tour complet effectué.
+    const w = weights(), last = (D().sessions || []).filter(s => s.format === "tours").flatMap(s => s.log || []).filter(x => ex(x.id)?.kb && x.kg).at(-1)?.kg;
+    const kg = w.includes(Number(last)) ? Number(last) : w[0], items = TOUR.map(id => ({ id, kg, band: null }));
     return { title: "Tour complet kettlebell", format: "tours", items, values: { sets: 3, reps: 10, rest: 60, hold: 30, work: 40, pause: 20, minutes: 20, rounds: tours, roundRest: pauseRound } };
   }
   function tourCard() {

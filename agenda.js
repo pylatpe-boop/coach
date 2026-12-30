@@ -73,7 +73,7 @@ const Agenda = (() => {
   function detail(plan) {
     const made = doneOn(sel), future = sel >= today(), r = plan && resolve(plan.ref);
     return `<h2 class="cal-day">${long(sel)}</h2>
-      ${made.map(s => `<div class="card"><b>${esc(name(s))} · faite</b><span class="muted">${Number(s.minutes)} min</span>${s.format === "amrap" ? `<p class="muted">${Number(s.rounds)} tours + ${Number(s.extra)} rép.</p>` : Session.summary(s.log || [])}</div>`).join("")}
+      ${made.map(s => `<div class="card"><b>${esc(name(s))} · faite</b><span class="muted">${Number(s.minutes)} min</span>${s.format === "amrap" ? `<p class="muted">${Number(s.rounds)} tours + ${Number(s.extra)} rép.</p>` : Session.summary(s.log || [])}<button data-ed="open" data-n="${D().sessions.indexOf(s)}">Corriger</button></div>`).join("")}
       ${plan ? `<div class="card hi"><b>${esc(r.title)} · prévue</b><span class="muted">${esc(r.sub)}</span>
         ${sel === today() ? `<button class="main" data-ag="go">Démarrer</button>` : ""}
         <div class="row"><button data-ag="move">Déplacer</button><button data-ag="planday">Remplacer</button></div><button data-ag="calDrop">Supprimer du calendrier</button></div>`

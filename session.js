@@ -58,6 +58,12 @@ const Session = (() => {
       out.pop();
       return out.filter(s => s.type !== "rest" || s.d);
     }
+    // Un tour = un seul écran. Avec un maintien chronométré, on garde le déroulé exercice par exercice.
+    if (p.format === "tours" && !p.items.some(it => ex(it.id).hold)) {
+      for (let r = 1; r <= v.rounds; r++) out.push({ type: "tour", n: r }, { type: "rest", d: v.roundRest || 150, round: r });
+      out.pop();
+      return out;
+    }
     if (p.format === "tours") {
       for (let r = 1; r <= v.rounds; r++) { p.items.forEach((it, k) => sidesOf(it.id).forEach(side => out.push({ type: "set", k, n: r, side }))); out.push({ type: "rest", d: v.roundRest || 150, round: r }); }
       out.pop();
@@ -74,7 +80,7 @@ const Session = (() => {
     return out;
   }
   // Durée approximative d'une étape, pour les estimations.
-  const cost = (p, s) => s.d || (s.type === "kwpick" ? 150 : s.k === undefined ? 0 : ex(p.items[s.k].id).hold ? p.values.hold + 5 : p.values.reps * 3);
+  const cost = (p, s) => s.d || (s.type === "kwpick" ? 150 : s.type === "tour" ? p.items.reduce((t, it) => t + p.values.reps * 3 * sidesOf(it.id).length, 0) : s.k === undefined ? 0 : ex(p.items[s.k].id).hold ? p.values.hold + 5 : p.values.reps * 3);
 
   // Échauffement et retour au calme : des mouvements debout ou au sol, sans appui à genoux.
   const WARM = ["neckflex", "armcircle", "armswing", "sidebend", "wallpush", "armpunch"], COOL = ["chestopen", "shouldercross", "tristretch", "cobra"];
@@ -110,6 +116,11 @@ const Session = (() => {
   const step = () => live().steps[live().i];
   const isHold = s => s.type === "set" && ex(live().items[s.k].id).hold;
   const duration = s => isHold(s) ? live().values.hold + 5 : s.d || 0; // 5 s pour se placer
+  // Temps total de la séance, échauffement et récupérations compris, pauses exclues.
+  const long = t => t >= 3600 ? `${Math.floor(t / 3600)}:${String(Math.floor(t % 3600 / 60)).padStart(2, "0")}:${String(Math.floor(t % 60)).padStart(2, "0")}` : clock(t);
+  const total = () => { const l = live(); return (l.total || 0) + (l.since ? (Date.now() - l.since) / 1000 : 0); };
+  const bank = () => { const l = live(); if (l.since) l.total = total(); };
+  const totalTag = () => `<b class="total" aria-label="Durée de la séance">⏱ <span id="se-total">${long(total())}</span></b>`;
   const elapsed = () => live().elapsed + (live().since ? (Date.now() - live().since) / 1000 : 0);
 
   function sound(type) {
@@ -118,7 +129,8 @@ const Session = (() => {
     if (extraStep(s)) return Timer.say(ex(s.id).name);
     if (s.type === "kwpick") return Timer.say("Échauffement kettlebell");
     if (s.type === "kw") return Timer.say(`Échauffement, tour ${s.n}`);
-    if (s.type === "rest") { const next = live().steps[live().i + 1]; Timer.say(`Repos. Ensuite, ${ex(live().items[next.k].id).name}`); }
+    if (s.type === "tour") { const kg = tourKg(); return Timer.say(`Tour ${s.n}${kg.length === 1 ? `, ${Loads.fr(kg[0])} kilos` : ""}`); }
+    if (s.type === "rest") { const next = live().steps[live().i + 1]; if (next?.type === "tour") return Timer.say(`Repos. Ensuite, tour ${next.n}`); Timer.say(`Repos. Ensuite, ${ex(live().items[next.k].id).name}`); }
     else if (s.side) Timer.say(`${e.name}, ${SIDE[s.side]}`);
     else if (s.type === "prep") Timer.say("Préparez-vous");
     else if (s.type === "amrap") Timer.say("C'est parti");
@@ -126,15 +138,17 @@ const Session = (() => {
   }
   function enter(i, carry = 0) {
     const l = live();
-    l.i = i; l.elapsed = carry; lastSecond = -1; swapping = false; menu = false;
+    bank(); l.i = i; l.elapsed = carry; lastSecond = -1; swapping = false; menu = false;
     if (l.since) l.since = Date.now();
     if (i >= l.steps.length) return finish(false);
     l.reps = l.values.reps;
+    if (step().type === "tour") { l.shown = 0; l.done = {}; }
     Store.save(); sound(step().type);
   }
   function finish(interrupted) {
     const l = live();
     interrupted = interrupted && l.steps.slice(l.i).some(s => s.type !== "cool");
+    bank(); l.log = l.log.flat().filter(Boolean);
     l.ended = Date.now(); l.since = null; l.interrupted = interrupted; release();
     if (!interrupted) { Timer.beep(1320, 0.6); Timer.say(hello("Séance terminée, bravo")); } else Timer.hush();
     Store.save();
@@ -144,13 +158,23 @@ const Session = (() => {
     live().log[live().i] = { id: it.id, kg: kgOf(it, s.side), band: it.band, side: s.side, ...extra };
   }
 
+  // Tour complet : toutes les kettlebells du tour ont la même charge.
+  const kbItems = () => live().items.filter(i => ex(i.id).kb && Loads.has(ex(i.id)));
+  const tourKg = () => [...new Set(kbItems().map(i => i.kg).filter(Boolean))].sort((a, b) => a - b);
+  function setTour(kg) { kbItems().forEach(i => { i.kg = kg; delete i.kgG; }); }
+  function recordTour() {
+    const l = live(), n = step().n;
+    l.log[l.i] = l.items.flatMap((it, k) => sidesOf(it.id).map(side => ({ id: it.id, kg: kgOf(it, side), band: it.band, side, reps: l.done?.[k] ?? l.values.reps, round: n })));
+  }
+  const tourLoad = text => { const kg = tourKg(); return kbItems().length ? `<div class="tour-load"><span>${text}</span><div class="row stepper"><button data-se="tourkg" data-d="-1" aria-label="Kettlebell plus légère">−</button><b>${kg.length ? `${kg.map(Loads.fr).join(" et ")} kg` : "–"}</b><button data-se="tourkg" data-d="1" aria-label="Kettlebell plus lourde">+</button></div></div>` : ""; };
+
   async function wake() {
     if (!navigator.wakeLock) return;
     try { const l = await navigator.wakeLock.request("screen"); release(); if (live() && live().since) lock = l; else l.release(); } catch (e) {}
   }
   function release() { if (lock) lock.release().catch(() => {}); lock = null; }
   function run() { Timer.audio(); live().since = Date.now(); wake(); }
-  function pause() { live().elapsed = elapsed(); live().since = null; Timer.hush(); release(); Store.save(); }
+  function pause() { bank(); live().elapsed = elapsed(); live().since = null; Timer.hush(); release(); Store.save(); }
 
   function tick() {
     const l = live();
@@ -174,9 +198,11 @@ const Session = (() => {
     paint();
   }
   function paint() {
-    const el = document.getElementById("se-time"), l = live();
+    const el = document.getElementById("se-time"), l = live(), all = document.getElementById("se-total");
+    if (all && l && !l.ended) { const t = long(total()); if (all.textContent !== t) all.textContent = t; }
     if (!el || !l || l.ended) return;
     const s = step(), d = duration(s), left = d ? Math.ceil(d - elapsed()) : 0;
+    if (s.type === "tour") { el.textContent = clock(elapsed()); return; }
     el.textContent = isHold(s) && left > l.values.hold ? `Prêt ${left - l.values.hold}` : clock(left);
   }
 
@@ -239,12 +265,12 @@ const Session = (() => {
   const ICON = { pause: "M7 4h3.5v16H7zM13.5 4H17v16h-3.5z", play: "M7 4l13 8-13 8z", skip: "M5 5l10 7-10 7zM16 5h3v14h-3z", stop: "M5 5h14v14H5z" };
   const control = (act, icon, label, extra = "") => `<button class="ctl ${icon}" data-se="${act}" aria-label="${label}" ${extra}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[icon]}" fill="currentColor"/></svg></button>`;
   const controls = (skip, paused, extra) => `<div class="se-bar">${control("toggle", paused ? "play" : "pause", paused ? "Reprendre" : "Pause")}${control(skip, "skip", "Passer", extra)}${control("stop", "stop", "Arrêter la séance")}</div>`;
-  const animation = (e, side) => `<div class="se-anim">${Exercises.viewButtons("se")}${Exercises.stage(e, "se", side)}
+  const animation = (e, side) => `<div class="se-anim">${Exercises.viewButtons("se", e)}${Exercises.stage(e, "se", side)}
       <div id="se-label" class="muted"></div></div>`;
   function gentle(l, s) {
     const e = ex(s.id), paused = !l.since, warm = s.type === "warm";
     return `<div class="se">
-    <div class="se-top"><button class="link" data-se="leave">‹ Accueil</button><span class="muted">Étape ${l.i + 1}/${l.steps.length}</span></div>
+    <div class="se-top"><button class="link" data-se="leave">‹ Accueil</button><span class="muted">Étape ${l.i + 1}/${l.steps.length}</span>${totalTag()}</div>
     <div class="bar"><i style="width:${100 * l.i / l.steps.length}%"></i></div>
     <div class="center"><div class="phase rest">${paused ? "En pause" : warm ? "Échauffement" : "Retour au calme"}</div><h1>${e.name}</h1><div id="se-time" class="rest"></div></div>
     ${animation(e)}<p class="muted center">${e.band && lightBand() ? `Élastique léger : ${esc(lightBand().color || "sans couleur")}. ` : ""}${e.how[0]}</p>
@@ -254,7 +280,7 @@ const Session = (() => {
   }
 
   function kettle(l, s) {
-    const paused = !l.since, top = `<div class="se-top"><button class="link" data-se="leave">‹ Accueil</button><span class="muted">${s.type === "kwpick" ? "Avant la séance" : `Tour ${s.n} sur ${s.of}`}</span></div>`;
+    const paused = !l.since, top = `<div class="se-top"><button class="link" data-se="leave">‹ Accueil</button><span class="muted">${s.type === "kwpick" ? "Avant la séance" : `Tour ${s.n} sur ${s.of}`}</span>${totalTag()}</div>`;
     if (s.type === "kwpick") return `<div class="se">${top}
       <div class="center"><div class="phase rest">Échauffement kettlebell</div><h1>Combien de tours ?</h1></div>
       <div class="card"><p>Un tour : <b class="inline">10 halos</b> (5 dans chaque sens), puis <b class="inline">10 around the world</b> (5 dans chaque sens).</p><p class="muted">Charge légère. Récupération libre : vous lancez chaque tour vous-même.</p></div>
@@ -276,11 +302,12 @@ const Session = (() => {
     if (extraStep(s)) return gentle(l, s);
     if (kwStep(s)) return kettle(l, s);
     const resting = s.type === "rest" || s.type === "prep";
-    const k = s.type === "amrap" ? l.shown % l.items.length : resting ? l.steps[l.i + 1]?.k ?? 0 : s.k;
+    const tour = s.type === "tour", toTour = resting && l.steps[l.i + 1]?.type === "tour";
+    const k = s.type === "amrap" || tour ? l.shown % l.items.length : resting ? l.steps[l.i + 1]?.k ?? 0 : s.k;
     const it = l.items[l.steps[l.i + 1]?.type === "amrap" && resting ? 0 : k], e = ex(it.id);
     const hold = isHold(s), reps = s.type === "set" && !hold, tours = l.format === "tours";
     const side = resting ? l.steps[l.i + 1]?.side : s.side;
-    const title = s.type === "prep" ? "Préparez-vous" : s.type === "rest" ? (s.round ? `Fin du tour ${s.round} · récupération` : "Repos") : s.type === "amrap" ? "AMRAP" : s.type === "minute" ? `Minute ${s.n}/${l.values.minutes}` : s.type === "work" ? `Effort · tour ${s.n}/${l.values.rounds}` : tours ? `Tour ${s.n}/${l.values.rounds}` : `Série ${s.n}/${l.values.sets}`;
+    const title = s.type === "prep" ? "Préparez-vous" : s.type === "rest" ? (s.round ? `Fin du tour ${s.round} · récupération` : "Repos") : s.type === "amrap" ? "AMRAP" : s.type === "minute" ? `Minute ${s.n}/${l.values.minutes}` : s.type === "work" ? `Effort · tour ${s.n}/${l.values.rounds}` : tours || tour ? `Tour ${s.n}/${l.values.rounds}` : `Série ${s.n}/${l.values.sets}`;
     const sel = loadSelect(e, { ...it, kg: kgOf(it, side) }, `data-sev="liveload" data-k="${l.items.indexOf(it)}" data-side="${side || ""}"`);
     const target = e.hold ? `${l.values.hold} s` : `${l.values.reps} ${unit(e)}`;
     let extra = sel, main = "";
@@ -288,6 +315,12 @@ const Session = (() => {
       extra = `<div class="row stepper"><button data-se="adj" data-k="done" data-d="-1" aria-label="Une répétition de moins">−</button><b>${l.reps}<small> ${perSide(e) ? "rép./côté" : "rép."}</small></b><button data-se="adj" data-k="done" data-d="1" aria-label="Une répétition de plus">+</button></div>${sel}`;
       main = `<button class="main big" data-se="valid">${tours ? "Fait, exercice suivant" : "Série faite"}</button>`;
       if (e.id === "kbhalo" || e.id === "kbaround") extra = `<p class="center">5 dans chaque sens</p>` + extra;
+    } else if (tour) {
+      // Mains occupées : tout le tour sur un écran, un seul appui à la fin.
+      extra = `${tourLoad("Charge du tour")}<div class="se-list two">${l.items.map((i, n) => `<button data-se="show" data-k="${n}" aria-pressed="${n === k}">${n + 1}. ${ex(i.id).name} · ${l.done?.[n] ?? l.values.reps}${perSide(ex(i.id)) || ex(i.id).uni ? "/côté" : ["kbhalo", "kbaround"].includes(i.id) ? (l.values.reps === 10 && (l.done?.[n] ?? 10) === 10 ? " (5 + 5)" : " (2 sens)") : ""}${ex(i.id).kb || !i.kg ? "" : ` · ${Loads.fr(i.kg)} kg`}</button>`).join("")}</div>
+        <div class="row stepper tour-reps"><button data-se="adj" data-k="done" data-d="-1" aria-label="Une répétition de moins">−</button><b>${l.done?.[k] ?? l.values.reps}<small> rép. · ${e.name}</small></b><button data-se="adj" data-k="done" data-d="1" aria-label="Une répétition de plus">+</button></div>
+        ${!e.kb || tourKg().length > 1 ? sel : ""}`;
+      main = `<button class="main big" data-se="tourdone">Tour terminé</button>`;
     } else if (s.type === "minute") {
       extra = `<p class="center">${target}</p>${sel}`;
       main = `<button class="main big" data-se="minute" ${l.log[l.i] ? "disabled" : ""}>${l.log[l.i] ? "Minute validée" : "Fait"}</button>`;
@@ -297,6 +330,10 @@ const Session = (() => {
     } else if (s.type === "rest") main = `<div class="grid"><button class="big" data-se="more">+ 15 s</button><button class="big" data-se="more30">+ 30 s</button></div><button class="main big" data-se="rest">Passer le repos</button>`;
     else if (s.type === "prep") main = `<button class="main big" data-se="next">Commencer maintenant</button>`;
 
+    if (toTour) {
+      const kg = [...new Set((l.log[l.i - 1] || []).filter(x => ex(x.id).kb && x.kg).map(x => x.kg))];
+      extra = `${kg.length ? `<p class="center muted">Tour ${s.round} noté à ${kg.map(Loads.fr).join(" et ")} kg</p>` : ""}${tourLoad("Charge du prochain tour")}`;
+    }
     let middle = animation(e, side) + extra;
     if (swapping) middle = `<div class="se-panel"><p><b>Passer « ${e.name} »</b></p>${gear()}<select data-sev="swap" aria-label="Remplacer par">${options(e.id, "Remplacer par…")}</select><button data-se="skip">Passer sans remplacer</button><button data-se="cancel">Annuler</button></div>`;
     else if (menu) middle = `<div class="se-panel">
@@ -304,9 +341,9 @@ const Session = (() => {
       <button data-se="beeps" aria-pressed="${!!D().timer?.beeps}">Bips</button><button data-se="voice" aria-pressed="${!!D().timer?.voice}">Voix</button></div>
       <p><b>Consignes</b></p><ul>${e.how.map(h => `<li>${h}</li>`).join("")}</ul><p><b>Respiration :</b> ${e.breath}</p><p><b>Posture :</b> ${e.posture}</p><p><b>Erreurs :</b> ${e.errors.join(", ")}.</p></div>`;
     return `<div class="se">
-    <div class="se-top"><button class="link" data-se="leave">‹ Accueil</button><span class="muted">Exercice ${k + 1} sur ${l.items.length}</span><button class="link" data-se="menu" aria-pressed="${menu}">${menu ? "Fermer" : "Plus"}</button></div>
+    <div class="se-top"><button class="link" data-se="leave">‹ Accueil</button><span class="muted">${tour || toTour ? `${l.items.length} exercices` : `Exercice ${k + 1} sur ${l.items.length}`}</span>${totalTag()}<button class="link" data-se="menu" aria-pressed="${menu}">${menu ? "Fermer" : "Plus"}</button></div>
     <div class="bar"><i style="width:${100 * l.i / l.steps.length}%"></i></div>
-    <div class="center"><div class="phase ${s.type === "rest" ? "rest" : "work"}">${paused ? "En pause" : title}</div><h1>${resting ? "Ensuite : " : ""}${e.name}${side ? ` <small>${SIDE[side]}</small>` : ""}</h1>${duration(s) ? `<div id="se-time" class="${s.type === "rest" ? "rest" : ""}"></div>` : ""}</div>
+    <div class="center"><div class="phase ${s.type === "rest" ? "rest" : "work"}">${paused ? "En pause" : title}</div><h1>${toTour ? `Ensuite : tour ${l.steps[l.i + 1].n}` : `${resting ? "Ensuite : " : ""}${e.name}`}${side ? ` <small>${SIDE[side]}</small>` : ""}</h1>${duration(s) || tour ? `<div id="se-time" class="${s.type === "rest" ? "rest" : ""}"></div>` : ""}</div>
     ${middle}
     <p class="se-pain">Douleur inhabituelle ou croissante : arrêtez.</p>
     ${main}
@@ -317,13 +354,18 @@ const Session = (() => {
   function summary(entries) {
     const by = {};
     entries.filter(Boolean).forEach(x => { if (ex(x.id)) (by[x.id] = by[x.id] || []).push(`${x.side ? `${x.side === "D" ? "D" : "G"} : ` : ""}${x.seconds ? `${Number(x.seconds)} s` : `${Number(x.reps)} rép.`}${x.kg ? ` à ${Loads.fr(Number(x.kg))} kg` : ""}${x.band ? ` (élastique ${esc(x.band)})` : ""}`); });
-    return Object.entries(by).map(([id, v]) => `<p><b>${ex(id).name}</b> <span class="muted">${v.join(" · ")}</span></p>`).join("") || `<p class="muted">Aucune série validée.</p>`;
+    // Séries identiques à la suite : « 3 × 10 rép. à 8 kg ».
+    const pack = v => { const out = []; v.forEach(t => { const last = out.at(-1); if (last && last[0] === t) last[1]++; else out.push([t, 1]); }); return out.map(([t, n]) => n > 1 ? `${n} × ${t}` : t); };
+    return Object.entries(by).map(([id, v]) => `<p><b>${ex(id).name}</b> <span class="muted">${pack(v).join(" · ")}</span></p>`).join("") || `<p class="muted">Aucune série validée.</p>`;
   }
   const choice = (key, list, value) => `<div class="grid">${list.map((t, i) => `<button data-se="note" data-k="${key}" data-v="${i}" aria-pressed="${value === i}">${t}</button>`).join("")}</div>`;
+  // Séance commencée avant la version 43 : durée entre le début et la fin.
+  const spent = l => l.total === undefined ? (l.ended - l.started) / 1000 : l.total;
   function ending() {
     const l = live(), amrap = l.format === "amrap";
-    return `<h1>${l.interrupted ? "Séance arrêtée" : "Séance terminée"}</h1><div class="card">${amrap ? `<p>${l.rounds} tours complets</p>` : summary(l.log)}</div>
+    return `<h1>${l.interrupted ? "Séance arrêtée" : "Séance terminée"}</h1><div class="card"><p><b>Durée totale</b> <span class="muted">${long(spent(l))}</span></p>${amrap ? `<p>${l.rounds} tours complets</p>` : summary(l.log)}</div>
     ${amrap ? stepper("rounds", l.rounds, "Tours complets") + stepper("extra", l.extra, "Répétitions en plus") : ""}
+    ${amrap || !l.log.length ? "" : `<button data-ed="open" data-n="live">Corriger une charge ou des répétitions</button>`}
     <p><b>Effort ressenti</b></p>${choice("effort", EFFORT, l.effort)}
     <p><b>Douleur</b></p>${choice("pain", PAIN, l.pain)}
     ${l.pain >= 2 ? `<div class="warn">Si la douleur est inhabituelle, augmente ou persiste, ne reprenez pas avant un avis médical.</div>` : ""}
@@ -333,12 +375,12 @@ const Session = (() => {
   function history() {
     const list = D().sessions || [];
     return `${back()}<h1>Historique</h1>${saved ? `<p class="ok">Séance enregistrée.</p>${Coach.after()}${Settings.button()}` : ""}${list.length ? "" : `<p class="muted">Aucune séance enregistrée.</p>`}
-    ${list.map(s => `<div class="card"><b>${fmt(s.date)} · ${s.flemme ? "Séance de la flemme" : esc(s.title || FORMATS[s.format] || "")}${s.program ? ` · programme ${esc(s.program.key)}` : ""}</b><span class="muted">${Number(s.minutes)} min${s.interrupted ? " · arrêtée avant la fin" : ""}${s.format === "amrap" ? ` · ${Number(s.rounds)} tours + ${Number(s.extra)} rép.` : ""}<br>Effort : ${EFFORT[s.effort] || "non noté"} · Douleur : ${PAIN[s.pain] || "non notée"}</span>${summary(s.log || [])}</div>`).reverse().join("")}`;
+    ${list.map((s, n) => `<div class="card"><b>${fmt(s.date)} · ${s.flemme ? "Séance de la flemme" : esc(s.title || FORMATS[s.format] || "")}${s.program ? ` · programme ${esc(s.program.key)}` : ""}</b><span class="muted">${Number(s.minutes)} min${s.interrupted ? " · arrêtée avant la fin" : ""}${s.format === "amrap" ? ` · ${Number(s.rounds)} tours + ${Number(s.extra)} rép.` : ""}<br>Effort : ${EFFORT[s.effort] || "non noté"} · Douleur : ${PAIN[s.pain] || "non notée"}</span>${summary(s.log || [])}<button data-ed="open" data-n="${n}">Corriger</button></div>`).reverse().join("")}`;
   }
 
   function start(custom) {
     const p = tuned(custom || plan());
-    D().live = { title: p.title || "", flemme: !!p.flemme, program: p.program || null, format: p.format, values: { ...p.values }, items: p.items.map(i => ({ ...i })), steps: [...around(p).warm, ...steps(p), ...around(p).cool], i: 0, elapsed: 0, since: null, started: Date.now(), ended: null, log: [], rounds: 0, extra: 0, shown: 0, effort: null, pain: null };
+    D().live = { title: p.title || "", flemme: !!p.flemme, program: p.program || null, format: p.format, values: { ...p.values }, items: p.items.map(i => ({ ...i })), steps: [...around(p).warm, ...steps(p), ...around(p).cool], i: 0, elapsed: 0, since: null, started: Date.now(), ended: null, log: [], total: 0, rounds: 0, extra: 0, shown: 0, effort: null, pain: null };
     Timer.cfg(); Exercises.setView("q"); run(); enter(0);
   }
   function estimate(source) {
@@ -362,7 +404,7 @@ const Session = (() => {
   }
   function save() {
     const l = live();
-    const entry = { title: l.title, program: l.program, flemme: l.flemme, date: new Date(l.started).toISOString(), format: l.format, minutes: Math.max(1, Math.round((l.ended - l.started) / 60000)), interrupted: l.interrupted, log: l.log.filter(Boolean), rounds: l.rounds, extra: l.extra, items: l.items, effort: l.effort, pain: l.pain };
+    const entry = { title: l.title, program: l.program, flemme: l.flemme, date: new Date(l.started).toISOString(), format: l.format, minutes: Math.max(1, Math.round(spent(l) / 60)), interrupted: l.interrupted, log: l.log.flat().filter(Boolean), rounds: l.rounds, extra: l.extra, items: l.items, effort: l.effort, pain: l.pain };
     (D().sessions = D().sessions || []).push(entry);
     Program.saved(entry);
     D().live = null; Store.save(); saved = true; go("history");
@@ -384,7 +426,8 @@ const Session = (() => {
     else if (a === "start") { start(); top = true; }
     else if (a === "adj") {
       const n = Number(d.d);
-      if (d.k === "done") l.reps = Math.min(100, Math.max(0, l.reps + n));
+      if (d.k === "done" && step().type === "tour") { const k = l.shown % l.items.length; l.done = { ...l.done, [k]: Math.min(100, Math.max(0, (l.done?.[k] ?? l.values.reps) + n)) }; }
+      else if (d.k === "done") l.reps = Math.min(100, Math.max(0, l.reps + n));
       else if (d.k === "rounds" || d.k === "extra") l[d.k] = Math.max(0, l[d.k] + n);
       else { const p = plan(), [, min, max, inc] = PARAMS[d.k]; p.values[d.k] = Math.min(max, Math.max(min, p.values[d.k] + inc * n)); }
     }
@@ -398,6 +441,11 @@ const Session = (() => {
     else if (a === "kwnext") { l.warmShow = "kbhalo"; if (!l.since) run(); enter(l.i + 1); top = true; }
     else if (a === "kwskip") { const i = l.steps.findIndex((s, n) => n > l.i && !kwStep(s)); if (!l.since) run(); enter(i < 0 ? l.steps.length : i); top = true; }
     else if (a === "valid") { record({ reps: l.reps }); if (!l.since) run(); enter(l.i + 1); top = true; }
+    else if (a === "tourdone") { recordTour(); if (!l.since) run(); enter(l.i + 1); top = true; }
+    else if (a === "tourkg") {
+      const kg = tourKg(), all = Loads.list(ex(kbItems()[0].id), D().allGear), n = Number(d.d);
+      setTour(!kg.length ? all[0] : kg.length > 1 ? (n > 0 ? kg.at(-1) : kg[0]) : (n > 0 ? all.find(w => w > kg[0]) : all.filter(w => w < kg[0]).at(-1)) ?? kg[0]);
+    }
     else if (a === "minute") { record(ex(l.items[step().k].id).hold ? { seconds: l.values.hold } : { reps: l.values.reps }); }
     else if (a === "round") { l.rounds++; Timer.beep(); }
     else if (a === "show") { l.shown = Number(d.k); }
@@ -421,13 +469,13 @@ const Session = (() => {
   }
   function currentK() {
     const l = live(), s = step();
-    return s.type === "amrap" ? l.shown % l.items.length : s.k ?? l.steps[l.i + 1]?.k ?? 0;
+    return s.type === "amrap" || s.type === "tour" || l.steps[l.i + 1]?.type === "tour" ? l.shown % l.items.length : s.k ?? l.steps[l.i + 1]?.k ?? 0;
   }
   function skip() {
     const l = live(), s = step(), k = currentK();
     swapping = false;
-    if (s.type === "amrap") {
-      l.items.splice(k, 1); l.shown = 0;
+    if (s.type === "amrap" || s.type === "tour") {
+      l.items.splice(k, 1); l.shown = 0; l.done = {};
       if (!l.items.length) finish(true);
     } else {
       drop(k);
@@ -439,11 +487,12 @@ const Session = (() => {
     const set = i => { if (Loads.has(ex(i.id))) { const v = t.value ? Number(t.value) : null; if (t.dataset.side === "G") i.kgG = v; else { if (t.dataset.side === "D" && i.kgG === undefined) i.kgG = i.kg; i.kg = v; } } else i.band = t.value; };
     if (what === "load") set(plan().items[k]);
     else if (what === "add" && t.value) plan().items.push(item(t.value));
-    else if (what === "liveload") set(live().items[k]);
+    else if (what === "liveload") { set(live().items[k]); if (live().format === "tours" && step().type !== "tour" && ex(live().items[k].id).kb) setTour(live().items[k].kg); }
     else if (what === "swap" && t.value) {
-      const l = live(), j = currentK(), fresh = item(t.value);
+      const l = live(), j = currentK(), fresh = item(t.value), kg = tourKg();
+      if (step().type === "tour") { l.done = {}; if (ex(fresh.id).kb && kg.length === 1) fresh.kg = kg[0]; }
       // Les séries déjà faites gardent leur exercice : le journal mémorise son nom.
-      l.items[j] = fresh; swapping = false; l.elapsed = 0; if (l.since) l.since = Date.now(); Timer.say(ex(t.value).name);
+      l.items[j] = fresh; swapping = false; if (step().type !== "tour") { bank(); l.elapsed = 0; } if (l.since && step().type !== "tour") l.since = Date.now(); Timer.say(ex(t.value).name);
     }
     Store.save(); const y = scrollY; render(); scrollTo(0, y);
   }

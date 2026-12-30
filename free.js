@@ -80,11 +80,13 @@ const Free = (() => {
   }
   function endRest() { get().restEnd = 0; if (!get().doing) release(); Store.save(); }
   // Durée réelle : une longue interruption (application fermée) compte pour 10 minutes au plus.
-  function minutes(f) {
+  function spent(f, until) {
     let total = 0, before = f.started;
     f.log.forEach(x => { total += Math.min(x.at - before, 600000); before = x.at; });
-    return Math.max(1, Math.round(total / 60000));
+    return (total + (until ? Math.min(until - before, 600000) : 0)) / 1000;
   }
+  const minutes = f => Math.max(1, Math.round(spent(f) / 60));
+  const totalTag = () => `<b class="total" aria-label="Durée de la séance">⏱ <span id="fr-total">${clock(spent(get(), Date.now()))}</span></b>`;
   // Progrès par rapport à la dernière fois, seulement quand la comparaison a un sens.
   function progress(f) {
     const out = [];
@@ -142,14 +144,14 @@ const Free = (() => {
       : e.band && bandColors().length ? `<div><span class="muted">Élastique</span><select data-frv="band" aria-label="Élastique">${bandColors().map(c => `<option value="${esc(c)}" ${c === f.band ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></div>` : "";
     const amount = e.hold ? `<div><span class="muted">Durée (s)</span>${stepper("seconds", "durée", f.seconds)}</div>` : `<div><span class="muted">Répétitions${e.sides || Session.perSide(e) && !e.uni ? " par côté" : ""}</span>${stepper("reps", "répétitions", f.reps)}</div>`;
     const plan = doing ? `Prévu : ${e.hold ? `${doing.seconds} s` : `${doing.reps} rép.`}${doing.kg ? ` à ${Loads.fr(doing.kg)} kg` : ""}` : "";
-    return `${doing ? "" : restBar()}${doing ? "" : `<button class="link" data-fr="back">‹ ${f.from === "menu" ? "Retour" : "Liste des exercices"}</button>`}
+    return `${doing ? "" : restBar()}<div class="fr-top">${doing ? "<span></span>" : `<button class="link" data-fr="back">‹ ${f.from === "menu" ? "Retour" : "Liste des exercices"}</button>`}${totalTag()}</div>
       ${doing || f.from === "menu" ? "" : `<div class="ex-nav"><button data-fr="move" data-v="-1" ${pos > 0 ? "" : "disabled"}>‹ Précédent</button><span class="muted">${pos + 1} / ${order.length}</span><button data-fr="move" data-v="1" ${pos < order.length - 1 ? "" : "disabled"}>Suivant ›</button></div>`}
       <div class="center"><div class="phase work">${doing ? "Série en cours" : `Série ${n}`}</div><h1 class="fr-name">${e.name}</h1>${doing ? `<div id="fr-time"></div><p class="muted">${plan}</p>` : ""}</div>
       ${Exercises.variantBar(e, "fr", !!doing, true)}
       ${e.uni ? `<div class="grid">${["D", "G"].map(v => `<button data-fr="side" data-v="${v}" aria-pressed="${f.side === v}" ${doing ? "disabled" : ""}>${SIDE[v]}</button>`).join("")}</div>` : ""}
       ${doing ? "" : `<p class="center muted">${last ? `Dernière fois : ${last.sets.slice(0, 3).map(text).join(" · ")}${last.sets.length > 3 ? "…" : ""}` : "Première réalisation : créez votre référence."}</p>`}
       <div class="fr-inputs ${load ? "two" : ""}">${load}${amount}</div>
-      <div class="fr-anim">${Exercises.viewButtons("fr")}${Exercises.stage(e, "fr", f.side)}<div id="fr-label" class="muted center"></div></div>
+      <div class="fr-anim">${Exercises.viewButtons("fr", e)}${Exercises.stage(e, "fr", f.side)}<div id="fr-label" class="muted center"></div></div>
       ${doing || !last ? "" : history(e.id)}
       <details><summary>Consignes</summary><ul>${e.how.map(h => `<li>${h}</li>`).join("")}</ul><p><b>Respiration :</b> ${e.breath}</p><p><b>Posture :</b> ${e.posture}</p></details>
       <p class="se-pain">Douleur inhabituelle ou croissante : arrêtez.</p>
@@ -163,7 +165,7 @@ const Free = (() => {
     if (!x) return library();
     const e = ex(x.id), next = e.uni ? (x.side === "D" ? "G" : "D") : null;
     const resting = f.restEnd && left();
-    return `${back("Quitter (la séance reste en cours)", "home")}
+    return `<div class="fr-top">${back("Quitter (séance gardée)", "home")}${totalTag()}</div>
       <div class="center"><div class="phase rest">${resting ? "Repos" : "Repos terminé"}</div><div id="fr-time" class="rest">${clock(left())}</div>
       <p class="muted"><span class="ok">Série enregistrée</span> · ${e.name} · ${text(x)}</p></div>
       <div class="fr-three"><button data-fr="add" data-v="15">+ 15 s</button><button data-fr="add" data-v="30">+ 30 s</button><button data-fr="skip" ${resting ? "" : "disabled"}>Passer</button></div>
@@ -261,7 +263,8 @@ const Free = (() => {
   function tick() {
     const f = get();
     if (!f) return;
-    const el = document.getElementById("fr-time");
+    const el = document.getElementById("fr-time"), all = document.getElementById("fr-total");
+    if (all) all.textContent = clock(spent(f, Date.now()));
     if (f.restEnd && !f.doing) {
       const n = Math.ceil((f.restEnd - Date.now()) / 1000), bar = document.getElementById("fr-rest");
       if (n <= 0) {

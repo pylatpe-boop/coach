@@ -144,7 +144,8 @@ const Exercises = (() => {
   const VIEWS = { q: ["3/4", 0.95, 0.18], side: ["Profil", 1.5708, 0.05], front: ["Face", 0, 0.05], top: ["Dessus", 1.5708, 1.45] };
   const cam = { yaw: 0.95, pitch: 0.18, name: "q" };
   const setView = n => { Body3D.setView(n); cam.name = n; cam.yaw = VIEWS[n][1]; cam.pitch = VIEWS[n][2]; };
-  const viewButtons = attr => `<div class="views">${Object.entries(VIEWS).map(([k, v]) => `<button data-${attr}="view" data-v="${k}" aria-pressed="${cam.name === k}">${v[0]}</button>`).join("")}</div>`;
+  // Le modèle 3D se tourne au doigt : les vues fixes ne servent qu'au dessin 2D de secours.
+  const viewButtons = (attr, e) => Body3D.has(e.id) ? "" : `<div class="views">${Object.entries(VIEWS).map(([k, v]) => `<button data-${attr}="view" data-v="${k}" aria-pressed="${cam.name === k}">${v[0]}</button>`).join("")}</div>`;
   const vsub = (a, b) => a.map((v, i) => v - b[i]), vadd = (a, b) => a.map((v, i) => v + b[i]), vmul = (a, k) => a.map(v => v * k);
   const vdot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], vnorm = a => vmul(a, 1 / (Math.hypot(...a) || 1));
   function ik3(root, end, l1, l2, pole) {
@@ -235,7 +236,7 @@ const Exercises = (() => {
   // Rotation au doigt sur le dessin.
   // Zone de dessin : mannequin 3D si l'exercice en a un, sinon l'ancienne silhouette.
   const moveOf = (e, side) => side === "G" && Body3D.has(`${e.id}_g`) ? `${e.id}_g` : e.id;
-  const stage = (e, p, side) => Body3D.has(e.id) ? `<div class="b3d" id="${p}-3d" data-ex="${e.id}" data-id="${moveOf(e, side)}" role="img" aria-label="Animation : ${e.name}"></div>`
+  const stage = (e, p, side) => Body3D.has(e.id) ? `<div class="b3d" id="${p}-3d" data-ex="${e.id}" data-id="${moveOf(e, side)}" role="img" aria-label="Animation : ${e.name}"></div>${D().turned || p === "ex" ? "" : `<span class="turn">Tournez avec le doigt</span>`}`
     : `<svg id="${p}-svg" viewBox="0 -16 240 248" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Animation : ${e.name}" data-ex="${e.id}" data-id="${e.id}"><g id="${p}-figure"></g></svg>`;
   // Durée d'un cycle complet, en millisecondes.
   const cycle = e => Body3D.has(e.id) ? Body3D.total(e.id) * 1000 : (e.hold ? 2500 : e.speed || (e.id === "swing" ? 550 : 1400)) * e.frames.length;
@@ -337,6 +338,16 @@ const Exercises = (() => {
     <p class="muted" id="ex-none" ${shown.length ? "hidden" : ""}>Aucun exercice avec ces filtres.</p>
     ${avail === "mine" && hidden ? `<p class="muted">${hidden} exercices demandent un autre matériel : choisissez « Sans mon matériel » pour les voir.</p>` : ""}`;
   }
+  // Deux touchers rapides : vue de départ. L'astuce disparaît dès que l'on a tourné le modèle.
+  let down = null, tap = 0;
+  document.addEventListener("pointerdown", e => { down = e.isPrimary && e.target.closest?.(".b3d") ? [e.clientX, e.clientY] : null; });
+  document.addEventListener("pointerup", e => {
+    if (!down || !e.isPrimary) return;
+    const still = Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 10, now = Date.now();
+    down = null;
+    if (!still) { tap = 0; if (!D().turned) { D().turned = true; Store.save(); document.querySelectorAll(".turn").forEach(x => x.remove()); } return; }
+    if (now - tap < 350) { tap = 0; setView("q"); document.dispatchEvent(new Event("cam")); } else tap = now;
+  });
   document.addEventListener("input", e => {
     if (e.target.id !== "ex-search") return;
     query = e.target.value; let n = 0;
@@ -349,8 +360,8 @@ const Exercises = (() => {
     <h1>${ex.name}</h1><p class="muted">${tags(ex)}</p>${usable(ex) ? "" : `<p class="need">Il vous manque : ${need(ex)}</p>`}
     ${variantBar(ex, "ex")}
     ${ex.uni ? `<div class="grid">${[["D", "Jambe droite"], ["G", "Jambe gauche"]].map(([v, t]) => `<button data-ex="side" data-v="${v}" aria-pressed="${exSide === v}">${t}</button>`).join("")}</div>` : ""}
-    ${viewButtons("ex")}
-    <div class="card center">${stage(ex, "ex", exSide)}<div id="ex-label"></div>${Body3D.has(ex.id) ? `<p class="muted legend"><i class="on"></i>muscles principaux <i></i>en soutien<br>Un doigt pour tourner, deux pour zoomer.</p>` : `<p class="muted">Glissez le doigt pour tourner.</p>`}</div>
+    ${viewButtons("ex", ex)}
+    <div class="card center">${stage(ex, "ex", exSide)}<div id="ex-label"></div>${Body3D.has(ex.id) ? `<p class="muted legend"><i class="on"></i>muscles principaux <i></i>en soutien<br>Un doigt pour tourner, deux pour zoomer, deux touchers pour recentrer.</p>` : `<p class="muted">Glissez le doigt pour tourner.</p>`}</div>
     <div class="grid"><button data-ex="play">${playing ? "Pause" : "Lecture"}</button><button data-ex="slow" aria-pressed="${slow}">Ralenti</button></div>
     <button data-ex="step">Étape suivante</button>
     <h2>Exécution</h2>${ul(ex.how)}

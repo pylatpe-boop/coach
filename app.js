@@ -95,7 +95,7 @@ const TABS = [["home", "Aujourd'hui"], ["seances", "Séances"], ["progress", "Pr
 // Onglet d'origine des écrans ouverts depuis Aujourd'hui ou Séances.
 let origin = "seances";
 const SHARED = ["mine", "routes", "program", "flemme", "timer", "session", "exercises", "coach", "challenge", "power", "ready", "free"];
-const PARENT = { free: "home", welcome: "profile", about: "welcome", identity: "profile", goals: "profile", availability: "profile", equipment: "profile", backup: "profile", flemme: "home", mine: "home", settings: "profile", coach: "home", challenge: "seances", power: "seances", ready: "seances", routes: "home", program: "home", health: "profile", history: "progress" };
+const PARENT = { edit: "progress", free: "home", welcome: "profile", about: "welcome", identity: "profile", goals: "profile", availability: "profile", equipment: "profile", backup: "profile", flemme: "home", mine: "home", settings: "profile", coach: "home", challenge: "seances", power: "seances", ready: "seances", routes: "home", program: "home", health: "profile", history: "progress" };
 const nav = () => {
   if (!D().tutorialSeen || view === "welcome" || view === "about" || view === "tutorial" || view === "question" || view === "recap" || (view === "session" && Session.inProgress())) return "";
   const raw = TABS.some(t => t[0] === view) || ["choose", "calendar"].includes(view) ? view : SHARED.includes(view) ? origin : PARENT[view] || "home", tab = ["choose", "calendar"].includes(raw) ? Agenda.origin() : raw;
@@ -196,7 +196,7 @@ let shown = 0;
 const past = () => { const b = D().checkups[shown]; return `${back("Retour à la santé", "health")}<h1>Bilan du ${fmt(b.date)}</h1>${summary(b.answers)}`; };
 
 function backup() {
-  return `${back()}<h1>Sauvegarde</h1><p class="muted">Version 42</p>
+  return `${back()}<h1>Sauvegarde</h1><p class="muted">Version 43</p>
   <p>Exportez un fichier pour ne pas perdre vos données.</p>
   <div class="warn">Ce fichier contient vos données personnelles et n'est pas chiffré. Rangez-le dans un endroit privé et ne le mettez jamais sur GitHub.</div>
   <button class="main" data-act="export">Exporter mes données</button>
@@ -208,6 +208,7 @@ const SLIDES = [
   ["Quatre onglets", "Aujourd'hui : votre séance et votre semaine. Séances : tout pour s'entraîner. Progrès : vos mesures. Profil : vos informations."],
   ["Votre séance du jour", "Elle se remplit avec un programme, un objectif coché dans Profil ou une séance planifiée. Sinon, « Démarrer » vous laisse choisir."],
   ["Le calendrier", "Touchez « Ma semaine » pour l'ouvrir. Touchez un jour pour voir la séance faite, ou pour en prévoir, déplacer ou supprimer une."],
+  ["Corriger une séance", "Une erreur de charge ou de répétitions ? Touchez « Corriger » à la fin de la séance, dans l'historique ou dans le calendrier."],
   ...(HEALTH ? [["La santé d'abord", "Répondez aux 10 questions, vérifiez le récapitulatif, puis validez. Une zone non clarifiée reste exclue."]] : []),
   ["Votre matériel", "Ouvrez « Matériel » et ajoutez ce que vous possédez avec les boutons."],
   ["Vos charges", "Sur les exercices avec kettlebell, haltères, barre ou machine, choisissez les kilos. La dernière charge est reproposée."],
@@ -228,7 +229,7 @@ const tutorial = () => `<p class="muted">Tutoriel ${slide + 1} sur ${SLIDES.leng
   <button class="main" data-act="slide">${slide === SLIDES.length - 1 ? "C'est compris" : "Suivant"}</button><button data-act="skip">Passer</button>`;
 
 function render() {
-  const pages = { ready: Ready.page, power: Power.page, challenge: Challenge.page, seances, welcome: Welcome.page, about: Welcome.about, mine: Mine.page, settings: Settings.page, coach: Coach.page, preview: Preview.page, routes: Routes.page, program: Program.page, flemme: Dashboard.flemme, profile, progress: Dashboard.progress, choose: Agenda.page, calendar: Agenda.calendar, free: Free.page, session: Session.html, history: Session.history, exercises: Exercises.html, equipment: Equipment.html, timer: Timer.html, home: Dashboard.home, health, question, recap, past, backup, tutorial, identity: () => form("identity"), goals: () => form("goals"), availability: () => form("availability") };
+  const pages = { ready: Ready.page, power: Power.page, challenge: Challenge.page, seances, welcome: Welcome.page, about: Welcome.about, mine: Mine.page, settings: Settings.page, coach: Coach.page, preview: Preview.page, routes: Routes.page, program: Program.page, flemme: Dashboard.flemme, profile, progress: Dashboard.progress, edit: Edit.page, choose: Agenda.page, calendar: Agenda.calendar, free: Free.page, session: Session.html, history: Session.history, exercises: Exercises.html, equipment: Equipment.html, timer: Timer.html, home: Dashboard.home, health, question, recap, past, backup, tutorial, identity: () => form("identity"), goals: () => form("goals"), availability: () => form("availability") };
   app.innerHTML = (Store.error ? `<div class="warn">${Store.error} Restaurez une sauvegarde depuis « Sauvegarde ».</div>` : "") + (message ? `<div class="warn" role="status">${esc(message)}</div>` : "") + pages[view]() + nav();
   if (view === "preview") Preview.draw();
   if (view === "timer") Timer.paint();
@@ -260,6 +261,7 @@ app.addEventListener("click", e => {
   else if (d.se) Session.click(d);
   else if (d.fr) Free.click(d);
   else if (d.ag) Agenda.click(d);
+  else if (d.ed) Edit.click(d);
   else if (d.pg) Program.click(d);
   else if (d.wc) Welcome.click(d);
   else if (d.rt) Routes.click(d);
@@ -320,6 +322,7 @@ app.addEventListener("change", e => {
   if (t.dataset.exv) Exercises.change(t);
   if (t.dataset.sev) Session.change(t);
   if (t.dataset.frv) Free.change(t);
+  if (t.dataset.edv) Edit.change(t);
   if (t.dataset.pgv) Program.change(t);
   if (t.dataset.set) Settings.change(t);
   if (t.dataset.an) { Analysis.pick(t.value); const y = scrollY; render(); scrollTo(0, y); }
