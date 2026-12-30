@@ -6,6 +6,7 @@ const Agenda = (() => {
   const day = k => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + k); return d; };
   const label = k => { if (k === today()) return "Aujourd'hui"; if (k === key(day(1))) return "Demain"; const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d, 12).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }); };
   let when = "now", from = "home", minutes = 45, open = "";
+  let month = null, sel = null, moving = null, calFrom = "home"; // calendrier
 
   // Les jours passés s'effacent d'eux-mêmes.
   const list = () => (D().agenda = (Array.isArray(D().agenda) ? D().agenda : []).filter(a => a && a.date >= today() && resolve(a.ref)).sort((a, b) => a.date.localeCompare(b.date)));
@@ -36,7 +37,7 @@ const Agenda = (() => {
     const fold = (id, title, sub, body) => `<div class="card fold"><button data-ag="fold" data-v="${id}" aria-expanded="${open === id}"><b>${title}</b><span class="muted">${sub}</span><i>${open === id ? "−" : "+"}</i></button>${open === id ? `<div class="folded">${body()}</div>` : ""}</div>`;
     const mine = D().custom || [];
     return `<button class="link" data-ag="back">‹ Retour</button><h1>${now ? "Choisir ma séance" : "Planifier une séance"}</h1>
-      <div class="fr-line ag-days"><button data-ag="when" data-v="now" aria-pressed="${now}">Maintenant</button>${Array.from({ length: 14 }, (_, i) => key(day(i))).map(k => `<button data-ag="when" data-v="${k}" aria-pressed="${when === k}">${label(k)}${planned(k) ? " •" : ""}</button>`).join("")}</div>
+      <div class="fr-line ag-days"><button data-ag="when" data-v="now" aria-pressed="${now}">Maintenant</button>${[...new Set([...Array.from({ length: 14 }, (_, i) => key(day(i))), ...(now ? [] : [when])])].map(k => `<button data-ag="when" data-v="${k}" aria-pressed="${when === k}">${label(k)}${planned(k) ? " •" : ""}</button>`).join("")}</div>
       <p class="muted">${now ? "Touchez une séance pour la lancer, ou choisissez un jour pour la planifier." : `Touchez la séance à prévoir : ${label(when).toLowerCase()}.${planned(when) ? ` Elle remplacera « ${esc(resolve(planned(when).ref).title)} ».` : ""}`}</p>
       ${row({ t: "free" })}${row({ t: "flemme" })}
       ${fold("kb", "Kettlebell", "Tour complet et cinq parcours", () => Routes.hasKb() ? row({ t: "tour" }) + Routes.names.map((_, k) => row({ t: "route", k })).join("") : `<p class="muted">Ajoutez d'abord une kettlebell à votre matériel.</p><button data-go="equipment">Ouvrir « Matériel »</button>`)}
@@ -47,7 +48,36 @@ const Agenda = (() => {
   // Séances prévues les prochains jours, sur l'accueil.
   function upcoming() {
     const next = list().filter(a => a.date > today()).slice(0, 5);
-    return next.length ? `<div class="card"><b>Prochaines séances</b>${next.map(a => `<div class="row"><span><b class="inline">${label(a.date)}</b><br><span class="muted">${esc(resolve(a.ref).title)}</span></span><button class="mini" data-ag="drop" data-v="${a.date}" aria-label="Retirer du planning">✕</button></div>`).join("")}</div>` : "";
+    return next.length ? `<div class="card"><b>Prochaines séances</b>${next.map(a => `<button class="next" data-ag="cal" data-v="${a.date}"><b>${label(a.date)}</b><span class="muted">${esc(resolve(a.ref).title)}</span><i>›</i></button>`).join("")}</div>` : "";
+  }
+  // ---------- Calendrier : séances faites et prévues, mois par mois ----------
+  const parse = k => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d, 12); };
+  const long = k => parse(k).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const doneOn = k => (D().sessions || []).filter(s => key(s.date) === k);
+  const name = s => s.flemme ? "Séance de la flemme" : s.title || (s.program ? `Programme · séance ${s.program.key}` : "Séance personnelle");
+  function show(k) { sel = k; const d = parse(k); month = [d.getFullYear(), d.getMonth()]; }
+  function calendar() {
+    if (!sel) show(today());
+    const [y, m] = month, first = new Date(y, m, 1, 12), shift = (first.getDay() + 6) % 7, count = new Date(y, m + 1, 0).getDate(), plans = {};
+    list().forEach(a => plans[a.date] = a);
+    const cells = Array.from({ length: count }, (_, i) => { const k = key(new Date(y, m, i + 1, 12)), n = doneOn(k).length, off = moving && (k < today() || k === moving);
+      return `<button data-ag="day" data-v="${k}" class="${n ? "done" : ""} ${plans[k] ? "plan" : ""} ${k === today() ? "now" : ""}" aria-pressed="${k === sel}" aria-label="${long(k)}${n ? ", séance faite" : ""}${plans[k] ? ", séance prévue" : ""}" ${off ? "disabled" : ""}>${i + 1}</button>`; }).join("");
+    const all = (D().sessions || []).filter(s => { const d = new Date(s.date); return d.getFullYear() === y && d.getMonth() === m; }).length;
+    return `<button class="link" data-ag="calback">‹ Retour</button><h1>Calendrier</h1>
+      <div class="card"><div class="cal-head"><button data-ag="month" data-v="-1" aria-label="Mois précédent">‹</button><b>${first.toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}</b><button data-ag="month" data-v="1" aria-label="Mois suivant">›</button></div>
+      <div class="cal">${["L", "M", "M", "J", "V", "S", "D"].map(t => `<span>${t}</span>`).join("")}${"<i></i>".repeat(shift)}${cells}</div>
+      <p class="muted cal-key"><i class="done"></i>faite <i class="plan"></i>prévue${all ? ` · ${all} séance${all > 1 ? "s" : ""} ce mois-ci` : ""}</p>
+      ${key(first).slice(0, 7) === today().slice(0, 7) ? "" : `<button data-ag="now">Revenir à aujourd'hui</button>`}</div>
+      ${moving ? `<div class="card hi"><b>Déplacer « ${esc(resolve(planned(moving).ref).title)} »</b><p>Touchez le nouveau jour dans le calendrier. Si une séance y est déjà prévue, les deux jours sont échangés.</p><button data-ag="move">Annuler</button></div>` : detail(plans[sel])}`;
+  }
+  function detail(plan) {
+    const made = doneOn(sel), future = sel >= today(), r = plan && resolve(plan.ref);
+    return `<h2 class="cal-day">${long(sel)}</h2>
+      ${made.map(s => `<div class="card"><b>${esc(name(s))} · faite</b><span class="muted">${Number(s.minutes)} min</span>${s.format === "amrap" ? `<p class="muted">${Number(s.rounds)} tours + ${Number(s.extra)} rép.</p>` : Session.summary(s.log || [])}</div>`).join("")}
+      ${plan ? `<div class="card hi"><b>${esc(r.title)} · prévue</b><span class="muted">${esc(r.sub)}</span>
+        ${sel === today() ? `<button class="main" data-ag="go">Démarrer</button>` : ""}
+        <div class="row"><button data-ag="move">Déplacer</button><button data-ag="planday">Remplacer</button></div><button data-ag="calDrop">Supprimer du calendrier</button></div>`
+      : future ? `<button class="${made.length ? "" : "main"}" data-ag="planday">Prévoir une séance ce jour</button>` : made.length ? "" : `<p class="muted">Aucune séance ce jour-là.</p>`}`;
   }
   const start = (mode, back) => { when = mode; from = back; open = ""; go("choose"); };
 
@@ -56,9 +86,25 @@ const Agenda = (() => {
     if (a === "menu") return start("now", view);
     if (a === "plan") return start(today(), view);
     if (a === "back") return go(from);
+    if (a === "cal") { calFrom = view; moving = null; show(d.v || today()); return go("calendar"); }
+    if (a === "calback") { moving = null; return go(calFrom); }
+    if (a === "planday") return start(sel, "calendar");
     if (a === "go") return launch(planned(today()).ref);
     if (a === "look") { const r = resolve(planned(today()).ref); return r.custom ? Preview.open(r.custom, r.title) : launch(planned(today()).ref); }
-    if (a === "when") when = d.v;
+    if (a === "month") { const x = new Date(month[0], month[1] + Number(d.v), 1, 12); month = [x.getFullYear(), x.getMonth()]; }
+    else if (a === "now") show(today());
+    else if (a === "move") moving = moving ? null : sel;
+    else if (a === "calDrop") { if (!confirm("Supprimer cette séance du calendrier ?")) return; D().agenda = list().filter(x => x.date !== sel); Store.save(); }
+    else if (a === "day") {
+      if (moving) {
+        // Déplacement ; un jour déjà occupé est échangé, rien n'est perdu.
+        const items = list(), one = items.find(x => x.date === moving), two = items.find(x => x.date === d.v);
+        if (two) two.date = moving;
+        one.date = d.v; moving = null; Store.save();
+      }
+      sel = d.v;
+    }
+    else if (a === "when") when = d.v;
     else if (a === "fold") open = open === d.v ? "" : d.v;
     else if (a === "minutes") minutes = Number(d.v);
     else if (a === "drop") { D().agenda = list().filter(x => x.date !== d.v); Store.save(); }
@@ -66,11 +112,12 @@ const Agenda = (() => {
       const ref = JSON.parse(d.ref), r = resolve(ref);
       if (when === "now") return r.custom ? Preview.open(r.custom, r.title) : launch(ref);
       D().agenda = [...list().filter(x => x.date !== when), { date: when, ref }]; Store.save();
-      const text = `« ${r.title} » prévue : ${label(when).toLowerCase()}.`;
-      go("home"); message = text; return render();
+      const text = `« ${r.title} » prévue : ${label(when).toLowerCase().replace(/\.$/, "")}.`;
+      if (from === "calendar") show(when);
+      go(from === "calendar" ? "calendar" : "home"); message = text; return render();
     }
     render(); scrollTo(0, y);
     document.querySelector(".ag-days [aria-pressed=true]")?.scrollIntoView({ block: "nearest", inline: "center" });
   }
-  return { page, click, planned: () => planned(today()), days: () => list().map(a => a.date), key, resolve, upcoming, origin: () => from };
+  return { page, calendar, click, planned: () => planned(today()), days: () => list().map(a => a.date), key, resolve, upcoming, origin: () => view === "calendar" || from === "calendar" ? calFrom : from };
 })();

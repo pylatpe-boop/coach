@@ -45,8 +45,8 @@ const Dashboard = (() => {
       <button class="main big" data-ag="go">Démarrer</button><div class="row"><button data-ag="look">Aperçu</button><button data-ag="drop" data-v="${plan.date}">Annuler</button></div>${other}</div>`; }
     // 2. Un programme en cours.
     if (Program.next()) return Program.today() + other;
-    // 3. Un objectif par semaine : la séance réglée dans « Créer une séance », les jours prévus.
-    if (!target()) return empty("Prêt à vous entraîner ?", "Choisissez votre séance au moment de commencer, ou planifiez-la.");
+    // 3. Un objectif principal coché dans Profil > Objectifs. Le nombre de séances par semaine ne suffit pas.
+    if (!asList(D().goals.main).length) return empty("Prêt à vous entraîner ?", "Choisissez votre séance au moment de commencer, ou planifiez-la.");
     const days = asList(D().availability.days), now = new Date().getDay();
     if (days.length && !days.includes(DAYS[now])) {
       let next = ""; for (let k = 1; k <= 7 && !next; k++) if (days.includes(DAYS[(now + k) % 7])) next = DAYS[(now + k) % 7];
@@ -130,7 +130,7 @@ const Dashboard = (() => {
     const days = new Set(sessions().filter(x => monday(x.date).getTime() === start).map(x => (new Date(x.date).getDay() + 6) % 7));
     const last = sessions().map(volume).filter(v => v > 0).at(-1);
     const start_ = new Date(start), plans = Agenda.days(), at = i => { const x = new Date(start_); x.setDate(x.getDate() + i); return Agenda.key(x); };
-    return `<button class="card weekly" data-go="progress"><b>Ma semaine</b><span class="days">${["L", "M", "M", "J", "V", "S", "D"].map((t, i) => `<i class="${days.has(i) ? "on" : ""} ${i === today ? "now" : ""} ${plans.includes(at(i)) && !days.has(i) ? "plan" : ""}">${t}</i>`).join("")}</span>
+    return `<button class="card weekly" data-ag="cal"><b>Ma semaine<em>Calendrier ›</em></b><span class="days">${["L", "M", "M", "J", "V", "S", "D"].map((t, i) => `<i class="${days.has(i) ? "on" : ""} ${i === today ? "now" : ""} ${plans.includes(at(i)) && !days.has(i) ? "plan" : ""}">${t}</i>`).join("")}</span>
       <span class="muted">${goal ? `${done} séance${done > 1 ? "s" : ""} sur ${goal}${done >= goal ? " · objectif atteint" : ""}` : `${done} séance${done > 1 ? "s" : ""} cette semaine`}${goal && s > 1 ? ` · ${s} semaines d'affilée` : ""}${last ? `<br>Dernière séance chargée : ${fr(last)} kg soulevés` : ""}</span></button>
       ${goal ? "" : `<button class="link" data-go="availability">Choisir un objectif par semaine ›</button>`}`;
   }
