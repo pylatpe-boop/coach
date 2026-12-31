@@ -336,3 +336,10 @@ input[type=date]{width:100%;font:inherit;min-height:50px;border-radius:12px;bord
 .recap.live summary{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;padding:6px 0;list-style:none}.recap.live summary::-webkit-details-marker{display:none}
 .recap.live summary b{font-size:15px}.recap.live details[open]{padding-bottom:10px}
 .recap.flat{margin:6px 0 10px}.recap.flat>b{font-size:14px;color:#aaaab0;margin-top:6px}
+/* Version 50 : parcours */
+.pa-offer p{margin:4px 0}.pa-offer button{margin-top:10px}.pa-offer .fr-three button,.pa-offer .grid button{margin-top:6px}
+.pa-four{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.pa-four button{padding:0 4px;min-height:48px;margin:0;font-size:15px}
+.pa-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #303036}.pa-item:first-of-type{margin-top:12px}
+.pa-item small{display:block;color:#aaaab0;font-size:13px;font-weight:400}.pa-item b{font-size:16px}.pa-item button{flex:none;width:auto;min-height:44px;padding:0 14px;font-size:14px;margin:0}
+.pa-tip{padding:12px 14px;border:1px solid #6b1a22}.pa-tip button{margin-top:8px;min-height:44px}
+.fr-rest summary{font-size:14px;font-weight:400;color:#aaaab0;text-align:center}

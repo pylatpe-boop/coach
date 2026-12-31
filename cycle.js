@@ -101,7 +101,7 @@ const Cycle = (() => {
   const blocks = e => conf().block && tired(e).some(s => !D().free?.force?.includes(s.m));
   const tag = e => of(e).filter(s => s.resting).map(s => `<span class="need">${s.label} : récupération jusqu'à ${hour(s.until)}</span>`).join("");
   const line = e => {
-    const bad = tired(e), ok = of(e).filter(s => !bad.includes(s));
+    const bad = tired(e), ok = of(e).filter(s => !bad.some(x => x.m === s.m));
     return `${bad.length ? `<div class="warn">${bad.map(s => `<b>${s.label} en récupération jusqu'à ${hour(s.until)}.</b>`).join("<br>")} Un autre muscle serait préférable, mais vous restez libre.</div>` : ""}${ok.length ? `<p class="center muted">${ok.map(s => `${s.label} : <b class="inline">${n(s.done)} / ${n(s.goal)}</b>`).join(" · ")} séries dans ce cycle</p>` : ""}`;
   };
   const strip = value => !on() ? "" : `<div class="fr-chips"><span class="muted">Mon cycle</span><div class="fr-line"><button data-fr="filter" data-k="mus" data-v="all" aria-pressed="${value === "all"}">Tout</button>${state().map(s => `<button class="${s.resting && !s.today ? "away" : ""}" data-fr="filter" data-k="mus" data-v="${s.m}" aria-pressed="${value === s.m}">${s.label} ${n(s.done)}/${n(s.goal)}</button>`).join("")}</div></div>`;
@@ -223,5 +223,5 @@ const Cycle = (() => {
     }
     Store.save(); render(); scrollTo(0, y);
   }
-  return { on, page, settings, card, strip, tag, line, blocks, mains, names, picker, click, change, state, at, calInfo, dayCard };
+  return { on, page, settings, card, strip, tag, line, blocks, base, mains, names, picker, click, change, state, at, calInfo, dayCard };
 })();

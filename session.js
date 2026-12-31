@@ -102,7 +102,7 @@ const Session = (() => {
   }
   // Le repos choisi dans les Réglages remplace celui des séances en séries.
   const tuned = p => D().routine?.rest && p.format === "series" ? { ...p, values: { ...p.values, rest: D().routine.rest } } : p;
-  const around = p => { const r = routine(p); return { warm: kbCircuit(p) ? [{ type: "kwpick" }] : r.warm ? warmIds().map(id => ({ type: "warm", id, d: D().routine.warmSec || 35 })) : [], cool: r.cool ? COOL.map(id => ({ type: "cool", id, d: D().routine.coolSec || 30 })) : [] }; };
+  const around = p => { const r = routine(p); return { warm: kbCircuit(p) ? [{ type: "kwpick" }] : r.warm ? warmIds().map(id => ({ type: "warm", id, d: D().routine.warmSec || 35 })) : [], cool: r.cool ? COOL.filter(id => !p.stand || id !== "cobra").map(id => ({ type: "cool", id, d: D().routine.coolSec || 30 })) : [] }; };
   function toggles(flemme, kb) {
     routine({});
     const r = D().routine, b = (k, t) => `<button data-se="routine" data-k="${k}" aria-pressed="${!!r[k]}">${t}</button>`;
@@ -141,7 +141,7 @@ const Session = (() => {
     bank(); l.i = i; l.elapsed = carry; lastSecond = -1; swapping = false; menu = false;
     if (l.since) l.since = Date.now();
     if (i >= l.steps.length) return finish(false);
-    l.reps = l.values.reps;
+    l.reps = l.items[l.steps[l.i]?.k]?.reps ?? l.values.reps;
     if (step().type === "tour") { l.shown = 0; l.done = {}; }
     Store.save(); sound(step().type);
   }
@@ -309,7 +309,7 @@ const Session = (() => {
     const side = resting ? l.steps[l.i + 1]?.side : s.side;
     const title = s.type === "prep" ? "Préparez-vous" : s.type === "rest" ? (s.round ? `Fin du tour ${s.round} · récupération` : "Repos") : s.type === "amrap" ? "AMRAP" : s.type === "minute" ? `Minute ${s.n}/${l.values.minutes}` : s.type === "work" ? `Effort · tour ${s.n}/${l.values.rounds}` : tours || tour ? `Tour ${s.n}/${l.values.rounds}` : `Série ${s.n}/${l.values.sets}`;
     const sel = loadSelect(e, { ...it, kg: kgOf(it, side) }, `data-sev="liveload" data-k="${l.items.indexOf(it)}" data-side="${side || ""}"`);
-    const target = e.hold ? `${l.values.hold} s` : `${l.values.reps} ${unit(e)}`;
+    const target = e.hold ? `${l.values.hold} s` : `${l.items[currentK()]?.reps ?? l.values.reps} ${unit(e)}`;
     let extra = sel, main = "";
     if (reps) {
       extra = `<div class="row stepper"><button data-se="adj" data-k="done" data-d="-1" aria-label="Une répétition de moins">−</button><b>${l.reps}<small> ${perSide(e) ? "rép./côté" : "rép."}</small></b><button data-se="adj" data-k="done" data-d="1" aria-label="Une répétition de plus">+</button></div>${sel}`;
@@ -407,7 +407,7 @@ const Session = (() => {
 
   function start(custom) {
     const p = tuned(custom || plan());
-    D().live = { title: p.title || "", flemme: !!p.flemme, program: p.program || null, format: p.format, values: { ...p.values }, items: p.items.map(i => ({ ...i })), steps: [...around(p).warm, ...steps(p), ...around(p).cool], i: 0, elapsed: 0, since: null, started: Date.now(), ended: null, log: [], total: 0, rounds: 0, extra: 0, shown: 0, effort: null, pain: null };
+    D().live = { title: p.title || "", flemme: !!p.flemme, program: p.program || null, path: p.path || null, format: p.format, values: { ...p.values }, items: p.items.map(i => ({ ...i })), steps: [...around(p).warm, ...steps(p), ...around(p).cool], i: 0, elapsed: 0, since: null, started: Date.now(), ended: null, log: [], total: 0, rounds: 0, extra: 0, shown: 0, effort: null, pain: null };
     Timer.cfg(); Exercises.setView("q"); run(); enter(0);
   }
   function estimate(source) {
@@ -431,9 +431,9 @@ const Session = (() => {
   }
   function save() {
     const l = live();
-    const entry = { title: l.title, program: l.program, flemme: l.flemme, date: new Date(l.started).toISOString(), format: l.format, minutes: Math.max(1, Math.round(spent(l) / 60)), interrupted: l.interrupted, log: l.log.flat().filter(Boolean), rounds: l.rounds, extra: l.extra, items: l.items, effort: l.effort, pain: l.pain };
+    const entry = { title: l.title, program: l.program, ...(l.path ? { path: l.path } : {}), flemme: l.flemme, date: new Date(l.started).toISOString(), format: l.format, minutes: Math.max(1, Math.round(spent(l) / 60)), interrupted: l.interrupted, log: l.log.flat().filter(Boolean), rounds: l.rounds, extra: l.extra, items: l.items, effort: l.effort, pain: l.pain };
     (D().sessions = D().sessions || []).push(entry);
-    Program.saved(entry);
+    Program.saved(entry); Path.saved(entry);
     D().live = null; Store.save(); saved = true; go("history");
   }
 

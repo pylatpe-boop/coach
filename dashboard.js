@@ -39,15 +39,19 @@ const Dashboard = (() => {
     const last = sessions().at(-1), pain = last && last.pain >= 2 ? `<div class="warn">Douleur ${PAIN[last.pain].toLowerCase()} à la dernière séance. Si elle persiste, augmente ou est inhabituelle, reposez-vous et demandez un avis médical.</div>` : "";
     const other = `<button class="link" data-ag="menu">Choisir une autre séance ›</button>`;
     const empty = (title, text, strong = true) => `<div class="card hi"><b>${title}</b><span class="muted">${text}</span>${pain}<button class="${strong ? "main" : ""} big" data-ag="menu">${done ? "Faire une autre séance" : "Démarrer"}</button><button data-ag="plan">Planifier une séance</button></div>`;
+    if (done && Path.active()) return Path.card(true, pain);
     if (done && Cycle.on()) return Cycle.card({ lead: true, done, pain });
     if (done) return empty("Séance du jour faite", "Bravo. Le repos fait aussi partie de l'entraînement.", false);
     // 1. Une séance planifiée pour aujourd'hui.
     if (plan) { const r = Agenda.resolve(plan.ref); return `<div class="card hi"><b>Ma séance du jour</b><p>${esc(r.title)}</p><span class="muted">${esc(r.sub)}</span>${pain}
       <button class="main big" data-ag="go">Démarrer</button><div class="row"><button data-ag="look">Aperçu</button><button data-ag="drop" data-v="${plan.date}">Annuler</button></div>${other}</div>`; }
-    // 2. Un programme en cours.
+    // 2. Un parcours choisi, puis un programme en cours.
+    if (Path.active()) return Path.card(false, pain);
     if (Program.next()) return Program.today() + other;
     // 3. Le cycle musculaire, s'il est activé, puis un objectif principal coché dans Profil > Objectifs. Le nombre de séances par semaine ne suffit pas.
     if (Cycle.on()) return Cycle.card({ lead: true, pain });
+    // Rien de choisi et aucune séance faite : on guide au lieu de proposer une séance au hasard.
+    if (!sessions().length) return Path.invite();
     if (!asList(D().goals.main).length) return empty("Prêt à vous entraîner ?", "Choisissez votre séance au moment de commencer, ou planifiez-la.");
     const days = asList(D().availability.days), now = new Date().getDay();
     if (days.length && !days.includes(DAYS[now])) {

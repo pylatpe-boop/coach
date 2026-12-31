@@ -2,12 +2,12 @@
 // Chaque série validée est enregistrée tout de suite ; la séance rejoint l'historique à la fin.
 const Free = (() => {
   const EFFORT = ["Facile", "Modéré", "Soutenu", "Dur", "Maximal"], PAIN = ["Aucune", "Légère", "Modérée", "Forte"];
-  const REST = 15;
   const ex = id => Exercises.LIST.find(e => e.id === id);
   const get = () => D().free || null;
   const active = () => !!get() && (get().log.length > 0 || !!get().doing);
   const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
   const SIDE = { D: "Jambe droite", G: "Jambe gauche" };
+  let restOpen = false; const long = s => s < 60 ? `${s} s` : `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60}` : ""}`;
   let query = "", cat = "all", gear = "all", zone = "all", mus = "all", order = [], pos = -1, openedId = null, listY = 0, more = null, phase = 0, previous = null, lastSecond = -1, lock = null;
 
   // ---------- Performances précédentes (uniquement les vraies données) ----------
@@ -81,7 +81,7 @@ const Free = (() => {
   function validate() {
     const f = get(), e = ex(f.id);
     f.log.push({ id: f.id, kg: f.kg, band: f.band || undefined, side: f.side || undefined, ...(e.hold ? { seconds: f.seconds } : { reps: f.reps }), at: Date.now() });
-    f.doing = null; f.screen = "menu"; f.restEnd = Date.now() + REST * 1000; lastSecond = -1;
+    f.doing = null; f.screen = "menu"; f.restEnd = Date.now() + Path.rest() * 1000; lastSecond = -1;
     Timer.audio(); wake(); Timer.beep(520, 0.3); Timer.say("Repos");
   }
   function endRest() { get().restEnd = 0; if (!get().doing) release(); Store.save(); }
@@ -139,6 +139,11 @@ const Free = (() => {
       <div id="fr-none" ${count ? "hidden" : ""}><p class="muted">Aucun exercice trouvé${D().allGear ? "" : " avec votre matériel"}.</p>${D().allGear ? "" : `<button data-fr="gear" data-v="1">Chercher aussi hors de mon matériel</button>`}</div>`;
   }
   const stepper = (k, label, shown) => `<div class="row stepper"><button data-fr="adj" data-k="${k}" data-d="-1" aria-label="Diminuer : ${label}">−</button><b>${shown}</b><button data-fr="adj" data-k="${k}" data-d="1" aria-label="Augmenter : ${label}">+</button></div>`;
+  // Conseil de charge (parcours « Progresser en salle »), affiché avant la première série de l'exercice.
+  function tip(e, f) {
+    const a = f.log.some(x => x.id === e.id) ? null : Path.advice(e.id);
+    return a ? `<div class="card pa-tip"><b>${a.kg ? `Conseil : ${Loads.fr(a.kg)} kg × ${a.reps}` : `Conseil : ${a.reps} répétitions`}</b><span class="muted">${a.why}</span>${f.kg === (a.kg ?? f.kg) && f.reps === a.reps ? "" : `<button data-fr="advice">Appliquer</button>`}</div>` : "";
+  }
   function setScreen() {
     if (get().from !== "menu" && !order.length) place(get().id); // après un redémarrage
     const f = get(), e = ex(f.id), doing = f.doing, n = f.log.filter(x => x.id === f.id && (!f.side || x.side === f.side)).length + 1;
@@ -152,8 +157,8 @@ const Free = (() => {
       <div class="center"><div class="phase work">${doing ? "Série en cours" : `Série ${n}`}</div><h1 class="fr-name">${e.name}</h1>${doing ? `<div id="fr-time"></div><p class="muted">${plan}</p>` : ""}</div>
       ${Exercises.variantBar(e, "fr", !!doing, true)}
       ${e.uni ? `<div class="grid">${["D", "G"].map(v => `<button data-fr="side" data-v="${v}" aria-pressed="${f.side === v}" ${doing ? "disabled" : ""}>${SIDE[v]}</button>`).join("")}</div>` : ""}
-      ${doing ? "" : `<p class="center muted">${last ? `Dernière fois : ${Session.inline(last.sets)}` : "Première réalisation : créez votre référence."}${f.log.some(x => x.id === e.id) ? `<br>Cette séance : <b class="inline">${Session.inline(f.log.filter(x => x.id === e.id))}</b>` : ""}</p>`}
-      ${Cycle.line(e)}
+      ${doing ? "" : f.log.some(x => x.id === e.id) ? `<p class="center muted">Cette séance : <b class="inline">${Session.inline(f.log.filter(x => x.id === e.id))}</b></p>` : last ? "" : `<p class="center muted">Première réalisation : créez votre référence.</p>`}
+      ${Cycle.line(e)}${doing ? "" : tip(e, f)}
       <div class="fr-inputs ${load ? "two" : ""}">${load}${amount}</div>
       <div class="fr-anim">${Exercises.viewButtons("fr", e)}${Exercises.stage(e, "fr", f.side)}<div id="fr-label" class="muted center"></div></div>
       ${doing || !last ? "" : history(e.id)}
@@ -173,6 +178,7 @@ const Free = (() => {
       <div class="center"><div class="phase rest">${resting ? "Repos" : "Repos terminé"}</div><div id="fr-time" class="rest">${clock(left())}</div>
       <p class="muted"><span class="ok">Série enregistrée</span> · ${e.name} · ${text(x)}</p></div>${Cycle.line(e)}
       <div class="fr-three"><button data-fr="add" data-v="15">+ 15 s</button><button data-fr="add" data-v="30">+ 30 s</button><button data-fr="skip" ${resting ? "" : "disabled"}>Passer</button></div>
+      <details class="fr-rest" ${restOpen ? "open" : ""}><summary>Repos après chaque série : ${long(Path.rest())}</summary><div class="chips">${[15, 30, 45, 60, 90, 120, 180].map(v => `<button data-fr="restset" data-v="${v}" aria-pressed="${Path.rest() === v}">${long(v)}</button>`).join("")}</div></details>
       <h2>La suite</h2>
       <button class="main big" data-fr="again">Refaire le même exercice<small>${e.name}${next ? ` · ${SIDE[next].toLowerCase()}` : ""}</small></button>
       <button class="big" data-fr="screen" data-v="pick">Changer d'exercice</button>
@@ -242,6 +248,8 @@ const Free = (() => {
         f.kg = !f.kg ? list[0] ?? null : (n > 0 ? list.find(w => w > f.kg) : list.filter(w => w < f.kg).at(-1)) ?? f.kg;
       }
     }
+    else if (a === "restset") { const v = Number(d.v); if (f.restEnd && left()) f.restEnd += (v - Path.rest()) * 1000; D().freeRest = v; restOpen = false; Store.save(); const y = scrollY; render(); return scrollTo(0, y); }
+    else if (a === "advice") { const x = Path.advice(f.id); if (x) { if (x.kg) f.kg = x.kg; f.reps = x.reps; } Store.save(); const y = scrollY; render(); return scrollTo(0, y); }
     else if (a === "force") { f.force = [...(f.force || []), ...Cycle.mains(ex(f.id))]; Store.save(); const y = scrollY; render(); return scrollTo(0, y); }
     else if (a === "go") { startSet(); top_ = true; }
     else if (a === "cancel") { f.doing = null; release(); Timer.hush(); }
