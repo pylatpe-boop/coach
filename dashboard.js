@@ -39,14 +39,15 @@ const Dashboard = (() => {
     const last = sessions().at(-1), pain = last && last.pain >= 2 ? `<div class="warn">Douleur ${PAIN[last.pain].toLowerCase()} à la dernière séance. Si elle persiste, augmente ou est inhabituelle, reposez-vous et demandez un avis médical.</div>` : "";
     const other = `<button class="link" data-ag="menu">Choisir une autre séance ›</button>`;
     const empty = (title, text, strong = true) => `<div class="card hi"><b>${title}</b><span class="muted">${text}</span>${pain}<button class="${strong ? "main" : ""} big" data-ag="menu">${done ? "Faire une autre séance" : "Démarrer"}</button><button data-ag="plan">Planifier une séance</button></div>`;
+    if (done && Cycle.on()) return Cycle.card({ lead: true, done, pain });
     if (done) return empty("Séance du jour faite", "Bravo. Le repos fait aussi partie de l'entraînement.", false);
     // 1. Une séance planifiée pour aujourd'hui.
     if (plan) { const r = Agenda.resolve(plan.ref); return `<div class="card hi"><b>Ma séance du jour</b><p>${esc(r.title)}</p><span class="muted">${esc(r.sub)}</span>${pain}
       <button class="main big" data-ag="go">Démarrer</button><div class="row"><button data-ag="look">Aperçu</button><button data-ag="drop" data-v="${plan.date}">Annuler</button></div>${other}</div>`; }
     // 2. Un programme en cours.
     if (Program.next()) return Program.today() + other;
-    // 3. Un objectif principal coché dans Profil > Objectifs. Le nombre de séances par semaine ne suffit pas.
-    if (Cycle.on() && !asList(D().goals.main).length) return `<div class="card hi"><b>Prêt à vous entraîner ?</b><span class="muted">Vos séries comptent dans votre cycle.</span>${pain}<button class="main big" data-cy="go" data-m="all">Démarrer une séance libre</button>${other}</div>`;
+    // 3. Le cycle musculaire, s'il est activé, puis un objectif principal coché dans Profil > Objectifs. Le nombre de séances par semaine ne suffit pas.
+    if (Cycle.on()) return Cycle.card({ lead: true, pain });
     if (!asList(D().goals.main).length) return empty("Prêt à vous entraîner ?", "Choisissez votre séance au moment de commencer, ou planifiez-la.");
     const days = asList(D().availability.days), now = new Date().getDay();
     if (days.length && !days.includes(DAYS[now])) {
@@ -139,10 +140,11 @@ const Dashboard = (() => {
 
   // Accueil : le mot du coach, la séance du jour, la semaine.
   function home() {
+    const main = today();
     return `${Coach.greeting()}
       ${askName()}
-      ${Free.active() ? Free.card() : ""}${today()}
-      ${Cycle.card()}
+      ${Free.active() ? Free.card() : ""}${main}
+      ${main.includes("cy-home") ? "" : Cycle.card()}
       ${Agenda.upcoming()}
       ${weekCard()}
       ${Challenge.card()}${Settings.reminder()}`;

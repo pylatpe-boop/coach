@@ -82,11 +82,16 @@ const Cycle = (() => {
   const strip = value => !on() ? "" : `<div class="fr-chips"><span class="muted">Mon cycle</span><div class="fr-line"><button data-fr="filter" data-k="mus" data-v="all" aria-pressed="${value === "all"}">Tout</button>${state().map(s => `<button class="${s.resting && !s.today ? "away" : ""}" data-fr="filter" data-k="mus" data-v="${s.m}" aria-pressed="${value === s.m}">${s.label} ${n(s.done)}/${n(s.goal)}</button>`).join("")}</div></div>`;
 
   // ---------- Accueil ----------
-  function card() {
+  // Le cycle s'utilise directement ici : un muscle ouvre ses exercices. « lead » : aucune autre séance n'est prévue aujourd'hui.
+  function card({ lead = false, done = false, pain = "" } = {}) {
     if (!on()) return "";
-    const c = conf(), list = state(), [a, b] = sums(list), ready = list.filter(s => !s.resting && s.done < s.goal), rest = list.filter(s => s.resting);
-    return `<button class="card" data-go="cycle"><b>Mon cycle<em class="side">Jour ${dayNo(c)} sur ${c.days} ›</em></b>${bar(a, b)}<span class="muted">${n(a)} séries sur ${n(b)}</span>
-      ${ready.length ? `<p><b class="inline">Prêts :</b> ${ready.map(s => `${s.label} (${n(s.goal - s.done)})`).join(", ")}</p>` : ""}${rest.length ? `<p class="muted">En récupération : ${rest.map(s => s.label).join(", ")}</p>` : ""}</button>`;
+    const c = conf(), list = state(), [a, b] = sums(list), open = Free.active();
+    const when = s => s.today ? "En cours" : s.resting ? `Repos : ${hour(s.until).replace(/^(\S{3})\S*di/, "$1.").replace("dimanche", "dim.").replace("aujourd'hui à ", "").replace(" à ", " ")}` : s.done >= s.goal ? "Objectif atteint" : `Encore ${n(s.goal - s.done)}`;
+    return `<div class="card cy-home ${lead ? "hi" : ""}"><button class="cy-head" data-go="cycle"><b>Mon cycle</b><em>Jour ${dayNo(c)} sur ${c.days} ›</em></button>
+      ${bar(a, b)}<span class="muted">${done ? "Séance du jour faite · " : ""}${n(a)} séries sur ${n(b)}</span>${pain}
+      <div class="cy-grid">${list.map(s => `<button class="${s.resting && !s.today ? "rest-on" : s.done >= s.goal ? "full" : ""}" data-cy="go" data-m="${s.m}"><b>${s.label.replace("Ischio-jambiers", "Ischios")}</b><strong>${n(s.done)}/${n(s.goal)}</strong>${bar(s.done, s.goal)}<span>${when(s)}</span></button>`).join("")}</div>
+      ${open ? "" : `<button class="${lead && !done ? "main" : ""} big" data-cy="go" data-m="all">${done ? "Faire une autre séance libre" : "Démarrer une séance libre"}</button>`}
+      ${lead ? `<div class="row"><button data-ag="menu">Autre séance</button><button data-ag="plan">Planifier</button></div>` : ""}</div>`;
   }
 
   // ---------- Calendrier ----------
