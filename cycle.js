@@ -4,8 +4,8 @@ const Cycle = (() => {
   const ex = id => Exercises.LIST.find(e => e.id === id);
   const M = [["biceps", "Biceps", /^biceps/], ["triceps", "Triceps", /^triceps/], ["pec", "Pectoraux", /pectoraux|poitrine/], ["epaules", "Épaules", /épaules/], ["dos", "Dos", /^dos$|haut du dos|dorsal|trapèzes/],
     ["quadri", "Quadriceps", /^cuisses|avant des cuisses|avant de la cuisse/], ["ischio", "Ischio-jambiers", /arrière des (cuisses|jambes)/], ["mollets", "Mollets", /mollets/],
-    ["fessiers", "Fessiers", /fessiers|hanche/], ["abdos", "Abdominaux", /abdominaux|obliques|gainage/], ["avantbras", "Avant-bras", /avant-bras|poigne/],
-    ["lombaires", "Lombaires", /bas du dos/], ["adducteurs", "Adducteurs", /adducteurs/]];
+    ["fessiers", "Fessiers", /fessiers|hanche/], ["adducteurs", "Adducteurs", /adducteurs/], ["abducteurs", "Abducteurs", /abducteurs/], ["abdos", "Abdominaux", /abdominaux|obliques|gainage/], ["avantbras", "Avant-bras", /avant-bras|poigne/],
+    ["lombaires", "Lombaires", /bas du dos/]];
   // Muscles principaux, vérifiés exercice par exercice. Les fiches absentes de cette table n'en ont qu'un : le premier cité.
   // Les muscles de soutien (triceps au développé couché, biceps au rowing…) n'y figurent pas.
   const BASE = {}, put = (muscles, ids) => ids.split(" ").forEach(id => { BASE[id] = muscles ? muscles.split(" ") : []; });
@@ -171,14 +171,17 @@ const Cycle = (() => {
   function settings() {
     const c = conf(), b = (k, v, now, t) => `<button data-cy="set" data-k="${k}" data-v="${v}" aria-pressed="${now === v}">${t}</button>`;
     const field = (m, k, v, label, max) => `<input type="number" inputmode="numeric" min="0" max="${max}" data-cyv="${k}" data-m="${m}" value="${v}" ${m === "all" ? 'placeholder="…"' : ""} aria-label="${label}">`;
+    // Repos : un menu, par tranche de 12 h. Une ancienne valeur différente reste affichée.
+    const rest = (m, label) => { const now = m === "all" ? null : c.goals[m].rest, list = [...new Set([...Array.from({ length: 15 }, (_, i) => i * 12), ...(now === null ? [] : [now])])].sort((a, b) => a - b);
+      return `<select data-cyv="rest" data-m="${m}" aria-label="Repos : ${label}">${now === null ? `<option value="">…</option>` : ""}${list.map(h => `<option value="${h}" ${h === now ? "selected" : ""}>${h} h</option>`).join("")}</select>`; };
     return `<button class="link" data-go="cycle">‹ Retour</button><h1>Régler le cycle</h1>
       <h2>Durée</h2><div class="fr-three">${[7, 10, 14].map(d => b("days", d, c.days, `${d} jours`)).join("")}</div>
       <div class="card ed-round"><b>Autre durée</b><div class="row stepper"><button data-cy="days" data-d="-1" aria-label="Un jour de moins">−</button><b>${c.days} jours</b><button data-cy="days" data-d="1" aria-label="Un jour de plus">+</button></div></div>
       <label for="cy-start">Premier jour du cycle</label><input type="date" id="cy-start" data-cyv="start" value="${c.start}" max="${Agenda.key(Date.now())}">
-      <h2>Objectif et récupération par muscle</h2><p class="muted">Séries à faire dans le cycle, et heures de repos avant de retravailler le muscle. 0 série : muscle non suivi.</p>
-      <div class="cy-table"><span>Muscle</span><span>Séries</span><span>Repos (h)</span>
-        <b>Tous</b>${field("all", "sets", "", "Séries pour tous les muscles suivis", 99)}${field("all", "rest", "", "Repos pour tous les muscles", 336)}
-        ${M.map(([m, label]) => `<b>${label}</b>${field(m, "sets", c.goals[m].sets, `Séries : ${label}`, 99)}${field(m, "rest", c.goals[m].rest, `Repos en heures : ${label}`, 336)}`).join("")}</div>
+      <h2>Objectif et récupération par muscle</h2><p class="muted">Séries à faire dans le cycle, et repos avant de retravailler le muscle, par tranche de 12 h. 0 série : muscle non suivi.</p>
+      <div class="cy-table"><span>Muscle</span><span>Séries</span><span>Repos</span>
+        <b>Tous</b>${field("all", "sets", "", "Séries pour tous les muscles suivis", 99)}${rest("all", "tous les muscles")}
+        ${M.map(([m, label]) => `<b>${label}</b>${field(m, "sets", c.goals[m].sets, `Séries : ${label}`, 99)}${rest(m, label)}`).join("")}</div>
       <h2>Muscle encore en récupération</h2><p class="muted">Vous pouvez toujours le travailler : son repos repart alors de la nouvelle série.</p><div class="grid">${b("block", true, c.block, "Demander confirmation")}${b("block", false, c.block, "Avertir seulement")}</div>
       <h2>Muscles de soutien</h2><p class="muted">Exemple : les triceps au développé couché. Ils ne comptent pas, sauf si vous les ajoutez dans la fiche d'un exercice, ou pour tous les exercices ici.</p><div class="fr-three">${b("second", 0, c.second, "Non compté")}${b("second", .5, c.second, "½ série")}${b("second", 1, c.second, "1 série")}</div>
       <p class="muted">La récupération ne dépend que des muscles comptés dans la fiche de l'exercice.</p>

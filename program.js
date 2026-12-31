@@ -38,8 +38,9 @@ const Program = (() => {
   const sessions = () => D().sessions || [];
   const done = p => sessions().filter(s => s.program && s.program.id === p.id && !s.interrupted);
   const total = p => p.weeks * p.perWeek;
-  const profileMinutes = () => { const n = String(D().availability.minutes || "30").match(/\d+/g).map(Number); return Math.round(n.reduce((a, b) => a + b, 0) / n.length); };
-  const profileDays = () => Math.min(6, Math.max(1, Number(D().availability.sessions) || 4));
+  // « 60+ » : on compte 75 minutes.
+  const profileMinutes = () => { if (D().availability.minutes === "60+") return 75; const n = String(D().availability.minutes || "30").match(/\d+/g).map(Number); return Math.round(n.reduce((a, b) => a + b, 0) / n.length); };
+  const profileDays = () => Math.min(7, Math.max(1, Number(D().availability.sessions) || 4));
 
   function values(format, minutes, n, gym) {
     const v = { sets: minutes <= 22 ? 2 : minutes <= 40 ? 3 : 4, reps: format === "emom" ? 8 : format === "amrap" ? 8 : 10, rest: 75, hold: 30, work: 30, pause: 20, rounds: 3, minutes: minutes <= 22 ? 12 : minutes <= 40 ? 16 : 20 };
@@ -64,11 +65,19 @@ const Program = (() => {
       return fit({ id, kg: last?.kg ?? null, band: last?.band ?? null, pool });
     }).filter(Boolean);
   }
+  // Une heure et plus : exercices ajoutés dans les mêmes familles, puis volume ajusté pour atteindre la durée choisie.
+  function stretch(format, items, v, minutes) {
+    if (minutes < 60 || !items.length) return v;
+    const [k, max] = { series: ["sets", 6], circuit: ["rounds", 8], emom: ["minutes", 30], amrap: ["minutes", 30] }[format];
+    while (v[k] < max && Session.estimate({ format, items, values: { ...v, [k]: v[k] + 1 } }) <= minutes) v[k]++;
+    while (v[k] > 2 && Session.estimate({ format, items, values: v }) > minutes + 5) v[k]--;
+    return v;
+  }
   function create() {
     const minutes = profileMinutes(), content = wanted();
     if (!content || (isGym(content) && !hasGym())) return;
     D().program = { id: String(Date.now()), created: new Date().toISOString(), weeks: draft.weeks, content, perWeek: profileDays(),
-      days: PLANS[content][1].map(([name, format, slots], i) => { const items = build(slots), v = values(format, minutes, items.length, isGym(content)); return { key: KEYS[i], name, format, items, values: v, base: { ...v }, gym: isGym(content), since: "" }; }) };
+      days: PLANS[content][1].map(([name, format, slots], i) => { const items = build(minutes >= 60 && format !== "emom" && format !== "amrap" ? [...slots, ...slots.slice(0, 3)] : slots), v = stretch(format, items, values(format, minutes, items.length, isGym(content)), minutes); return { key: KEYS[i], name, format, items, values: v, base: { ...v }, gym: isGym(content), since: "" }; }) };
     Store.save();
   }
   // Après un changement de matériel, un exercice devenu impossible est remplacé.
@@ -176,7 +185,7 @@ const Program = (() => {
     return `${tutorial(true)}<p><b>Durée du cycle</b></p>${choices("weeks", [[4, "4 semaines"], [6, "6 semaines"], [8, "8 semaines"]])}
       <p><b>Contenu</b></p><div class="grid">${Object.entries(PLANS).map(([k, v]) => `<button data-pg="content" data-v="${k}" aria-pressed="${wanted() === k}" ${isGym(k) && !hasGym() ? "disabled" : ""}>${v[0]}</button>`).join("")}</div>
       ${hasGym() ? "" : `<p class="muted">Les programmes « Salle » demandent une barre ou des machines.</p><button class="link" data-go="equipment">Ouvrir « Matériel » ›</button>`}
-      <p class="muted">${profileDays()} séance(s) par semaine d'environ ${profileMinutes()} min, d'après votre profil. Seul votre matériel est utilisé.</p>
+      <p class="muted">${profileDays()} séance(s) par semaine ${profileMinutes() > 60 ? "de plus de 60 min" : `d'environ ${profileMinutes()} min`}, d'après votre profil. Seul votre matériel est utilisé.</p>${profileDays() === 7 ? `<p class="muted">Sept jours sur sept, aucun jour de repos n'est prévu : gardez au moins une séance légère par semaine.</p>` : ""}
       <button class="link" data-go="availability">Changer mes disponibilités ›</button>
       <div class="warn">L'application ne filtre rien selon votre santé. Même sans exercice de jambes, les pompes et le gainage prennent appui sur les jambes : passez ce qui ne vous convient pas.</div>
       <button class="main" data-pg="create" ${wanted() && (!isGym(wanted()) || hasGym()) ? "" : "disabled"}>Créer mon programme</button>`;

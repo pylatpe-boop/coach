@@ -105,7 +105,7 @@ const Path = (() => {
 
   // ---------- Séance surprise ----------
   const ZONES = { all: ["Tout le corps", ["push", "legs", "pull", "core", "cardio", "legs"]], up: ["Haut du corps", ["push", "pull", "push", "pull", "core", "push"]], low: ["Jambes et fessiers", ["legs", "legs", "legs", "core", "legs", "legs"]], core: ["Abdos et gainage", ["core", "core", "core", "core", "core", "core"]], cardio: ["Cardio", ["cardio", "legs", "cardio", "core", "cardio", "push"]] };
-  const GROUP = { push: ["pec", "epaules", "triceps"], pull: ["dos", "biceps"], legs: ["quadri", "fessiers", "ischio", "mollets"], core: ["abdos", "lombaires"] };
+  const GROUP = { push: ["pec", "epaules", "triceps"], pull: ["dos", "biceps"], legs: ["quadri", "fessiers", "ischio", "mollets", "adducteurs", "abducteurs"], core: ["abdos", "lombaires"] };
   const HARD = "pistolbox jumplunge jumpsquat burpee archerpush pullup bandpullup chinup negpull hangleg hangknee abwheel dips squatthrust kbsnatch kbclean pike vsit pushdecline pushdiamond pushup pushwide pushpause kbwindmill benchdips skater dbrenegade hollow bulgare plankjack highknees jacks rope toetouch crossclimb climber".split(" ");
   let want = { minutes: 20, zone: "all" }, deal = null, from = "paths";
   const novice = () => ["Débutant", "Reprise après une pause"].includes([D().identity.level].flat()[0]);

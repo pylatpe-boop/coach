@@ -121,9 +121,9 @@ const FORMS = {
     ["steps", "Objectifs intermédiaires", "multi", ["Être régulier 4 semaines", "Réduire le tour de taille", "Progresser en charges", "Faire plus de répétitions", "Finir une séance complète"]],
     ["notes", "Précisions (facultatif)", "area"]]],
   availability: ["Disponibilités", [
-    ["sessions", "Séances par semaine", "one", range(1, 6)],
+    ["sessions", "Séances par semaine", "one", range(1, 7)],
     ["days", "Jours disponibles", "multi", ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"]],
-    ["minutes", "Durée d'une séance (minutes)", "one", ["20", "30", "30 à 45", "45", "60"]],
+    ["minutes", "Durée d'une séance (minutes)", "one", ["20", "30", "30 à 45", "45", "60", "60+"]],
     ["constraints", "Contraintes ponctuelles (facultatif)", "area"]]]
 };
 const asList = v => Array.isArray(v) ? v : v ? [String(v)] : [];
@@ -199,7 +199,7 @@ let shown = 0;
 const past = () => { const b = D().checkups[shown]; return `${back("Retour à la santé", "health")}<h1>Bilan du ${fmt(b.date)}</h1>${summary(b.answers)}`; };
 
 function backup() {
-  return `${back()}<h1>Sauvegarde</h1><p class="muted">Version 50</p>
+  return `${back()}<h1>Sauvegarde</h1><p class="muted">Version 51</p>
   <p>Exportez un fichier pour ne pas perdre vos données.</p>
   <div class="warn">Ce fichier contient vos données personnelles et n'est pas chiffré. Rangez-le dans un endroit privé et ne le mettez jamais sur GitHub.</div>
   <button class="main" data-act="export">Exporter mes données</button>

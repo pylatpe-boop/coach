@@ -278,7 +278,7 @@ const Exercises = (() => {
 
   // Zones du corps, lues dans les muscles de chaque fiche. Le premier muscle cité est le principal.
   const ZONES = [["pec", "Pectoraux", /pectoraux|poitrine/], ["dos", "Dos", /^dos$|haut du dos|dorsal|trapèzes|colonne|nuque/], ["epaules", "Épaules", /épaules/], ["biceps", "Biceps", /biceps|^bras$/], ["triceps", "Triceps", /triceps|^bras$/],
-    ["avantbras", "Avant-bras", /avant-bras|poigne/], ["abdos", "Abdos et gainage", /abdominaux|obliques|gainage|flancs/], ["lombaires", "Bas du dos", /bas du dos/], ["fessiers", "Fessiers et hanches", /fessiers|hanche/],
+    ["avantbras", "Avant-bras", /avant-bras|poigne/], ["abdos", "Abdos et gainage", /abdominaux|obliques|gainage|flancs/], ["lombaires", "Bas du dos", /bas du dos/], ["fessiers", "Fessiers et hanches", /fessiers|hanche/], ["adducteurs", "Adducteurs", /adducteurs/], ["abducteurs", "Abducteurs", /abducteurs/],
     ["cuisses", "Cuisses", /^cuisses|avant des cuisses|avant de la cuisse|jambes|adducteurs/], ["ischios", "Arrière des cuisses", /arrière des (cuisses|jambes)/], ["mollets", "Mollets", /mollets|cheville/], ["cardio", "Cardio, corps entier", /cardio|corps entier/]];
   // 2 : zone principale, 1 : zone aussi sollicitée, 0 : non concernée.
   function zoneRank(e, z) {
