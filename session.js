@@ -363,17 +363,26 @@ const Session = (() => {
   const setCount = v => Math.max(v.filter(x => x.side !== "G").length, v.filter(x => x.side === "G").length);
   const grouped = entries => { const by = new Map(); entries.filter(x => x && ex(x.id)).forEach(x => { if (!by.has(x.id)) by.set(x.id, []); by.get(x.id).push(x); }); return by; };
   // badge(id, séries) : progrès à afficher à droite du nom, pour une séance qui vient de se terminer.
+  // Séries identiques regroupées, une ligne par charge : « 4 × 12 rép. — 18 kg ».
+  function rows(v) {
+    const right = setLines(v.filter(x => x.side === "D")), left = setLines(v.filter(x => x.side === "G")), both = setLines(v.filter(x => !x.side));
+    return [...both.map(x => [...x, ""]), ...(String(right) === String(left) ? right.map(x => [...x, " par jambe"]) : [...right.map(x => [...x, " · droite"]), ...left.map(x => [...x, " · gauche"])])];
+  }
+  const lines = v => rows(v).map(([a, b, who]) => `<p><span>${a}${who}</span><strong>${b}</strong></p>`).join("");
+  const inline = v => rows(v).map(([a, b, who]) => `${a}${who}${b ? ` à ${b}` : ""}`.replace("à Élastique", "· élastique").replaceAll(" ", "\u00a0")).join(", ");
+  // Pendant la séance : une ligne par exercice, le dernier en premier et déplié.
+  function progress(entries) {
+    return `<div class="recap live">${[...grouped(entries.filter(Boolean).slice().reverse())].map(([id, v], i) => { const n = setCount(v);
+      return `<details ${i ? "" : "open"}><summary><b>${ex(id).name}</b><em>${n} série${n > 1 ? "s" : ""}</em></summary>${lines(v.slice().reverse())}</details>`; }).join("")}</div>`;
+  }
   function summary(entries, badge) {
-    const line = ([a, b], who = "") => `<p><span>${a}${who}</span><strong>${b}</strong></p>`;
     return `<div class="recap">${[...grouped(entries)].map(([id, v]) => {
-      const right = setLines(v.filter(x => x.side === "D")), left = setLines(v.filter(x => x.side === "G")), both = setLines(v.filter(x => !x.side));
-      const sides = String(right) === String(left) ? right.map(x => line(x, " par jambe")) : [...right.map(x => line(x, " · droite")), ...left.map(x => line(x, " · gauche"))];
-      return `<section><header><b>${ex(id).name}</b>${badge ? badge(id, v) : ""}</header>${both.map(x => line(x)).join("")}${sides.join("")}</section>`; }).join("") || `<p class="muted">Aucune série validée.</p>`}</div>`;
+      return `<section><header><b>${ex(id).name}</b>${badge ? badge(id, v) : ""}</header>${lines(v)}</section>`; }).join("") || `<p class="muted">Aucune série validée.</p>`}</div>`;
   }
   // Les chiffres clés, en tête du bilan. Une série droite + gauche compte pour une.
   function stats(entries, time) {
     const by = grouped(entries), sets = [...by.values()].reduce((t, v) => t + setCount(v), 0), kg = entries.filter(Boolean).reduce((t, x) => t + (Number(x.reps) || 0) * (Number(x.kg) || 0), 0);
-    return `<div class="stats">${[[time, "durée"], [by.size, `exercice${by.size > 1 ? "s" : ""}`], [sets, `série${sets > 1 ? "s" : ""}`], ...(kg ? [[Math.round(kg).toLocaleString("fr-FR"), "kg soulevés"]] : [])].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join("")}</div>`;
+    return `<div class="stats">${[...(time ? [[time, "durée"]] : []), [by.size, `exercice${by.size > 1 ? "s" : ""}`], [sets, `série${sets > 1 ? "s" : ""}`], ...(kg ? [[Math.round(kg).toLocaleString("fr-FR"), "kg soulevés"]] : [])].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join("")}</div>`;
   }
   const choice = (key, list, value) => `<div class="grid">${list.map((t, i) => `<button data-se="note" data-k="${key}" data-v="${i}" aria-pressed="${value === i}">${t}</button>`).join("")}</div>`;
   // Séance commencée avant la version 43 : durée entre le début et la fin.
@@ -537,7 +546,7 @@ const Session = (() => {
   if (Store.data.live) Store.data.live.since = null;
 
   const html = () => !live() ? prepare() : live().ended ? ending() : running();
-  return { kbCircuit, summary, stats, brief, limits: PARAMS, used: USED, toStep: n => { wstep = n; query = ""; cat = "all"; }, current: plan, load: s => {
+  return { kbCircuit, lines, inline, progress, summary, stats, brief, limits: PARAMS, used: USED, toStep: n => { wstep = n; query = ""; cat = "all"; }, current: plan, load: s => {
     wstep = 1; query = ""; cat = "all";
     const p = plan();
     if (!D().planDaily) D().planDaily = p;

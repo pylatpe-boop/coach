@@ -330,3 +330,9 @@ input[type=date]{width:100%;font:inherit;min-height:50px;border-radius:12px;bord
 .cy-grid b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.cy-grid strong{font-size:15px;font-variant-numeric:tabular-nums}
 .cy-grid .bar{grid-column:1/3;margin:0}.cy-grid span{grid-column:1/3;font-size:12.5px;font-weight:400;color:#aaaab0}
 .cy-grid .rest-on b,.cy-grid .rest-on strong{color:#aaaab0}.cy-grid .rest-on .bar i{background:#6b1a22}.cy-grid .full span{color:#f5982a}
+.cy-pick{background:#17171a;border-radius:16px;padding:4px 14px;margin:10px 0}.cy-pick summary{font-size:15px;font-weight:400}.cy-pick .chips{margin:8px 0}.cy-pick[open]{padding-bottom:14px}
+/* Récapitulatifs pendant la séance */
+.recap.live{margin-top:12px}.recap.live details{border-top:1px solid #303036;padding:0}
+.recap.live summary{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;padding:6px 0;list-style:none}.recap.live summary::-webkit-details-marker{display:none}
+.recap.live summary b{font-size:15px}.recap.live details[open]{padding-bottom:10px}
+.recap.flat{margin:6px 0 10px}.recap.flat>b{font-size:14px;color:#aaaab0;margin-top:6px}

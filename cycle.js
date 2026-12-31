@@ -4,13 +4,33 @@ const Cycle = (() => {
   const ex = id => Exercises.LIST.find(e => e.id === id);
   const M = [["biceps", "Biceps", /^biceps/], ["triceps", "Triceps", /^triceps/], ["pec", "Pectoraux", /pectoraux|poitrine/], ["epaules", "Épaules", /épaules/], ["dos", "Dos", /^dos$|haut du dos|dorsal|trapèzes/],
     ["quadri", "Quadriceps", /^cuisses|avant des cuisses|avant de la cuisse/], ["ischio", "Ischio-jambiers", /arrière des (cuisses|jambes)/], ["mollets", "Mollets", /mollets/],
-    ["fessiers", "Fessiers", /fessiers|hanche/], ["abdos", "Abdominaux", /abdominaux|obliques|gainage/], ["avantbras", "Avant-bras", /avant-bras|poigne/]];
-  const FIXED = { dbsumo: "quadri" }, HOUR = 3600000;
+    ["fessiers", "Fessiers", /fessiers|hanche/], ["abdos", "Abdominaux", /abdominaux|obliques|gainage/], ["avantbras", "Avant-bras", /avant-bras|poigne/],
+    ["lombaires", "Lombaires", /bas du dos/], ["adducteurs", "Adducteurs", /adducteurs/]];
+  // Muscles principaux, vérifiés exercice par exercice. Les fiches absentes de cette table n'en ont qu'un : le premier cité.
+  // Les muscles de soutien (triceps au développé couché, biceps au rowing…) n'y figurent pas.
+  const BASE = {}, put = (muscles, ids) => ids.split(" ").forEach(id => { BASE[id] = muscles ? muscles.split(" ") : []; });
+  put("quadri fessiers", "squat goblet dbsquat backsquat bandsquat smithsquat lmsquat pausesquat pausebacksquat pulsesquat pistolbox jumpsquat hacksquat sitstand barbox lunge dblunge barlunge kblunge revlunge walklunge dbwalklunge jumplunge splitsquat barsplit stepup dbstepup bulgare kbbulgare dbsplit dbsplit1 smithbulg legpress legpressone skater trapdl");
+  put("quadri", "wallsit legext legext1 frontsquat kbfrontsquat dbfrontsquat narrowsquat");
+  put("quadri fessiers adducteurs", "sumosquat dbsumo");
+  put("quadri adducteurs", "sidelunge dbsidelunge");
+  put("fessiers quadri", "curtsy");
+  put("quadri epaules", "thruster dbthruster wbshot");
+  put("ischio fessiers", "dbrdl barrdl kbrdl cablerdl kbonerdl dbonerdl swing");
+  put("ischio fessiers dos", "deadlift bardl");
+  put("fessiers adducteurs", "kbsumodl barsumo");
+  put("fessiers epaules", "kbsnatch");
+  put("triceps pec", "dips pushdiamond closebench");
+  put("dos biceps", "chinup");
+  put("avantbras abdos", "kbfarmer dbfarmer dbsuitcase kbsuitcase");
+  // Cardio et corps entier : aucun muscle principal.
+  put("", "flemme burpee inchworm bearcrawl squatthrust mbslam jacks highknees buttkicks shadowbox bike treadmill seatjacks elliptical airbike walk marchplace rower rope armpunch");
+  const HOUR = 3600000;
   const name = m => M.find(x => x[0] === m)?.[1] || "";
   const defaults = () => ({ on: false, start: Agenda.key(Date.now()), days: 7, block: true, second: 0, map: {}, past: [], goals: Object.fromEntries(M.map(([m], i) => [m, { sets: i < 8 ? 12 : 0, rest: 48 }])) });
   const day = (k, n = 0) => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d + n); }; // minuit, heure locale
   function conf() {
     const c = D().muscle = { ...defaults(), ...(D().muscle || {}) };
+    c.goals = { ...defaults().goals, ...c.goals };
     // Fin de cycle : le suivant commence tout seul, l'ancien rejoint l'historique.
     let guard = 0;
     while (c.on && Date.now() >= day(c.start, c.days).getTime() && guard++ < 400) { archive(c, Agenda.key(day(c.start, c.days))); }
@@ -23,16 +43,19 @@ const Cycle = (() => {
   }
   const on = () => !!D().muscle?.on;
 
-  // Muscle principal : le premier cité sur la fiche, sauf choix personnel. Les étirements ne comptent pas.
-  function main(e) {
-    const own = D().muscle?.map?.[e.id];
-    if (own !== undefined) return own || null;
-    if (e.cat === "Mobilité") return null;
-    if (FIXED[e.id]) return FIXED[e.id];
-    const first = e.muscles.toLowerCase().split(/,\s*/)[0];
-    return M.find(x => x[2].test(first))?.[0] || null;
+  // Muscles comptés pour un exercice : le choix personnel, sinon la base. Les étirements ne comptent pas.
+  function base(e) {
+    if (e.cat === "Mobilité") return [];
+    if (BASE[e.id]) return BASE[e.id];
+    const first = e.muscles.toLowerCase().split(/,\s*/)[0], m = M.find(x => x[2].test(first));
+    return m ? [m[0]] : [];
   }
-  const others = e => e.cat === "Mobilité" ? [] : M.filter(x => x[0] !== main(e) && e.muscles.toLowerCase().split(/,\s*/).some(t => x[2].test(t))).map(x => x[0]);
+  function mains(e) {
+    const own = D().muscle?.map?.[e.id];
+    return own === undefined ? base(e) : Array.isArray(own) ? own : own ? [own] : []; // un seul muscle possible jusqu'à la version 48
+  }
+  const names = list => M.filter(([m]) => list.includes(m)).map(x => x[1]).join(", ");
+  const others = e => e.cat === "Mobilité" ? [] : M.filter(x => !mains(e).includes(x[0]) && e.muscles.toLowerCase().split(/,\s*/).some(t => x[2].test(t))).map(x => x[0]);
 
   // Travail effectué : [{ m, sets, main, time }]. Droite + gauche = une série.
   function work(log, start, end) {
@@ -44,7 +67,7 @@ const Cycle = (() => {
   function add(id, sets, start, time) {
     const e = ex(id), second = Number(D().muscle?.second) || 0;
     if (!e || !sets) return [];
-    return [main(e) && { m: main(e), sets, main: true, start, time }, ...(second ? others(e).map(m => ({ m, sets: sets * second, main: false, start, time })) : [])].filter(Boolean);
+    return [...mains(e).map(m => ({ m, sets, main: true, start, time })), ...(second ? others(e).map(m => ({ m, sets: sets * second, main: false, start, time })) : [])];
   }
   const saved = () => (D().sessions || []).flatMap(s => {
     const t = new Date(s.date).getTime(), end = t + (Number(s.minutes) || 0) * 60000;
@@ -61,7 +84,8 @@ const Cycle = (() => {
       return { m, label, goal: g.sets, done: done[m] || 0, until, resting: until > Date.now(), today: now.some(w => w.m === m) };
     }).filter(x => x.goal > 0);
   }
-  const of = e => { if (!on()) return null; const m = main(e); return m ? state().find(x => x.m === m) || null : null; };
+  const of = e => { if (!on()) return []; const list = mains(e); return list.length ? state().filter(x => list.includes(x.m)) : []; };
+  const tired = e => of(e).filter(s => s.resting && !s.today);
   const n = v => Loads.fr(v);
   function hour(t) {
     const d = new Date(t), k = Agenda.key(t), h = d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
@@ -74,11 +98,12 @@ const Cycle = (() => {
   const short = k => day(k).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
 
   // ---------- Séance libre ----------
-  const blocks = e => { const s = of(e); return !!(s && s.resting && !s.today && conf().block && !D().free?.force?.includes(s.m)); };
-  const tag = e => { const s = of(e); return s && s.resting ? `<span class="need">${s.label} : récupération jusqu'à ${hour(s.until)}</span>` : ""; };
-  const line = e => { const s = of(e); return !s ? "" : s.resting && !s.today
-    ? `<div class="warn"><b>${s.label} en récupération jusqu'à ${hour(s.until)}.</b> Un autre muscle serait préférable, mais vous restez libre.</div>`
-    : `<p class="center muted">${s.label} : <b class="inline">${n(s.done)} / ${n(s.goal)}</b> séries dans ce cycle</p>`; };
+  const blocks = e => conf().block && tired(e).some(s => !D().free?.force?.includes(s.m));
+  const tag = e => of(e).filter(s => s.resting).map(s => `<span class="need">${s.label} : récupération jusqu'à ${hour(s.until)}</span>`).join("");
+  const line = e => {
+    const bad = tired(e), ok = of(e).filter(s => !bad.includes(s));
+    return `${bad.length ? `<div class="warn">${bad.map(s => `<b>${s.label} en récupération jusqu'à ${hour(s.until)}.</b>`).join("<br>")} Un autre muscle serait préférable, mais vous restez libre.</div>` : ""}${ok.length ? `<p class="center muted">${ok.map(s => `${s.label} : <b class="inline">${n(s.done)} / ${n(s.goal)}</b>`).join(" · ")} séries dans ce cycle</p>` : ""}`;
+  };
   const strip = value => !on() ? "" : `<div class="fr-chips"><span class="muted">Mon cycle</span><div class="fr-line"><button data-fr="filter" data-k="mus" data-v="all" aria-pressed="${value === "all"}">Tout</button>${state().map(s => `<button class="${s.resting && !s.today ? "away" : ""}" data-fr="filter" data-k="mus" data-v="${s.m}" aria-pressed="${value === s.m}">${s.label} ${n(s.done)}/${n(s.goal)}</button>`).join("")}</div></div>`;
 
   // ---------- Accueil ----------
@@ -114,7 +139,7 @@ const Cycle = (() => {
     const a = at(k), from = day(k).getTime(), to = day(k, 1).getTime(), now = Agenda.key(Date.now());
     const done = total([...saved(), ...current()], from, to), worked = M.filter(([m]) => done[m]).map(([m, label]) => `${label} ${n(done[m])}`);
     const list = k >= now ? state() : [], t = Math.max(from, Date.now()), busy = list.filter(s => s.until > t), free = list.filter(s => s.until <= t);
-    const hit = plan ? [...new Set(plan.items.flatMap(i => ex(i.id)?.complex ? Preview.FLEMME : [i.id]).map(id => ex(id) && main(ex(id))))].map(m => busy.find(s => s.m === m)).filter(Boolean) : [];
+    const hit = plan ? [...new Set(plan.items.flatMap(i => ex(i.id)?.complex ? Preview.FLEMME : [i.id]).flatMap(id => ex(id) ? mains(ex(id)) : []))].map(m => busy.find(s => s.m === m)).filter(Boolean) : [];
     if (!a && !worked.length && !list.length) return "";
     return `<div class="card"><b>${a ? `Jour ${a.no} sur ${a.days} du cycle` : "Hors cycle"}</b>
       ${worked.length ? `<p><b class="inline">Séries faites :</b> ${worked.join(" · ")}</p>` : ""}
@@ -124,7 +149,7 @@ const Cycle = (() => {
   }
 
   // ---------- Écrans ----------
-  const intro = `<details><summary>Comment ça marche ? (30 secondes)</summary><p>1. Réglez la durée du cycle, puis les séries et la récupération de chaque muscle.</p><p>2. Entraînez-vous en séance libre : chaque série validée compte pour le muscle principal de l'exercice.</p><p>3. Un muscle travaillé se repose le temps choisi. L'application vous prévient, mais vous pouvez le travailler quand même.</p><p>4. À la fin du cycle, les compteurs de séries repartent à zéro. Les récupérations en cours continuent, et l'ancien cycle reste consultable.</p></details>`;
+  const intro = `<details><summary>Comment ça marche ? (30 secondes)</summary><p>1. Réglez la durée du cycle, puis les séries et la récupération de chaque muscle.</p><p>2. Entraînez-vous en séance libre : chaque série validée compte pour le ou les muscles principaux de l'exercice. Vous pouvez les changer dans sa fiche, dans la bibliothèque.</p><p>3. Un muscle travaillé se repose le temps choisi. L'application vous prévient, mais vous pouvez le travailler quand même.</p><p>4. À la fin du cycle, les compteurs de séries repartent à zéro. Les récupérations en cours continuent, et l'ancien cycle reste consultable.</p></details>`;
   function page() {
     const c = conf();
     if (!c.on) return `${back()}<h1>Cycle musculaire</h1><p class="muted">Un nombre de séries par muscle, sur 7 jours, 10 jours ou plus. Sans programme ni planning.</p>${intro}<button class="main big" data-go="cycleset">Régler mon cycle</button>`;
@@ -155,17 +180,32 @@ const Cycle = (() => {
         <b>Tous</b>${field("all", "sets", "", "Séries pour tous les muscles suivis", 99)}${field("all", "rest", "", "Repos pour tous les muscles", 336)}
         ${M.map(([m, label]) => `<b>${label}</b>${field(m, "sets", c.goals[m].sets, `Séries : ${label}`, 99)}${field(m, "rest", c.goals[m].rest, `Repos en heures : ${label}`, 336)}`).join("")}</div>
       <h2>Muscle encore en récupération</h2><p class="muted">Vous pouvez toujours le travailler : son repos repart alors de la nouvelle série.</p><div class="grid">${b("block", true, c.block, "Demander confirmation")}${b("block", false, c.block, "Avertir seulement")}</div>
-      <h2>Muscles secondaires</h2><p class="muted">Exemple : le développé couché travaille aussi les triceps.</p><div class="fr-three">${b("second", 0, c.second, "Non compté")}${b("second", .5, c.second, "½ série")}${b("second", 1, c.second, "1 série")}</div>
-      <p class="muted">La récupération ne dépend que du muscle principal. Pour changer le muscle d'un exercice, ouvrez sa fiche dans la bibliothèque.</p>
+      <h2>Muscles de soutien</h2><p class="muted">Exemple : les triceps au développé couché. Ils ne comptent pas, sauf si vous les ajoutez dans la fiche d'un exercice, ou pour tous les exercices ici.</p><div class="fr-three">${b("second", 0, c.second, "Non compté")}${b("second", .5, c.second, "½ série")}${b("second", 1, c.second, "1 série")}</div>
+      <p class="muted">La récupération ne dépend que des muscles comptés dans la fiche de l'exercice.</p>
       ${c.on ? `<button class="main big" data-go="cycle">Terminé</button><button data-cy="restart">Commencer un nouveau cycle aujourd'hui</button><button class="stop" data-cy="off">Désactiver le cycle</button>` : `<button class="main big" data-cy="on">Activer le cycle</button>`}`;
   }
-  // Fiche d'exercice : à quel muscle comptent ses séries.
-  const picker = e => !on() ? "" : `<label for="cy-map">Compte dans mon cycle pour</label><select id="cy-map" data-cyv="map" data-m="${e.id}"><option value="">Aucun muscle</option>${M.map(([m, label]) => `<option value="${m}" ${main(e) === m ? "selected" : ""}>${label}</option>`).join("")}</select>`;
+  // Fiche d'exercice : choix multiple des muscles comptés, commun à toutes les versions de la fiche.
+  let opened = null;
+  const family = e => Exercises.LIST.filter(x => Exercises.famKey(x) === Exercises.famKey(e));
+  function picker(e) {
+    const list = mains(e), own = D().muscle?.map?.[e.id] !== undefined, help = others(e);
+    return `<details class="cy-pick" ${opened === Exercises.famKey(e) ? "open" : ""}><summary>Compte pour : <b class="inline">${names(list) || "aucun muscle"}</b></summary>
+      <p class="muted">Touchez un ou plusieurs muscles. Chaque série comptera une fois pour chacun dans le cycle.</p>
+      <div class="chips">${M.map(([m, label]) => `<button data-cy="mus" data-id="${e.id}" data-m="${m}" aria-pressed="${list.includes(m)}">${label}</button>`).join("")}</div>
+      ${help.length ? `<p class="muted">En soutien, non comptés : ${names(help).toLowerCase()}.</p>` : ""}
+      ${family(e).length > 1 ? `<p class="muted">Votre choix s'applique à toutes les versions de cette fiche.</p>` : ""}
+      ${own ? `<button data-cy="musreset" data-id="${e.id}">Revenir au choix de l'application</button>` : ""}</details>`;
+  }
 
   function click(d) {
     const a = d.cy, c = conf(), y = scrollY;
     if (a === "go") return Free.muscle(d.m);
-    if (a === "set") c[d.k] = d.k === "block" ? d.v === "true" : Number(d.v);
+    if (a === "mus" || a === "musreset") {
+      const e = ex(d.id), now = mains(e), next = now.includes(d.m) ? now.filter(m => m !== d.m) : [...now, d.m];
+      c.map = { ...c.map }; opened = Exercises.famKey(e);
+      family(e).forEach(x => { if (a === "mus") c.map[x.id] = next; else delete c.map[x.id]; });
+    }
+    else if (a === "set") c[d.k] = d.k === "block" ? d.v === "true" : Number(d.v);
     else if (a === "days") c.days = Math.min(60, Math.max(2, c.days + Number(d.d)));
     else if (a === "on") { c.on = true; if (Date.now() >= day(c.start, c.days).getTime()) c.start = Agenda.key(Date.now()); Store.save(); go("cycle"); return; }
     else if (a === "off") { if (!confirm("Désactiver le cycle ? Vos réglages et vos séances sont conservés.")) return; c.on = false; Store.save(); go("cycle"); return; }
@@ -174,8 +214,7 @@ const Cycle = (() => {
   }
   function change(t) {
     const c = conf(), k = t.dataset.cyv, m = t.dataset.m, y = scrollY;
-    if (k === "map") c.map = { ...c.map, [m]: t.value };
-    else if (k === "start") { if (t.value && t.value <= Agenda.key(Date.now())) c.start = t.value; }
+    if (k === "start") { if (t.value && t.value <= Agenda.key(Date.now())) c.start = t.value; }
     else {
       const v = Math.min(k === "sets" ? 99 : 336, Math.max(0, Math.round(Number(t.value) || 0)));
       if (m !== "all") c.goals[m] = { ...c.goals[m], [k]: v };
@@ -184,5 +223,5 @@ const Cycle = (() => {
     }
     Store.save(); render(); scrollTo(0, y);
   }
-  return { on, page, settings, card, strip, tag, line, blocks, main, picker, click, change, state, at, calInfo, dayCard };
+  return { on, page, settings, card, strip, tag, line, blocks, mains, names, picker, click, change, state, at, calInfo, dayCard };
 })();

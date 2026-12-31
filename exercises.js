@@ -334,7 +334,7 @@ const Exercises = (() => {
     <input type="text" id="ex-search" value="${esc(query)}" placeholder="Rechercher : curl, dos, haltères…" aria-label="Rechercher un exercice" autocomplete="off">
     <select data-exv="avail" aria-label="Disponibilité">${AVAIL.map(([v, t]) => `<option value="${v}" ${avail === v ? "selected" : ""}>${t}</option>`).join("")}</select>
     ${select("zone", zone, "Zone du corps", ZONES)}${select("cat", category, "Catégorie", CATS.map(c => [c, c]))}${select("eq", filter, "Matériel", kinds.map(k => [k, EQUIP[k]]))}
-    ${all.map(g => `<button class="card ex-row" data-ex="open" data-key="${g.key}" data-hay="${esc(g.hay)}" ${keys.includes(g.key) ? "" : "hidden"}><b>${g.name}</b><span class="muted">${g.pick.muscles}<br>${g.gears}</span>${g.all.some(usable) ? "" : `<span class="need">Il vous manque : ${need(g.pick)}</span>`}</button>`).join("")}
+    ${all.map(g => `<button class="card ex-row" data-ex="open" data-key="${g.key}" data-hay="${esc(g.hay)}" ${keys.includes(g.key) ? "" : "hidden"}><b>${g.name}</b><span class="muted">${g.pick.muscles}<br>${g.gears}${Cycle.on() ? `<br>Compte pour : ${Cycle.names(Cycle.mains(g.pick)).toLowerCase() || "aucun muscle"}` : ""}</span>${g.all.some(usable) ? "" : `<span class="need">Il vous manque : ${need(g.pick)}</span>`}</button>`).join("")}
     <p class="muted" id="ex-none" ${shown.length ? "hidden" : ""}>Aucun exercice avec ces filtres.</p>
     ${avail === "mine" && hidden ? `<p class="muted">${hidden} exercices demandent un autre matériel : choisissez « Sans mon matériel » pour les voir.</p>` : ""}`;
   }
@@ -359,6 +359,7 @@ const Exercises = (() => {
     return `<button class="link" data-ex="close">‹ Tous les exercices</button><div class="ex-nav"><button data-ex="move" data-v="-1" ${order.indexOf(famKey(ex)) > 0 ? "" : "disabled"}>‹ Précédent</button><span class="muted">${order.indexOf(famKey(ex)) + 1} / ${order.length}</span><button data-ex="move" data-v="1" ${order.indexOf(famKey(ex)) < order.length - 1 ? "" : "disabled"}>Suivant ›</button></div>
     <h1>${ex.name}</h1><p class="muted">${tags(ex)}</p>${usable(ex) ? "" : `<p class="need">Il vous manque : ${need(ex)}</p>`}
     ${variantBar(ex, "ex")}
+    ${Cycle.picker(ex)}
     ${ex.uni ? `<div class="grid">${[["D", "Jambe droite"], ["G", "Jambe gauche"]].map(([v, t]) => `<button data-ex="side" data-v="${v}" aria-pressed="${exSide === v}">${t}</button>`).join("")}</div>` : ""}
     ${viewButtons("ex", ex)}
     <div class="card center">${stage(ex, "ex", exSide)}<div id="ex-label"></div>${Body3D.has(ex.id) ? `<p class="muted legend"><i class="on"></i>muscles principaux <i></i>en soutien<br>Un doigt pour tourner, deux pour zoomer, deux touchers pour recentrer.</p>` : `<p class="muted">Glissez le doigt pour tourner.</p>`}</div>
@@ -366,7 +367,6 @@ const Exercises = (() => {
     <button data-ex="step">Étape suivante</button>
     <h2>Exécution</h2>${ul(ex.how)}
     <p><b>Muscles :</b> ${ex.muscles}</p>
-    ${Cycle.picker(ex)}
     ${Free.history(ex.id)}
     <details><summary>Respiration, posture et erreurs</summary><p><b>Respiration :</b> ${ex.breath}</p><p><b>Posture :</b> ${ex.posture}</p><p><b>Erreurs fréquentes :</b></p>${ul(ex.errors)}<p><b>Conseil :</b> ${ex.tip}</p></details>
     <div class="warn">Douleur inhabituelle, croissante ou persistante : arrêtez l'exercice et demandez un avis médical.</div>`;
