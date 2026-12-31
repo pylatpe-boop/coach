@@ -336,7 +336,7 @@
     ["kneehug", "Deux genoux à la poitrine", "Bas du dos", hold({ h: [130, 205], t: 180, hand: [125, 165], f: [130, 166] }), "Allongé sur le dos.|Ramenez les deux genoux.|Relâchez.", { hold: true, legs: true }]
   ]);
 
-  // Séance de la flemme : les trois mouvements et leur enchaînement.
+  // Complexe de la flemme : les trois mouvements et leur enchaînement.
   const two = (hand, mx) => P(st, { hand, mx });
   const curlSteps = [pair([124, 122], 0), pair([141, 70], 0)];
   const overSteps = mx => [pair([142, 100], 0), pair([134, 32], mx * .9), pair([112, 57], mx), pair([134, 32], mx * .9)];
@@ -349,7 +349,7 @@
   ]);
   add("Cardio", "kb", [["flemme", "Complexe de la flemme", "Bras, épaules, dos, gainage", [...curlSteps, ...overSteps(-.22), ...overSteps(.22), ...pullSteps],
     "Curl à deux mains.|Overshoulder à droite, puis à gauche.|Pull-over.|Recommencez jusqu'à la fin du temps.",
-    { together: true, speed: 650, labels: [...names("Curl", curlSteps), ...names("Overshoulder droite", overSteps(1)), ...names("Overshoulder gauche", overSteps(1)), ...names("Pull-over", pullSteps)], tip: "Charge légère : le mouvement passe près de la tête." }]]);
+    { complex: true, together: true, speed: 650, labels: [...names("Curl", curlSteps), ...names("Overshoulder droite", overSteps(1)), ...names("Overshoulder gauche", overSteps(1)), ...names("Pull-over", pullSteps)], tip: "Charge légère : le mouvement passe près de la tête." }]]);
 
   // Wall ball : ballon lesté, à deux mains. « ball » place le ballon pendant le lancer.
   const wall = { equip: "Wall ball", together: true, speed: 700 };

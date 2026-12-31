@@ -88,7 +88,7 @@ function shape(list,mark){let w=0,at=0;
   });
   return {n:w,count:w/3,mark:mark<list.length?at:w/3};
 }
-const STEEL=[.62,.65,.7],IRON=[.11,.12,.14],LIME=[.62,.82,.18],PAD=[.13,.15,.19],FRAME=[.3,.33,.38];
+const STEEL=[.62,.65,.7],IRON=[.11,.12,.14],LIME=[.80,.07,.11],PAD=[.13,.15,.19],FRAME=[.3,.33,.38];
 const PROPS={
   bar(B,o={}){const l=B.gripL.at,r=B.gripR.at,c=mul(add(l,r),.5),d=norm(sub(l,r)),w=o.w||.62,R=o.r||.225,at=k=>add(c,mul(d,k)),out=[{t:"cyl",a:at(-w-.36),b:at(w+.36),r:.0135,c:STEEL}];
     for(const s of [1,-1]){out.push({t:"cyl",a:at(s*w),b:at(s*(w+.025)),r:.032,c:STEEL},{t:"cyl",a:at(s*(w+.025)),b:at(s*(w+.36)),r:.0245,c:STEEL},{t:"cyl",a:at(s*(w+.028)),b:at(s*(w+.068)),r:R,c:IRON,q:44},{t:"cyl",a:at(s*(w+.026)),b:at(s*(w+.07)),r:R*.42,c:LIME});
@@ -143,13 +143,13 @@ vec2 muscle(vec2 uv){vec2 q=uv*1024.;float s=max(1.,max(length(dFdx(q)),length(d
  for(int i=0;i<4;i++){vec2 o=vec2(i&1,i>>1),w=mix(1.-f,f,o);vec2 t=texelFetch(tI,ivec2(clamp((b+o+.5)*s,0.,1023.)),0).rg;r+=act[int(t.r*255.+.5)>>3]*t.g*w.x*w.y;}return r;}
 float shade(float b){vec3 s=vS.xyz*.5+.5;if(s.x<0.||s.x>1.||s.y<0.||s.y>1.)return 1.;float t=0.;for(int i=-2;i<=2;i++)for(int j=-2;j<=2;j++)t+=texture(tS,vec3(s.xy+vec2(i,j)*texel*1.3,s.z-b));return t/25.;}
 void main(){vec3 n=normalize(vN),v=normalize(eye-vP),l=normalize(sun);vec3 base;float gloss=.12,cav=1.;
- if(kind==2){float d=length(vP.xz);vec2 g=abs(fract(vP.xz*2.+.5)-.5)/fwidth(vP.xz*2.);float ln=(1.-clamp(min(g.x,g.y),0.,1.))*.035;vec3 bg=vec3(.086,.102,.125);float f=1.-smoothstep(.9,2.3,d);float sh=mix(.42,1.,shade(.002));o=vec4(mix(bg,(vec3(.115,.134,.163)+ln)*sh,f),1.);return;}
+ if(kind==2){float d=length(vP.xz);vec2 g=abs(fract(vP.xz*2.+.5)-.5)/fwidth(vP.xz*2.);float ln=(1.-clamp(min(g.x,g.y),0.,1.))*.035;vec3 bg=vec3(.090,.090,.102);float f=1.-smoothstep(.9,2.3,d);float sh=mix(.42,1.,shade(.002));o=vec4(mix(bg,(vec3(.122,.122,.134)+ln)*sh,f),1.);return;}
  if(kind==0){base=vC;gloss=.35;}
  else{vec4 a=texture(tA,vU);float ts=1./1024.;float hx=texture(tA,vU+vec2(ts,0)).r-texture(tA,vU-vec2(ts,0)).r,hy=texture(tA,vU+vec2(0,ts)).r-texture(tA,vU-vec2(0,ts)).r;
   vec3 dx=dFdx(vP),dy=dFdy(vP);vec2 ux=dFdx(vU),uy=dFdy(vU);vec2 dh=vec2(hx,hy)*.5/ts*BUMP;float hX=dot(dh,ux),hY=dot(dh,uy);vec3 r1=cross(dy,n),r2=cross(n,dx);float det=dot(dx,r1);
   vec3 g=(abs(det)>1e-12)?sign(det)*(hX*r1+hY*r2)/abs(det):vec3(0);float gl=length(g);g*=min(1.,.9/max(gl,1e-4));n=normalize(n-g);
   cav=mix(.80,1.06,smoothstep(.05,.8,a.r));vec3 cl=texture(tB,vU).rgb;base=cl;gloss=.16;
-  vec2 mu=muscle(vU);float hot=mu.x,sec=mu.y;vec3 H=vec3(.60,.86,.12),S=vec3(.18,.56,.60);base=mix(base,S,sec*.72);base=mix(base,H,hot*(.80+.2*pulse));}
+  vec2 mu=muscle(vU);float hot=mu.x,sec=mu.y;vec3 H=vec3(.86,.06,.10),S=vec3(.74,.40,.34);base=mix(base,S,sec*.72);base=mix(base,H,hot*(.80+.2*pulse));}
  float sh=shade(.0022+.003*(1.-max(dot(n,l),0.)));float df=max(dot(n,l),0.)*sh;float wrap=max((dot(n,l)+.45)/1.45,0.);
  float sky=.5+.5*n.y;vec3 fill=normalize(vec3(-l.x,.25,-l.z*.6));float f2=max(dot(n,fill),0.);float rim=pow(1.-max(dot(n,v),0.),3.);
  vec3 c=base*(vec3(.17,.19,.23)*(.55+.75*sky)*cav+vec3(1.,.97,.92)*(df*.78+wrap*.10*sh)*cav+vec3(.55,.68,.9)*f2*.20);
@@ -198,7 +198,7 @@ async function Viewer(cv){
       if(propN){gl.uniform1i(P.U.kind,0);gl.bindVertexArray(prop);gl.drawArrays(gl.TRIANGLES,0,floorToo?propN:shadowN);}
       if(floorToo){gl.uniform1i(P.U.kind,2);gl.bindVertexArray(floor);gl.drawArrays(gl.TRIANGLES,0,6);}};
     gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,null);gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,SZ,SZ);gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.5,3);pass(dep,SM,false);gl.disable(gl.POLYGON_OFFSET_FILL);
-    gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.clearColor(.086,.102,.125,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.clearColor(.090,.090,.102,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tA);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,tB);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,tI);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,sh);
     gl.useProgram(main.p);gl.uniform1i(main.U.tA,0);gl.uniform1i(main.U.tB,1);gl.uniform1i(main.U.tS,2);gl.uniform1i(main.U.tI,3);gl.uniform2fv(main.U.act,act);gl.uniform3fv(main.U.eye,cam.eye);gl.uniform3fv(main.U.sun,sun);gl.uniform1f(main.U.pulse,pulse);gl.uniform1f(main.U.texel,1/SZ);
     pass(main,cam.VP,true);

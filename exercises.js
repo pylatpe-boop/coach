@@ -178,13 +178,13 @@ const Exercises = (() => {
     const seg = (a, b, r, color, flat) => items.push({ a, b, r, color, flat });
     const dot = (a, r, color) => seg(a, a, r, color);
     limbs.forEach(({ arm, leg }, i) => {
-      const color = i ? "#5ec8ff" : "#c6f24e";
-      seg(arm[0], arm[1], .085, color); seg(arm[1], arm[2], .07, color); dot(arm[2], .08, "#eef1f4");
-      seg(leg[0], leg[1], .13, color); seg(leg[1], leg[2], .1, color); seg(leg[2], vadd(leg[2], [0, 0, .11]), .075, "#eef1f4");
+      const color = i ? "#ffffff" : "#ff3a47";
+      seg(arm[0], arm[1], .085, color); seg(arm[1], arm[2], .07, color); dot(arm[2], .08, "#f4f4f5");
+      seg(leg[0], leg[1], .13, color); seg(leg[1], leg[2], .1, color); seg(leg[2], vadd(leg[2], [0, 0, .11]), .075, "#f4f4f5");
     });
     for (let i = 0; i < 4; i++) seg(vadd(hip, vmul(vsub(sh, hip), i / 4)), vadd(hip, vmul(vsub(sh, hip), (i + 1) / 4)), (.2 + .025 * i) * (s.narrow ? .9 : 1), "#c9d0d8", true);
     seg(limbs[0].arm[0], limbs[1].arm[0], .12, "#c9d0d8"); seg(limbs[0].leg[0], limbs[1].leg[0], .14, "#aeb7c2");
-    seg(sh, head, .09, "#c9d0d8"); dot(head, .22, "#eef1f4");
+    seg(sh, head, .09, "#c9d0d8"); dot(head, .22, "#f4f4f5");
 
     // Charges, élastiques et appareils.
     const hands = limbs.map(l => l.arm[2]), used = ex.one ? [hands[0]] : hands;
@@ -194,11 +194,11 @@ const Exercises = (() => {
     if (s.sw) dot(m3(s.sw, 0), .62, "#7b6cd9");
     if (eq === "med") dot(center, .26, "#ff9f43");
     if (eq === "wall") dot(s.ball ? m3(s.ball, 0) : center, .34, "#ff9f43");
-    if (ex.prop === "wall") [-.6, -.2, .2, .6].forEach(x => seg([x, 0, 1.15], [x, 2.3, 1.15], .03, "#3a424d", true));
+    if (ex.prop === "wall") [-.6, -.2, .2, .6].forEach(x => seg([x, 0, 1.15], [x, 2.3, 1.15], .03, "#404046", true));
     if (eq === "db") (ex.oneLoad ? [center] : ex.singleLoad ? [hands[0]] : used).forEach(p => { const a = vadd(p, [0, 0, -.09]), b = vadd(p, [0, 0, .09]); seg(a, b, .04, "#ff9f43"); dot(a, .12, "#ff9f43"); dot(b, .12, "#ff9f43"); });
     if (eq === "bar" || ex.oneBar) {
       const l = [center[0] - .72, center[1], center[2]], r = [center[0] + .72, center[1], center[2]];
-      seg(l, r, .035, "#8a939e"); if (eq === "bar") [l, r].forEach(p => dot(p, .28, "#ff9f43"));
+      seg(l, r, .035, "#8f8f96"); if (eq === "bar") [l, r].forEach(p => dot(p, .28, "#ff9f43"));
     }
     if (ex.anchor) {
       if (ex.sideAnchor) seg(m3(ex.anchor, -1.1), center, .025, "#ff5c8a", true);
@@ -207,13 +207,13 @@ const Exercises = (() => {
     if (ex.between) seg(hands[0], hands[1], .03, "#ff5c8a", true);
     if (ex.id === "rope") { const y = s.leg[2][1] > 206 ? .02 : 1.95; hands.forEach(p => seg(p, [p[0] * .6, y, .1], .015, "#ff5c8a", true)); seg([hands[0][0] * .6, y, .1], [hands[1][0] * .6, y, .1], .015, "#ff5c8a", true); }
     if (ex.id === "abwheel") dot(center, .22, "#ff9f43");
-    const gray = "#59636f";
+    const gray = "#606068";
     const slab = (z1, z2, y, w) => [-w, w].forEach(x => { seg([x, y, z1], [x, y, z2], .1, gray); seg([x, y, z1], [x, 0, z1], .05, gray); seg([x, y, z2], [x, 0, z2], .05, gray); });
     if (ex.prop === "bench") slab(-.75, .25, hip[1] - .13, .14);
     if (ex.prop === "box") { const p = ex.id === "stepup" ? m3([155, 190], 0) : m3([184, 172], 0); slab(p[2] - .18, p[2] + .18, p[1], .3); }
     if (ex.prop === "seat") { slab(hip[2] - .2, hip[2] + .15, hip[1] - .14, .16); seg([0, hip[1] - .14, hip[2] - .2], [0, hip[1] + .45, hip[2] - .28], .1, gray); }
-    if (ex.prop === "bar") { const y = m3([121, 10], 0)[1], z = m3([121, 10], 0)[2]; seg([-.75, y, z], [.75, y, z], .05, "#8a939e"); [-.75, .75].forEach(x => seg([x, y, z], [x, 0, z], .05, gray)); }
-    if (ex.prop === "dips") [-.3, .3].forEach(x => { const y = m3([120, 140], 0)[1]; seg([x, y, -.35], [x, y, .35], .06, "#8a939e"); seg([x, y, 0], [x, 0, 0], .05, gray); });
+    if (ex.prop === "bar") { const y = m3([121, 10], 0)[1], z = m3([121, 10], 0)[2]; seg([-.75, y, z], [.75, y, z], .05, "#8f8f96"); [-.75, .75].forEach(x => seg([x, y, z], [x, 0, z], .05, gray)); }
+    if (ex.prop === "dips") [-.3, .3].forEach(x => { const y = m3([120, 140], 0)[1]; seg([x, y, -.35], [x, y, .35], .06, "#8f8f96"); seg([x, y, 0], [x, 0, 0], .05, gray); });
     if (ex.prop === "bike") { seg([0, hip[1] - .1, hip[2]], [0, .25, 0], .07, gray); seg([0, .25, 0], [0, 1.05, .52], .07, gray); seg([-.28, 1.06, .52], [.28, 1.06, .52], .06, gray); seg([0, .02, -.45], [0, .02, .6], .08, gray); }
     if (ex.prop === "rail") [-.32, .32].forEach(x => seg([x, .04, -.9], [x, .04, 1], .08, gray));
 
@@ -226,10 +226,10 @@ const Exercises = (() => {
       const t = i * .28;
       [[[t, 0, -1.12], [t, 0, 1.12]], [[-1.12, 0, t], [1.12, 0, t]]].forEach(l => { const a = proj(view(l[0])), b = proj(view(l[1])); floor += `M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}`; });
     }
-    return `<path d="${floor}" stroke="#2b323c" stroke-width="1"/>` + items.map(it => ({ ...it, A: view(it.a), B: view(it.b) }))
+    return `<path d="${floor}" stroke="#303036" stroke-width="1"/>` + items.map(it => ({ ...it, A: view(it.a), B: view(it.b) }))
       .sort((p, q) => (p.A[2] + p.B[2]) - (q.A[2] + q.B[2])).map(it => {
         const a = proj(it.A), b = proj(it.B), w = it.r * 100 * a[2], line = pts([a.slice(0, 2), [b[0] + .01, b[1]]]);
-        return (it.flat ? "" : `<polyline points="${line}" stroke="#161a20" stroke-width="${(w + 1.6).toFixed(1)}"/>`) + `<polyline points="${line}" stroke="${it.color}" stroke-width="${w.toFixed(1)}"/>`;
+        return (it.flat ? "" : `<polyline points="${line}" stroke="#17171a" stroke-width="${(w + 1.6).toFixed(1)}"/>`) + `<polyline points="${line}" stroke="${it.color}" stroke-width="${w.toFixed(1)}"/>`;
       }).join("");
   }
 
@@ -325,12 +325,12 @@ const Exercises = (() => {
   const need = e => e.needs || e.equip || EQUIP[kind(e)];
   const AVAIL = [["mine", "Avec mon matériel"], ["other", "Sans mon matériel"], ["all", "Tous les exercices"]];
   function visible() {
-    return groups(LIST.filter(e => zoneRank(e, zone) &&  (avail === "all" || usable(e) === (avail === "mine")) && (filter === "all" || kind(e) === filter) && (category === "all" || catOf(e) === category) && hits(hay(e), query)), zone);
+    return groups(LIST.filter(e => !e.complex && zoneRank(e, zone) &&  (avail === "all" || usable(e) === (avail === "mine")) && (filter === "all" || kind(e) === filter) && (category === "all" || catOf(e) === category) && hits(hay(e), query)), zone);
   }
   function list() {
-    const kinds = [...new Set(LIST.map(kind))], typed = query; query = ""; const all = visible(); query = typed; const shown = visible(), hidden = groups(LIST).filter(g => !g.all.some(usable)).length, keys = shown.map(g => g.key);
+    const kinds = [...new Set(LIST.filter(e => !e.complex).map(kind))], typed = query; query = ""; const all = visible(); query = typed; const shown = visible(), hidden = groups(LIST.filter(e => !e.complex)).filter(g => !g.all.some(usable)).length, keys = shown.map(g => g.key);
     const select = (key, value, label, options) => `<select data-exv="${key}" aria-label="${label}"><option value="all">${label} : tout</option>${options.map(([v, t]) => `<option value="${v}" ${value === v ? "selected" : ""}>${t}</option>`).join("")}</select>`;
-    return `${back()}<h1>Exercices</h1><p class="muted"><span id="ex-count">${shown.length}</span> sur ${groups(LIST).length}</p>
+    return `${back()}<h1>Exercices</h1><p class="muted"><span id="ex-count">${shown.length}</span> sur ${groups(LIST.filter(e => !e.complex)).length}</p>
     <input type="text" id="ex-search" value="${esc(query)}" placeholder="Rechercher : curl, dos, haltères…" aria-label="Rechercher un exercice" autocomplete="off">
     <select data-exv="avail" aria-label="Disponibilité">${AVAIL.map(([v, t]) => `<option value="${v}" ${avail === v ? "selected" : ""}>${t}</option>`).join("")}</select>
     ${select("zone", zone, "Zone du corps", ZONES)}${select("cat", category, "Catégorie", CATS.map(c => [c, c]))}${select("eq", filter, "Matériel", kinds.map(k => [k, EQUIP[k]]))}
@@ -366,6 +366,7 @@ const Exercises = (() => {
     <button data-ex="step">Étape suivante</button>
     <h2>Exécution</h2>${ul(ex.how)}
     <p><b>Muscles :</b> ${ex.muscles}</p>
+    ${Cycle.picker(ex)}
     ${Free.history(ex.id)}
     <details><summary>Respiration, posture et erreurs</summary><p><b>Respiration :</b> ${ex.breath}</p><p><b>Posture :</b> ${ex.posture}</p><p><b>Erreurs fréquentes :</b></p>${ul(ex.errors)}<p><b>Conseil :</b> ${ex.tip}</p></details>
     <div class="warn">Douleur inhabituelle, croissante ou persistante : arrêtez l'exercice et demandez un avis médical.</div>`;

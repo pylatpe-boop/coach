@@ -11,6 +11,8 @@ const Challenge = (() => {
   const week = g => g.week || 1, sess = g => g.sess || 0, pause = g => g.rest || 60;
   const sets = g => (week(g) > 4 ? LONG : SHORT).map(p => Math.max(1, Math.round(g.tm * p * (week(g) % 2 ? 1 : 1.12) * [1, 1.07, 1.14][sess(g)])));
   const last = g => g.history.at(-1);
+  // Total de pompes des défis pour un jour donné (calendrier).
+  const total = k => (Number(D().pompes?.daily?.days?.[k]) || 0) + (D().pompes?.goal?.history || []).filter(h => h.date === k).reduce((t, h) => t + (Number(h.total) || 0), 0);
   const count = () => Number(data().daily?.days[day()]) || 0;
   function streak() {
     const c = data().daily; if (!c) return 0;
@@ -41,7 +43,7 @@ const Challenge = (() => {
     const t = g.history.filter(h => h.test).map(h => Number(h.total));
     if (t.length < 2) return "";
     const top = Math.max(...t), low = Math.min(...t);
-    return `<svg viewBox="0 0 130 46" width="100%" height="56" role="img" aria-label="Évolution de vos tests : ${t.join(", ")}"><polyline fill="none" stroke="#c6f24e" stroke-width="3" stroke-linecap="round" points="${t.map((v, i) => `${4 + 122 * i / (t.length - 1)},${40 - 32 * ((v - low) / (top - low || 1))}`).join(" ")}"/></svg><span class="muted">Tests : ${t.slice(-6).join(" → ")}</span>`;
+    return `<svg viewBox="0 0 130 46" width="100%" height="56" role="img" aria-label="Évolution de vos tests : ${t.join(", ")}"><polyline fill="none" stroke="#ff3a47" stroke-width="3" stroke-linecap="round" points="${t.map((v, i) => `${4 + 122 * i / (t.length - 1)},${40 - 32 * ((v - low) / (top - low || 1))}`).join(" ")}"/></svg><span class="muted">Tests : ${t.slice(-6).join(" → ")}</span>`;
   }
 
   const stepper = (k, v, label) => `<div class="row stepper"><button data-ch="adj" data-k="${k}" data-d="-1" aria-label="Une de moins">−</button><b>${v}<small> ${label}</small></b><button data-ch="adj" data-k="${k}" data-d="1" aria-label="Une de plus">+</button></div>`;
@@ -166,5 +168,5 @@ const Challenge = (() => {
     const parts = [c && `${count()} / ${Number(c.target)} aujourd'hui`, g && `objectif ${Number(g.target)} · max ${Number(g.best) || "à tester"}`].filter(Boolean);
     return parts.length ? `<button class="card" data-go="challenge"><b>Défi pompes</b><span class="muted">${parts.join(" · ")}</span></button>` : "";
   }
-  return { page, click, card, resume: () => { if (data().goal?.run?.restEnd > Date.now()) countdown(); } };
+  return { total, page, click, card, resume: () => { if (data().goal?.run?.restEnd > Date.now()) countdown(); } };
 })();

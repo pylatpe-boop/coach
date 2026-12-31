@@ -50,7 +50,7 @@ const firstname = () => String(D().identity.firstname || "").trim().slice(0, 20)
 const hello = text => firstname() ? `${text} ${firstname()}` : text;
 const GLYPHS = {
   free: "M12 5v14M5 12h14", ready: "M5 7h14M5 12h14M5 17h9", flemme: "M8.5 9c-2-7 9-7 7 0M12 9a6 6 0 1 0 .01 0", routes: "M5 19c0-6 14-4 14-10M5 19h.01M19 5v4h-4", create: "M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3",
-  mine: "M7 4h10v16l-5-4-5 4z", program: "M5 6h14v14H5zM5 10h14M9 3v4M15 3v4", calendar: "M4 6h16v14H4zM4 11h16M8 3v4M16 3v4M8 15h.01M12 15h.01M16 15h.01", challenge: "M7 4h10v5a5 5 0 0 1-10 0zM12 14v4M8 20h8", power: "M3 12h18M6 8v8M9 6v12M15 6v12M18 8v8", exercises: "M11 4a7 7 0 1 0 .01 0M16 16l4 4", timer: "M12 6a7 7 0 1 0 .01 0M12 9v4l3 2M10 3h4" };
+  mine: "M7 4h10v16l-5-4-5 4z", program: "M5 6h14v14H5zM5 10h14M9 3v4M15 3v4", cycle: "M19 9a7.5 7.5 0 1 0 .4 5M19 4v5h-5M12 8v4l3 2", calendar: "M4 6h16v14H4zM4 11h16M8 3v4M16 3v4M8 15h.01M12 15h.01M16 15h.01", challenge: "M7 4h10v5a5 5 0 0 1-10 0zM12 14v4M8 20h8", power: "M3 12h18M6 8v8M9 6v12M15 6v12M18 8v8", exercises: "M11 4a7 7 0 1 0 .01 0M16 16l4 4", timer: "M12 6a7 7 0 1 0 .01 0M12 9v4l3 2M10 3h4" };
 const tile = (v, title, sub, attr = `data-go="${v}"`) => `<button class="tile" ${attr}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GLYPHS[v]}"/></svg><b>${title}</b><span>${sub}</span></button>`;
 function seances() {
   return `<h1>Séances</h1>
@@ -58,10 +58,11 @@ function seances() {
   <h2>S'entraîner maintenant</h2><div class="tiles">
     ${Free.active() ? "" : tile("free", "Séance libre", "Au fur et à mesure")}
     ${tile("ready", "Séances prêtes", "Push, pull, jambes, zones")}
-    ${tile("flemme", "Séance flemme", "Courte, une kettlebell")}
-    ${tile("routes", "Parcours kettlebell", "Tour complet et 5 séances")}</div>
+    ${tile("flemme", "Complexe de la flemme", "Courte, une kettlebell")}
+    ${tile("routes", "Complexes kettlebell", "Complexe complet et 5 parcours")}</div>
   <h2>Mes séances</h2><div class="tiles">
     ${tile("create", "Créer une séance", "Exercices et réglages", 'data-db="create"')}
+    ${tile("cycle", "Cycle musculaire", Cycle.on() ? "Séries et récupération" : "Séries par muscle, 7 jours ou plus")}
     ${tile("mine", "Mes séances", "Vos séances enregistrées")}
     ${tile("program", "Mon programme", "4, 6 ou 8 semaines")}
     ${tile("calendar", "Calendrier", "Séances faites et prévues", 'data-ag="cal"')}</div>
@@ -93,12 +94,12 @@ function profile() {
 
 const TABS = [["home", "Aujourd'hui"], ["seances", "Séances"], ["progress", "Progrès"], ["profile", "Profil"]];
 // Onglet d'origine des écrans ouverts depuis Aujourd'hui ou Séances.
-let origin = "seances";
+let origin = "seances", viaRoutes = false;
 const SHARED = ["mine", "routes", "program", "flemme", "timer", "session", "exercises", "coach", "challenge", "power", "ready", "free"];
-const PARENT = { edit: "progress", free: "home", welcome: "profile", about: "welcome", identity: "profile", goals: "profile", availability: "profile", equipment: "profile", backup: "profile", flemme: "home", mine: "home", settings: "profile", coach: "home", challenge: "seances", power: "seances", ready: "seances", routes: "home", program: "home", health: "profile", history: "progress" };
+const PARENT = { cycle: "seances", cycleset: "seances", edit: "progress", free: "home", welcome: "profile", about: "welcome", identity: "profile", goals: "profile", availability: "profile", equipment: "profile", backup: "profile", flemme: "home", mine: "home", settings: "profile", coach: "home", challenge: "seances", power: "seances", ready: "seances", routes: "home", program: "home", health: "profile", history: "progress" };
 const nav = () => {
   if (!D().tutorialSeen || view === "welcome" || view === "about" || view === "tutorial" || view === "question" || view === "recap" || (view === "session" && Session.inProgress())) return "";
-  const raw = TABS.some(t => t[0] === view) || ["choose", "calendar"].includes(view) ? view : SHARED.includes(view) ? origin : PARENT[view] || "home", tab = ["choose", "calendar"].includes(raw) ? Agenda.origin() : raw;
+  const raw = TABS.some(t => t[0] === view) || ["choose", "calendar"].includes(view) ? view : SHARED.includes(view) ? (origin === "cycle" ? PARENT.cycle : origin) : PARENT[view] || "home", tab = ["choose", "calendar"].includes(raw) ? (Agenda.origin() === "cycle" ? PARENT.cycle : Agenda.origin()) : raw;
   return `<nav>${TABS.map(([v, t]) => `<button data-go="${v}" ${tab === v ? 'aria-current="page"' : ""}>${t}</button>`).join("")}</nav>`;
 };
 
@@ -196,7 +197,7 @@ let shown = 0;
 const past = () => { const b = D().checkups[shown]; return `${back("Retour à la santé", "health")}<h1>Bilan du ${fmt(b.date)}</h1>${summary(b.answers)}`; };
 
 function backup() {
-  return `${back()}<h1>Sauvegarde</h1><p class="muted">Version 43</p>
+  return `${back()}<h1>Sauvegarde</h1><p class="muted">Version 47</p>
   <p>Exportez un fichier pour ne pas perdre vos données.</p>
   <div class="warn">Ce fichier contient vos données personnelles et n'est pas chiffré. Rangez-le dans un endroit privé et ne le mettez jamais sur GitHub.</div>
   <button class="main" data-act="export">Exporter mes données</button>
@@ -209,12 +210,13 @@ const SLIDES = [
   ["Votre séance du jour", "Elle se remplit avec un programme, un objectif coché dans Profil ou une séance planifiée. Sinon, « Démarrer » vous laisse choisir."],
   ["Le calendrier", "Touchez « Ma semaine » pour l'ouvrir. Touchez un jour pour voir la séance faite, ou pour en prévoir, déplacer ou supprimer une."],
   ["Corriger une séance", "Une erreur de charge ou de répétitions ? Touchez « Corriger » à la fin de la séance, dans l'historique ou dans le calendrier."],
+  ["Le cycle musculaire", "Dans Séances : fixez un nombre de séries et une récupération par muscle, sur 7 jours ou plus. L'application compte pour vous."],
   ...(HEALTH ? [["La santé d'abord", "Répondez aux 10 questions, vérifiez le récapitulatif, puis validez. Une zone non clarifiée reste exclue."]] : []),
   ["Votre matériel", "Ouvrez « Matériel » et ajoutez ce que vous possédez avec les boutons."],
   ["Vos charges", "Sur les exercices avec kettlebell, haltères, barre ou machine, choisissez les kilos. La dernière charge est reproposée."],
   ["Le chronomètre", "Réglez tours, effort et repos, puis Démarrer. Gardez l'application affichée."],
   ["Le programme", "Depuis Séances, créez un cycle de 4, 6 ou 8 semaines, à la maison ou en salle. La prochaine séance vous attend à l'accueil."],
-  ["Parcours kettlebell", "Un tour complet et cinq séances prêtes, à lancer depuis Séances."],
+  ["Complexes kettlebell", "Le complexe complet, celui de la flemme et cinq parcours, à lancer depuis Séances."],
   ["Mon coach et vos progrès", "Le coach commente vos séances sur Aujourd'hui. L'analyse détaillée est dans Progrès."],
   ["Échauffement", "Il précède chaque séance et un retour au calme la termine. Les deux se désactivent ou se passent."],
   ["Mes séances et Réglages", "Enregistrez vos propres séances depuis Séances. Le son, les durées et le rappel de sauvegarde sont dans Profil, Réglages."],
@@ -229,7 +231,7 @@ const tutorial = () => `<p class="muted">Tutoriel ${slide + 1} sur ${SLIDES.leng
   <button class="main" data-act="slide">${slide === SLIDES.length - 1 ? "C'est compris" : "Suivant"}</button><button data-act="skip">Passer</button>`;
 
 function render() {
-  const pages = { ready: Ready.page, power: Power.page, challenge: Challenge.page, seances, welcome: Welcome.page, about: Welcome.about, mine: Mine.page, settings: Settings.page, coach: Coach.page, preview: Preview.page, routes: Routes.page, program: Program.page, flemme: Dashboard.flemme, profile, progress: Dashboard.progress, edit: Edit.page, choose: Agenda.page, calendar: Agenda.calendar, free: Free.page, session: Session.html, history: Session.history, exercises: Exercises.html, equipment: Equipment.html, timer: Timer.html, home: Dashboard.home, health, question, recap, past, backup, tutorial, identity: () => form("identity"), goals: () => form("goals"), availability: () => form("availability") };
+  const pages = { ready: Ready.page, power: Power.page, challenge: Challenge.page, seances, welcome: Welcome.page, about: Welcome.about, mine: Mine.page, settings: Settings.page, coach: Coach.page, preview: Preview.page, routes: Routes.page, program: Program.page, flemme: Dashboard.flemme, profile, progress: Dashboard.progress, cycle: Cycle.page, cycleset: Cycle.settings, edit: Edit.page, choose: Agenda.page, calendar: Agenda.calendar, free: Free.page, session: Session.html, history: Session.history, exercises: Exercises.html, equipment: Equipment.html, timer: Timer.html, home: Dashboard.home, health, question, recap, past, backup, tutorial, identity: () => form("identity"), goals: () => form("goals"), availability: () => form("availability") };
   app.innerHTML = (Store.error ? `<div class="warn">${Store.error} Restaurez une sauvegarde depuis « Sauvegarde ».</div>` : "") + (message ? `<div class="warn" role="status">${esc(message)}</div>` : "") + pages[view]() + nav();
   if (view === "preview") Preview.draw();
   if (view === "timer") Timer.paint();
@@ -262,6 +264,7 @@ app.addEventListener("click", e => {
   else if (d.fr) Free.click(d);
   else if (d.ag) Agenda.click(d);
   else if (d.ed) Edit.click(d);
+  else if (d.cy) Cycle.click(d);
   else if (d.pg) Program.click(d);
   else if (d.wc) Welcome.click(d);
   else if (d.rt) Routes.click(d);
@@ -278,6 +281,8 @@ app.addEventListener("click", e => {
   else if (d.go === "correct") { step = 0; go("question"); }
   else if (d.go === "tutorial") { slide = 0; go("tutorial"); }
   else if (d.go) {
+    if (d.go === "flemme") viaRoutes = view === "routes";
+    if (d.go === "cycle" && ["home", "seances"].includes(view)) PARENT.cycle = PARENT.cycleset = view;
     if (["home", "seances", "choose"].includes(view)) { origin = view; if (d.go === "session") Session.toStep(1); }
     if (d.go === "free") Free.open();
     Exercises.reset(); Session.reset(); go(d.go);
@@ -323,6 +328,7 @@ app.addEventListener("change", e => {
   if (t.dataset.sev) Session.change(t);
   if (t.dataset.frv) Free.change(t);
   if (t.dataset.edv) Edit.change(t);
+  if (t.dataset.cyv) Cycle.change(t);
   if (t.dataset.pgv) Program.change(t);
   if (t.dataset.set) Settings.change(t);
   if (t.dataset.an) { Analysis.pick(t.value); const y = scrollY; render(); scrollTo(0, y); }

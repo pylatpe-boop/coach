@@ -16,7 +16,7 @@ const Agenda = (() => {
   function resolve(ref) {
     if (!ref) return null;
     if (ref.t === "free") return { title: "Séance libre", sub: "À construire au fur et à mesure" };
-    if (ref.t === "flemme") return { title: "Séance de la flemme", sub: "Courte, une kettlebell" };
+    if (ref.t === "flemme") return { title: "Complexe de la flemme", sub: "Courte, une kettlebell" };
     let c = null;
     if (ref.t === "ready") { Ready.set(ref.m === 60 ? 60 : 45); const s = Ready.list()[ref.n]; c = s && Ready.launch(s); }
     else if (ref.t === "route") c = Routes.hasKb() && Routes.names[ref.k] ? Routes.custom(ref.k) : null;
@@ -39,8 +39,8 @@ const Agenda = (() => {
     return `<button class="link" data-ag="back">‹ Retour</button><h1>${now ? "Choisir ma séance" : "Planifier une séance"}</h1>
       <div class="fr-line ag-days"><button data-ag="when" data-v="now" aria-pressed="${now}">Maintenant</button>${[...new Set([...Array.from({ length: 14 }, (_, i) => key(day(i))), ...(now ? [] : [when])])].map(k => `<button data-ag="when" data-v="${k}" aria-pressed="${when === k}">${label(k)}${planned(k) ? " •" : ""}</button>`).join("")}</div>
       <p class="muted">${now ? "Touchez une séance pour la lancer, ou choisissez un jour pour la planifier." : `Touchez la séance à prévoir : ${label(when).toLowerCase()}.${planned(when) ? ` Elle remplacera « ${esc(resolve(planned(when).ref).title)} ».` : ""}`}</p>
-      ${row({ t: "free" })}${row({ t: "flemme" })}
-      ${fold("kb", "Kettlebell", "Tour complet et cinq parcours", () => Routes.hasKb() ? row({ t: "tour" }) + Routes.names.map((_, k) => row({ t: "route", k })).join("") : `<p class="muted">Ajoutez d'abord une kettlebell à votre matériel.</p><button data-go="equipment">Ouvrir « Matériel »</button>`)}
+      ${row({ t: "free" })}
+      ${fold("kb", "Complexes kettlebell", "Complet, flemme et cinq parcours", () => Routes.hasKb() ? row({ t: "tour" }) + row({ t: "flemme" }) + Routes.names.map((_, k) => row({ t: "route", k })).join("") : `<p class="muted">Ajoutez d'abord une kettlebell à votre matériel.</p><button data-go="equipment">Ouvrir « Matériel »</button>`)}
       ${fold("ready", "Séances prêtes", "Push, pull, jambes et par zone", () => `<div class="grid">${[45, 60].map(m => `<button data-ag="minutes" data-v="${m}" aria-pressed="${minutes === m}">${m} min</button>`).join("")}</div>${(Ready.set(minutes), Ready.list()).map(s => row({ t: "ready", n: s.n, m: minutes })).join("")}`)}
       ${fold("mine", "Mes séances", mine.length ? `${mine.length} enregistrée${mine.length > 1 ? "s" : ""}` : "Aucune pour le moment", () => mine.map(s => row({ t: "mine", id: s.id })).join("") + `<button data-db="create">Créer une séance</button>`)}
       ${now ? `<div class="grid"><button data-go="challenge">Défis pompes</button><button data-go="power">Powerlifting</button></div>` : `<p class="muted">L'application n'envoie pas de notification : la séance vous attendra sur l'accueil.</p>`}`;
@@ -54,30 +54,39 @@ const Agenda = (() => {
   const parse = k => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d, 12); };
   const long = k => parse(k).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   const doneOn = k => (D().sessions || []).filter(s => key(s.date) === k);
-  const name = s => s.flemme ? "Séance de la flemme" : s.title || (s.program ? `Programme · séance ${s.program.key}` : "Séance personnelle");
+  const name = s => s.flemme ? "Complexe de la flemme" : s.title || (s.program ? `Programme · séance ${s.program.key}` : "Séance personnelle");
+  // Couleur d'un jour : rouge = séance, orange = flemme ou défi pompes, moitié-moitié = les deux, gris = repos.
+  const firstDay = () => [...(D().sessions || []).map(s => key(s.date)), ...Object.keys(D().pompes?.daily?.days || {}).filter(k => Challenge.total(k)), ...(D().pompes?.goal?.history || []).map(h => h.date)].sort()[0];
+  function kind(k, first = firstDay()) {
+    const made = doneOn(k), full = made.some(s => !s.flemme), light = made.some(s => s.flemme) || Challenge.total(k) > 0;
+    return full && light ? "both" : full ? "train" : light ? "light" : first && k > first && k < today() ? "rest" : "";
+  }
+  const KIND = { train: "séance faite", light: "flemme ou pompes", both: "séance, et flemme ou pompes", rest: "repos" };
   function show(k) { sel = k; const d = parse(k); month = [d.getFullYear(), d.getMonth()]; }
   function calendar() {
     if (!sel) show(today());
-    const [y, m] = month, first = new Date(y, m, 1, 12), shift = (first.getDay() + 6) % 7, count = new Date(y, m + 1, 0).getDate(), plans = {};
+    const [y, m] = month, first = new Date(y, m, 1, 12), shift = (first.getDay() + 6) % 7, count = new Date(y, m + 1, 0).getDate(), plans = {}, begin = firstDay();
     list().forEach(a => plans[a.date] = a);
-    const cells = Array.from({ length: count }, (_, i) => { const k = key(new Date(y, m, i + 1, 12)), n = doneOn(k).length, off = moving && (k < today() || k === moving);
-      return `<button data-ag="day" data-v="${k}" class="${n ? "done" : ""} ${plans[k] ? "plan" : ""} ${k === today() ? "now" : ""}" aria-pressed="${k === sel}" aria-label="${long(k)}${n ? ", séance faite" : ""}${plans[k] ? ", séance prévue" : ""}" ${off ? "disabled" : ""}>${i + 1}</button>`; }).join("");
+    const cells = Array.from({ length: count }, (_, i) => { const k = key(new Date(y, m, i + 1, 12)), n = kind(k, begin), off = moving && (k < today() || k === moving), cy = Cycle.at(k);
+      return `<button data-ag="day" data-v="${k}" class="${n} ${plans[k] ? "plan" : ""} ${k === today() ? "now" : ""} ${cy ? `cyc ${cy.now ? "cyc-now" : ""} ${cy.no === 1 ? "cyc-first" : ""} ${cy.no === cy.days ? "cyc-last" : ""}` : ""}" aria-pressed="${k === sel}" aria-label="${long(k)}${n ? `, ${KIND[n]}` : ""}${plans[k] ? ", séance prévue" : ""}${cy ? `, jour ${cy.no} du cycle` : ""}" ${off ? "disabled" : ""}>${i + 1}</button>`; }).join("");
     const all = (D().sessions || []).filter(s => { const d = new Date(s.date); return d.getFullYear() === y && d.getMonth() === m; }).length;
     return `<button class="link" data-ag="calback">‹ Retour</button><h1>Calendrier</h1>
       <div class="card"><div class="cal-head"><button data-ag="month" data-v="-1" aria-label="Mois précédent">‹</button><b>${first.toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}</b><button data-ag="month" data-v="1" aria-label="Mois suivant">›</button></div>
       <div class="cal">${["L", "M", "M", "J", "V", "S", "D"].map(t => `<span>${t}</span>`).join("")}${"<i></i>".repeat(shift)}${cells}</div>
-      <p class="muted cal-key"><i class="done"></i>faite <i class="plan"></i>prévue${all ? ` · ${all} séance${all > 1 ? "s" : ""} ce mois-ci` : ""}</p>
-      ${key(first).slice(0, 7) === today().slice(0, 7) ? "" : `<button data-ag="now">Revenir à aujourd'hui</button>`}</div>
+      <details class="cal-help"><summary>Légende</summary><p class="muted cal-key"><i class="train"></i>séance <i class="light"></i>flemme ou pompes <i class="both"></i>les deux <i class="rest"></i>repos <i class="plan"></i>prévue${Cycle.on() ? `<i class="cyc"></i>cycle en cours` : ""}</p></details>${all ? `<p class="muted">${all} séance${all > 1 ? "s" : ""} ce mois-ci</p>` : ""}
+      ${key(first).slice(0, 7) === today().slice(0, 7) ? "" : `<button data-ag="now">Revenir à aujourd'hui</button>`}${Cycle.calInfo()}</div>
       ${moving ? `<div class="card hi"><b>Déplacer « ${esc(resolve(planned(moving).ref).title)} »</b><p>Touchez le nouveau jour dans le calendrier. Si une séance y est déjà prévue, les deux jours sont échangés.</p><button data-ag="move">Annuler</button></div>` : detail(plans[sel])}`;
   }
   function detail(plan) {
     const made = doneOn(sel), future = sel >= today(), r = plan && resolve(plan.ref);
     return `<h2 class="cal-day">${long(sel)}</h2>
-      ${made.map(s => `<div class="card"><b>${esc(name(s))} · faite</b><span class="muted">${Number(s.minutes)} min</span>${s.format === "amrap" ? `<p class="muted">${Number(s.rounds)} tours + ${Number(s.extra)} rép.</p>` : Session.summary(s.log || [])}<button data-ed="open" data-n="${D().sessions.indexOf(s)}">Corriger</button></div>`).join("")}
+      ${Cycle.dayCard(sel, plan && (plan.ref.t === "flemme" ? { items: [{ id: "flemme" }] } : r.custom))}
+      ${made.map(s => `<div class="card"><b>${esc(name(s))} · faite</b><span class="muted">${Number(s.minutes)} min</span>${s.format === "amrap" ? `<p class="muted">${Number(s.rounds)} tours + ${Number(s.extra)} rép.</p>` : (s.log || []).length ? Session.summary(s.log) : ""}<button data-ed="open" data-n="${D().sessions.indexOf(s)}">Corriger</button></div>`).join("")}
+      ${Challenge.total(sel) ? `<div class="card"><b>Défi pompes</b><p>${Challenge.total(sel)} pompes ce jour-là</p></div>` : ""}
       ${plan ? `<div class="card hi"><b>${esc(r.title)} · prévue</b><span class="muted">${esc(r.sub)}</span>
         ${sel === today() ? `<button class="main" data-ag="go">Démarrer</button>` : ""}
         <div class="row"><button data-ag="move">Déplacer</button><button data-ag="planday">Remplacer</button></div><button data-ag="calDrop">Supprimer du calendrier</button></div>`
-      : future ? `<button class="${made.length ? "" : "main"}" data-ag="planday">Prévoir une séance ce jour</button>` : made.length ? "" : `<p class="muted">Aucune séance ce jour-là.</p>`}`;
+      : future ? `<button class="${made.length ? "" : "main"}" data-ag="planday">Prévoir une séance ce jour</button>` : made.length || Challenge.total(sel) ? "" : `<p class="muted">${kind(sel) ? "Jour de repos." : "Aucune séance ce jour-là."}</p>`}`;
   }
   const start = (mode, back) => { when = mode; from = back; open = ""; go("choose"); };
 
@@ -119,5 +128,5 @@ const Agenda = (() => {
     render(); scrollTo(0, y);
     document.querySelector(".ag-days [aria-pressed=true]")?.scrollIntoView({ block: "nearest", inline: "center" });
   }
-  return { page, calendar, click, planned: () => planned(today()), days: () => list().map(a => a.date), key, resolve, upcoming, origin: () => view === "calendar" || from === "calendar" ? calFrom : from };
+  return { kind, page, calendar, click, planned: () => planned(today()), days: () => list().map(a => a.date), key, resolve, upcoming, origin: () => view === "calendar" || from === "calendar" ? calFrom : from };
 })();

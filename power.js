@@ -22,7 +22,7 @@ const Power = (() => {
     const v = Object.keys(by).sort().map(d => by[d]).filter(Boolean).slice(-20);
     if (v.length < 2) return `<p class="muted">La courbe apparaît après deux jours d'entraînement.</p>`;
     const top = Math.max(...v), low = Math.min(...v);
-    return `<svg viewBox="0 0 130 46" width="100%" height="70" role="img" aria-label="1RM estimé, de ${kg(v[0])} à ${kg(v.at(-1))} kg"><polyline fill="none" stroke="#c6f24e" stroke-width="3" stroke-linecap="round" points="${v.map((x, i) => `${4 + 122 * i / (v.length - 1)},${40 - 32 * ((x - low) / (top - low || 1))}`).join(" ")}"/></svg><span class="muted">1RM estimé par jour : ${kg(v[0])} → ${kg(v.at(-1))} kg</span>`;
+    return `<svg viewBox="0 0 130 46" width="100%" height="70" role="img" aria-label="1RM estimé, de ${kg(v[0])} à ${kg(v.at(-1))} kg"><polyline fill="none" stroke="#ff3a47" stroke-width="3" stroke-linecap="round" points="${v.map((x, i) => `${4 + 122 * i / (v.length - 1)},${40 - 32 * ((x - low) / (top - low || 1))}`).join(" ")}"/></svg><span class="muted">1RM estimé par jour : ${kg(v[0])} → ${kg(v.at(-1))} kg</span>`;
   }
 
   // « 70 kg × 6 (4 séries) » plutôt que quatre fois la même ligne.

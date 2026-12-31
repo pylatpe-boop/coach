@@ -170,7 +170,7 @@ const Program = (() => {
 
   const tutorial = open => `<details ${open ? "open" : ""}><summary>Comment marche le programme ? (30 secondes)</summary>
     <p>1. Vos séances A, B, C et D se suivent dans l'ordre.</p><p>2. Une séance manquée reste la prochaine : rien à rattraper.</p>
-    <p>3. Après deux réussites sans douleur, une progression est proposée. Vous décidez.</p><p>4. La séance de la flemme peut remplacer n'importe laquelle.</p><p>5. La dernière semaine est plus légère.</p></details>`;
+    <p>3. Après deux réussites sans douleur, une progression est proposée. Vous décidez.</p><p>4. Le complexe de la flemme peut remplacer n'importe laquelle.</p><p>5. La dernière semaine est plus légère.</p></details>`;
   const choices = (key, list) => `<div class="grid">${list.map(([v, t]) => `<button data-pg="${key}" data-v="${v}" aria-pressed="${String(draft[key]) === String(v)}">${t}</button>`).join("")}</div>`;
   function creation() {
     return `${tutorial(true)}<p><b>Durée du cycle</b></p>${choices("weeks", [[4, "4 semaines"], [6, "6 semaines"], [8, "8 semaines"]])}
@@ -182,7 +182,7 @@ const Program = (() => {
       <button class="main" data-pg="create" ${wanted() && (!isGym(wanted()) || hasGym()) ? "" : "disabled"}>Créer mon programme</button>`;
   }
   const swap = (day, i, k) => `<select data-pgv="swap" data-k="${day.key}" data-i="${k}" aria-label="Exercice ${k + 1} de la séance ${day.key}">${Exercises.CATS.map(c => {
-    const list = Exercises.LIST.filter(e => Exercises.usable(e) && Exercises.catOf(e) === c && (e.id === i.id || get().content.endsWith("full") || !["Jambes", "Cardio"].includes(c))).sort((a, b) => a.name.localeCompare(b.name, "fr"));
+    const list = Exercises.LIST.filter(e => !e.complex && Exercises.usable(e) && Exercises.catOf(e) === c && (e.id === i.id || get().content.endsWith("full") || !["Jambes", "Cardio"].includes(c))).sort((a, b) => a.name.localeCompare(b.name, "fr"));
     return list.length ? `<optgroup label="${c}">${list.map(e => `<option value="${e.id}" ${e.id === i.id ? "selected" : ""}>${e.name}</option>`).join("")}</optgroup>` : "";
   }).join("")}</select>`;
   function page() {

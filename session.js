@@ -25,7 +25,7 @@ const Session = (() => {
   const ex = id => Exercises.LIST.find(e => e.id === id);
   const weights = () => Object.entries(Equipment.get().kettlebells).filter(([, n]) => Number(n) > 0).map(([w]) => Number(w)).sort((a, b) => a - b);
   // « Tous » : salle ou matériel prêté. L'exercice ajouté hors matériel est marqué pour être conservé.
-  const available = () => D().allGear ? Exercises.LIST : Exercises.LIST.filter(Exercises.usable);
+  const available = () => Exercises.LIST.filter(e => !e.complex && (D().allGear || Exercises.usable(e)));
   const gear = () => `<p><b>Exercices proposés</b></p><div class="grid"><button data-se="gear" data-v="0" aria-pressed="${!D().allGear}">Mon matériel</button><button data-se="gear" data-v="1" aria-pressed="${!!D().allGear}">Tous (salle, prêt)</button></div>`;
   const perSide = e => e.sides || SIDES.includes(e.id);
   const unit = e => perSide(e) ? "répétitions par côté" : "répétitions";
@@ -89,7 +89,7 @@ const Session = (() => {
   const lightBand = () => [...Equipment.get().bands].sort((a, b) => (a.max ?? a.min ?? 999) - (b.max ?? b.min ?? 999))[0];
   const warmIds = () => lightBand() ? BANDED : WARM;
   const extraStep = s => s.type === "warm" || s.type === "cool";
-  // Circuits à la kettlebell et séance de la flemme : halos et around the world avant de commencer.
+  // Circuits à la kettlebell et complexe de la flemme : halos et around the world avant de commencer.
   function kbCircuit(p) {
     if (p.flemme) return true;
     const n = p.items.filter(i => ex(i.id)?.kb).length;
@@ -158,7 +158,7 @@ const Session = (() => {
     live().log[live().i] = { id: it.id, kg: kgOf(it, s.side), band: it.band, side: s.side, ...extra };
   }
 
-  // Tour complet : toutes les kettlebells du tour ont la même charge.
+  // Complexe complet : toutes les kettlebells du tour ont la même charge.
   const kbItems = () => live().items.filter(i => ex(i.id).kb && Loads.has(ex(i.id)));
   const tourKg = () => [...new Set(kbItems().map(i => i.kg).filter(Boolean))].sort((a, b) => a - b);
   function setTour(kg) { kbItems().forEach(i => { i.kg = kg; delete i.kgG; }); }
@@ -351,19 +351,36 @@ const Session = (() => {
   }
 
   // Regroupe les séries enregistrées par exercice.
-  function summary(entries) {
-    const by = {};
-    entries.filter(Boolean).forEach(x => { if (ex(x.id)) (by[x.id] = by[x.id] || []).push(`${x.side ? `${x.side === "D" ? "D" : "G"} : ` : ""}${x.seconds ? `${Number(x.seconds)} s` : `${Number(x.reps)} rép.`}${x.kg ? ` à ${Loads.fr(Number(x.kg))} kg` : ""}${x.band ? ` (élastique ${esc(x.band)})` : ""}`); });
-    // Séries identiques à la suite : « 3 × 10 rép. à 8 kg ».
-    const pack = v => { const out = []; v.forEach(t => { const last = out.at(-1); if (last && last[0] === t) last[1]++; else out.push([t, 1]); }); return out.map(([t, n]) => n > 1 ? `${n} × ${t}` : t); };
-    return Object.entries(by).map(([id, v]) => `<p><b>${ex(id).name}</b> <span class="muted">${pack(v).join(" · ")}</span></p>`).join("") || `<p class="muted">Aucune série validée.</p>`;
+  // Bilan lisible : par exercice, une ligne par charge, gauche et droite réunies si elles sont identiques.
+  function setLines(list) {
+    const by = new Map();
+    list.forEach(x => { const k = `${Number(x.kg) || 0}|${x.band || ""}`; if (!by.has(k)) by.set(k, []); by.get(k).push(x); });
+    return [...by.values()].map(v => {
+      const x = v[0], n = v.map(y => Number(y.seconds !== undefined ? y.seconds : y.reps)), u = x.seconds !== undefined ? "s" : "rép.";
+      return [`${n.every(y => y === n[0]) ? `${n.length} × ${n[0]}` : n.join(" / ")} ${u}`, x.kg ? `${Loads.fr(Number(x.kg))} kg` : x.band ? `Élastique ${esc(x.band)}` : ""];
+    });
+  }
+  const setCount = v => Math.max(v.filter(x => x.side !== "G").length, v.filter(x => x.side === "G").length);
+  const grouped = entries => { const by = new Map(); entries.filter(x => x && ex(x.id)).forEach(x => { if (!by.has(x.id)) by.set(x.id, []); by.get(x.id).push(x); }); return by; };
+  // badge(id, séries) : progrès à afficher à droite du nom, pour une séance qui vient de se terminer.
+  function summary(entries, badge) {
+    const line = ([a, b], who = "") => `<p><span>${a}${who}</span><strong>${b}</strong></p>`;
+    return `<div class="recap">${[...grouped(entries)].map(([id, v]) => {
+      const right = setLines(v.filter(x => x.side === "D")), left = setLines(v.filter(x => x.side === "G")), both = setLines(v.filter(x => !x.side));
+      const sides = String(right) === String(left) ? right.map(x => line(x, " par jambe")) : [...right.map(x => line(x, " · droite")), ...left.map(x => line(x, " · gauche"))];
+      return `<section><header><b>${ex(id).name}</b>${badge ? badge(id, v) : ""}</header>${both.map(x => line(x)).join("")}${sides.join("")}</section>`; }).join("") || `<p class="muted">Aucune série validée.</p>`}</div>`;
+  }
+  // Les chiffres clés, en tête du bilan. Une série droite + gauche compte pour une.
+  function stats(entries, time) {
+    const by = grouped(entries), sets = [...by.values()].reduce((t, v) => t + setCount(v), 0), kg = entries.filter(Boolean).reduce((t, x) => t + (Number(x.reps) || 0) * (Number(x.kg) || 0), 0);
+    return `<div class="stats">${[[time, "durée"], [by.size, `exercice${by.size > 1 ? "s" : ""}`], [sets, `série${sets > 1 ? "s" : ""}`], ...(kg ? [[Math.round(kg).toLocaleString("fr-FR"), "kg soulevés"]] : [])].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join("")}</div>`;
   }
   const choice = (key, list, value) => `<div class="grid">${list.map((t, i) => `<button data-se="note" data-k="${key}" data-v="${i}" aria-pressed="${value === i}">${t}</button>`).join("")}</div>`;
   // Séance commencée avant la version 43 : durée entre le début et la fin.
   const spent = l => l.total === undefined ? (l.ended - l.started) / 1000 : l.total;
   function ending() {
     const l = live(), amrap = l.format === "amrap";
-    return `<h1>${l.interrupted ? "Séance arrêtée" : "Séance terminée"}</h1><div class="card"><p><b>Durée totale</b> <span class="muted">${long(spent(l))}</span></p>${amrap ? `<p>${l.rounds} tours complets</p>` : summary(l.log)}</div>
+    return `<h1>${l.interrupted ? "Séance arrêtée" : "Séance terminée"}</h1><div class="card">${amrap ? `<p><b>Durée totale</b> <span class="muted">${long(spent(l))}</span></p><p>${l.rounds} tours complets</p>` : stats(l.log, long(spent(l)))}</div>${amrap ? "" : `<div class="card">${summary(l.log, Free.badge)}</div>`}
     ${amrap ? stepper("rounds", l.rounds, "Tours complets") + stepper("extra", l.extra, "Répétitions en plus") : ""}
     ${amrap || !l.log.length ? "" : `<button data-ed="open" data-n="live">Corriger une charge ou des répétitions</button>`}
     <p><b>Effort ressenti</b></p>${choice("effort", EFFORT, l.effort)}
@@ -372,10 +389,11 @@ const Session = (() => {
     <button class="main" data-se="save">Enregistrer la séance</button><button data-se="discard">Ne pas enregistrer</button>`;
   }
 
+  const brief = log => { const by = grouped(log), n = [...by.values()].reduce((t, v) => t + setCount(v), 0); return `${by.size} exercice${by.size > 1 ? "s" : ""} · ${n} série${n > 1 ? "s" : ""}`; };
   function history() {
     const list = D().sessions || [];
     return `${back()}<h1>Historique</h1>${saved ? `<p class="ok">Séance enregistrée.</p>${Coach.after()}${Settings.button()}` : ""}${list.length ? "" : `<p class="muted">Aucune séance enregistrée.</p>`}
-    ${list.map((s, n) => `<div class="card"><b>${fmt(s.date)} · ${s.flemme ? "Séance de la flemme" : esc(s.title || FORMATS[s.format] || "")}${s.program ? ` · programme ${esc(s.program.key)}` : ""}</b><span class="muted">${Number(s.minutes)} min${s.interrupted ? " · arrêtée avant la fin" : ""}${s.format === "amrap" ? ` · ${Number(s.rounds)} tours + ${Number(s.extra)} rép.` : ""}<br>Effort : ${EFFORT[s.effort] || "non noté"} · Douleur : ${PAIN[s.pain] || "non notée"}</span>${summary(s.log || [])}<button data-ed="open" data-n="${n}">Corriger</button></div>`).reverse().join("")}`;
+    ${list.map((s, n) => `<div class="card"><b>${fmt(s.date)} · ${s.flemme ? "Complexe de la flemme" : esc(s.title || FORMATS[s.format] || "")}${s.program ? ` · programme ${esc(s.program.key)}` : ""}</b><span class="muted">${Number(s.minutes)} min${s.interrupted ? " · arrêtée avant la fin" : ""}${s.format === "amrap" ? ` · ${Number(s.rounds)} tours + ${Number(s.extra)} rép.` : ""}<br>Effort : ${EFFORT[s.effort] || "non noté"} · Douleur : ${PAIN[s.pain] || "non notée"}</span>${(s.log || []).length ? `<details><summary>${brief(s.log)}</summary>${summary(s.log)}</details>` : ""}<button data-ed="open" data-n="${n}">Corriger</button></div>`).reverse().join("")}`;
   }
 
   function start(custom) {
@@ -519,7 +537,7 @@ const Session = (() => {
   if (Store.data.live) Store.data.live.since = null;
 
   const html = () => !live() ? prepare() : live().ended ? ending() : running();
-  return { kbCircuit, summary, limits: PARAMS, used: USED, toStep: n => { wstep = n; query = ""; cat = "all"; }, current: plan, load: s => {
+  return { kbCircuit, summary, stats, brief, limits: PARAMS, used: USED, toStep: n => { wstep = n; query = ""; cat = "all"; }, current: plan, load: s => {
     wstep = 1; query = ""; cat = "all";
     const p = plan();
     if (!D().planDaily) D().planDaily = p;

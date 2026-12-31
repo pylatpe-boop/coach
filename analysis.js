@@ -11,9 +11,9 @@ const Analysis = (() => {
     if (points.length < 2) return `<p class="muted">La courbe apparaît après deux séances avec cet exercice.</p>`;
     const vs = points.map(p => p.v), lo = Math.min(...vs), hi = Math.max(...vs) === lo ? lo + 1 : Math.max(...vs);
     const xy = points.map((p, i) => [40 + 250 * i / (points.length - 1), 115 - 100 * (p.v - lo) / (hi - lo)]);
-    return `<svg viewBox="0 0 300 140" role="img" aria-label="Évolution en ${unit}"><g stroke="#2b323c"><path d="M40 15H290M40 115H290"/></g>
-      <polyline fill="none" stroke="#c6f24e" stroke-width="3" points="${xy.map(a => a.map(n => n.toFixed(1)).join(",")).join(" ")}"/>${xy.map(a => `<circle cx="${a[0].toFixed(1)}" cy="${a[1].toFixed(1)}" r="3.5" fill="#c6f24e"/>`).join("")}
-      <g fill="#a3adb8" font-size="11"><text x="0" y="19">${fr(hi)}</text><text x="0" y="119">${fr(lo)}</text><text x="40" y="134">${fmt(points[0].date)}</text><text x="290" y="134" text-anchor="end">${fmt(points.at(-1).date)}</text></g></svg>`;
+    return `<svg viewBox="0 0 300 140" role="img" aria-label="Évolution en ${unit}"><g stroke="#303036"><path d="M40 15H290M40 115H290"/></g>
+      <polyline fill="none" stroke="#ff3a47" stroke-width="3" points="${xy.map(a => a.map(n => n.toFixed(1)).join(",")).join(" ")}"/>${xy.map(a => `<circle cx="${a[0].toFixed(1)}" cy="${a[1].toFixed(1)}" r="3.5" fill="#ff3a47"/>`).join("")}
+      <g fill="#aaaab0" font-size="11"><text x="0" y="19">${fr(hi)}</text><text x="0" y="119">${fr(lo)}</text><text x="40" y="134">${fmt(points[0].date)}</text><text x="290" y="134" text-anchor="end">${fmt(points.at(-1).date)}</text></g></svg>`;
   }
   // Une valeur par séance pour l'exercice choisi.
   const series = (id, key, combine, side) => sessions().map(s => {

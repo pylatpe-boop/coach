@@ -42,5 +42,5 @@ const Preview = (() => {
     if (Session.active()) return go("session");
     Session.beginCustom(current.custom); go("session");
   }
-  return { open, page, click, draw };
+  return { FLEMME, open, page, click, draw };
 })();

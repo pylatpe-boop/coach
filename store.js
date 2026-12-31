@@ -8,12 +8,14 @@ const Store = (() => {
       isObj(d.availability) && isObj(d.settings) && Array.isArray(d.checkups) &&
       d.checkups.every(c => isObj(c) && typeof c.date === "string" && isObj(c.answers));
   }
+  // Ancien nom, encore présent dans les séances déjà enregistrées.
+  const tidy = d => { [d.sessions, d.custom, [d.live]].flat().forEach(s => { if (s && s.title === "Tour complet kettlebell") s.title = "Complexe complet kettlebell"; }); return d; };
   let data = empty(), error = "";
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (valid(parsed)) data = parsed;
+      if (valid(parsed)) data = tidy(parsed);
       else error = "Les données enregistrées sont illisibles.";
     }
   } catch (e) { error = "Les données enregistrées sont illisibles."; }
@@ -31,7 +33,7 @@ const Store = (() => {
       let d;
       try { d = JSON.parse(text); } catch (e) { return false; }
       if (!valid(d)) return false;
-      data = d; locked = false; error = "";
+      data = tidy(d); locked = false; error = "";
       return this.save();
     }
   };

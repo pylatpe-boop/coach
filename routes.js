@@ -1,7 +1,7 @@
 // Parcours kettlebell prêts à l'emploi, de 20 à 30 minutes.
 const Routes = (() => {
   const FORMAT = { circuit: "Circuit", emom: "EMOM", amrap: "AMRAP" };
-  // Tour complet : six mouvements à la suite, repos seulement à la fin du tour.
+  // Complexe complet : six mouvements à la suite, repos seulement à la fin du tour.
   const TOUR = ["curl2", "triceps", "pulloverstand", "kbupright", "kbpress2", "kbhalo"];
   let tours = 5, pauseRound = 150;
   const LIST = [
@@ -20,25 +20,27 @@ const Routes = (() => {
     return { title: `Parcours ${name}`, format, items, values: { sets: 3, reps: 10, rest: 60, hold: 30, work: 40, pause: 20, rounds: 4, minutes: 20, ...v } };
   }
   function tour() {
-    // Une seule charge pour tout le tour : celle du dernier tour complet effectué.
+    // Une seule charge pour tout le tour : celle du dernier complexe complet effectué.
     const w = weights(), last = (D().sessions || []).filter(s => s.format === "tours").flatMap(s => s.log || []).filter(x => ex(x.id)?.kb && x.kg).at(-1)?.kg;
     const kg = w.includes(Number(last)) ? Number(last) : w[0], items = TOUR.map(id => ({ id, kg, band: null }));
-    return { title: "Tour complet kettlebell", format: "tours", items, values: { sets: 3, reps: 10, rest: 60, hold: 30, work: 40, pause: 20, minutes: 20, rounds: tours, roundRest: pauseRound } };
+    return { title: "Complexe complet kettlebell", format: "tours", items, values: { sets: 3, reps: 10, rest: 60, hold: 30, work: 40, pause: 20, minutes: 20, rounds: tours, roundRest: pauseRound } };
   }
   function tourCard() {
     const p = tour(), chip = (k, v, now, t) => `<button data-rt="set" data-k="${k}" data-v="${v}" aria-pressed="${now === v}">${t}</button>`;
-    return `<div class="card hi"><b>Tour complet kettlebell</b><span class="muted">${Session.estimate(p)} min environ · 10 répétitions par exercice</span>
+    return `<div class="card hi"><b>Complexe complet kettlebell</b><span class="muted">${Session.estimate(p)} min environ · 10 répétitions par exercice</span>
       <p class="muted">${TOUR.map(id => ex(id).name).join(" · ")} (halos : 5 dans chaque sens). Pas de repos entre les exercices.</p>
       <p><b>Nombre de tours</b></p><div class="grid">${chip("tours", 5, tours, "5 tours")}${chip("tours", 6, tours, "6 tours")}</div>
       <p><b>Récupération après chaque tour</b></p><div class="chips">${[[120, "2 min"], [150, "2 min 30"], [180, "3 min"]].map(([v, t]) => chip("rest", v, pauseRound, t)).join("")}</div>
       <div class="row"><button data-rt="tour" data-v="look">Aperçu</button><button class="main" data-rt="tour">Démarrer</button></div></div>`;
   }
   function page() {
-    const head = `${back()}<h1>Parcours kettlebell</h1>`;
+    const head = `${back()}<h1>Complexes kettlebell</h1>`;
     if (!weights().length) return `${head}<p>Ajoutez d'abord une kettlebell à votre matériel.</p><button class="main" data-go="equipment">Ouvrir « Matériel »</button>`;
-    return `${head}<details><summary>Comment ça marche ? (20 secondes)</summary><p>Choisissez un parcours et touchez « Démarrer ».</p><p>La charge se change pendant la séance. Commencez léger.</p><p>« Passer » remplace un exercice.</p></details>
+    return `${head}<details><summary>Comment ça marche ? (20 secondes)</summary><p>Choisissez un complexe ou un parcours et touchez « Démarrer ».</p><p>La charge se change pendant la séance. Commencez léger.</p><p>« Passer » remplace un exercice.</p></details>
       ${tourCard()}
+      ${Dashboard.flemmeCard()}
       <div class="warn">L'échauffement kettlebell (halos et around the world) se lance avant chaque circuit. L'application ne filtre rien selon votre santé : passez ce qui ne vous convient pas.</div>
+      <h2>Parcours</h2>
       ${LIST.map(([name, format, ids, v], k) => { const p = custom(k), legs = ids.some(id => ex(id).legs); return `<div class="card"><b>${name}</b><span class="muted">${FORMAT[format]} · ${Session.estimate(p)} min · ${legs ? "sollicite les jambes" : "sans exercice de jambes"}</span>
         <p class="muted">${ids.map(id => ex(id).name).join(" · ")}</p><div class="row"><button data-rt="${k}" data-v="look">Aperçu</button><button class="main" data-rt="${k}">Démarrer</button></div></div>`; }).join("")}`;
   }

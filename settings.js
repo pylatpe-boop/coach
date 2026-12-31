@@ -11,7 +11,7 @@ const Settings = (() => {
       <label for="tm-volume">Volume des bips</label><input type="range" id="tm-volume" data-tmv="volume" min="0" max="1" step="0.05" value="${c.volume}">
       <label for="tm-mode">Avec la musique</label><select id="tm-mode" data-tmv="mode">${[["transient", "Avec ma musique"], ["ambient", "Mélangé (suit le mode silencieux)"], ["playback", "Prioritaire (coupe la musique)"]].map(([v, t]) => `<option value="${v}" ${c.mode === v ? "selected" : ""}>${t}</option>`).join("")}</select>
       <button data-st="test">Tester le son</button></div>
-      <h2>Échauffement et retour au calme</h2><div class="card">${Session.toggles(false)}<p class="muted">Pour la séance de la flemme :</p>${Session.toggles(true)}
+      <h2>Échauffement et retour au calme</h2><div class="card">${Session.toggles(false)}<p class="muted">Pour le complexe de la flemme :</p>${Session.toggles(true)}
       ${pick("warmSec", "Durée par mouvement d'échauffement", r.warmSec || 35, [[20, "20 s"], [35, "35 s"], [45, "45 s"]])}
       ${pick("coolSec", "Durée par étirement", r.coolSec || 30, [[20, "20 s"], [30, "30 s"], [45, "45 s"]])}</div>
       <h2>Repos</h2><div class="card">${pick("rest", "Entre les séries", r.rest || 0, [[0, "Comme prévu dans la séance"], [30, "30 s"], [45, "45 s"], [60, "60 s"], [90, "90 s"], [120, "2 min"]])}</div>

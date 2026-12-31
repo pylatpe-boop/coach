@@ -27,6 +27,7 @@ const Edit = (() => {
     const detail = ids.map(id => { const lines = draft.log.map((x, i) => [x, i]).filter(([x]) => x.id === id), show = open === id || (!tours() && ids.length === 1);
       return `<div class="card fold"><button data-ed="fold" data-id="${id}" aria-expanded="${show}"><b>${ex(id).name}</b><span class="muted">${lines.length} ${word.toLowerCase()}${lines.length > 1 ? "s" : ""}</span><i>${show ? "−" : "+"}</i></button>${show ? `<div class="folded">${lines.map(([x, i]) => line(x, i)).join("")}</div>` : ""}</div>`; }).join("");
     return `<button class="link" data-ed="cancel">‹ Retour</button><h1>Corriger la séance</h1><p class="muted">${fmt(new Date(draft.date).toISOString())}. Rien n'est modifié tant que vous n'enregistrez pas.</p>
+      ${target === "live" ? "" : `<div class="card ed-round"><b>Durée</b><div class="row stepper"><button data-ed="total" data-k="minutes" data-d="-1" data-by="5" aria-label="5 minutes de moins">−5</button><button data-ed="total" data-k="minutes" data-d="-1" aria-label="Une minute de moins">−</button><b>${draft.minutes} min</b><button data-ed="total" data-k="minutes" data-d="1" aria-label="Une minute de plus">+</button><button data-ed="total" data-k="minutes" data-d="1" data-by="5" aria-label="5 minutes de plus">+5</button></div></div>`}
       ${draft.format === "amrap" ? `<div class="card"><p><b>Tours complets</b></p>${step("total", draft.rounds, 'data-k="rounds"', "tours")}<p><b>Répétitions en plus</b></p>${step("total", draft.extra, 'data-k="extra"', "répétitions")}</div>` : ""}
       ${quick}${ids.length ? `<h2>${quick ? "Détail par exercice" : "Exercices"}</h2>${detail}` : draft.format === "amrap" ? "" : `<p class="muted">Aucune série dans cette séance.</p>`}
       <div class="stick"><button class="main big" data-ed="save">Enregistrer les corrections</button></div>
@@ -36,12 +37,13 @@ const Edit = (() => {
     target = n === "live" ? "live" : Number(n); from = view; open = "";
     const s = session();
     if (!s) return;
-    draft = { date: s.date || s.started, format: s.format, rounds: Number(s.rounds) || 0, extra: Number(s.extra) || 0, log: numbered((s.log || []).flat().filter(Boolean)) };
+    draft = { date: s.date || s.started, format: s.format, minutes: Number(s.minutes) || 1, rounds: Number(s.rounds) || 0, extra: Number(s.extra) || 0, log: numbered((s.log || []).flat().filter(Boolean)) };
     go("edit");
   }
   function save() {
     const s = session();
     s.log = draft.log.map(({ n, ...x }) => x);
+    if (target !== "live") s.minutes = draft.minutes;
     if (s.format === "amrap") { s.rounds = draft.rounds; s.extra = draft.extra; }
     // La dernière charge réelle sert de départ à la prochaine séance.
     (s.items || []).forEach(i => { const x = s.log.filter(y => y.id === i.id && y.kg).at(-1); if (x) i.kg = Number(x.kg); });
@@ -55,7 +57,7 @@ const Edit = (() => {
     if (a === "save") return save();
     if (a === "delete") { if (!confirm("Supprimer définitivement cette séance de l'historique ?")) return; D().sessions.splice(target, 1); draft = null; Store.save(); go(from); message = "Séance supprimée."; return render(); }
     if (a === "fold") open = open === d.id ? "" : d.id;
-    else if (a === "total") draft[d.k] = Math.max(0, draft[d.k] + n);
+    else if (a === "total") draft[d.k] = Math.max(d.k === "minutes" ? 1 : 0, draft[d.k] + n * (Number(d.by) || 1));
     else if (a === "remove") draft.log.splice(Number(d.i), 1);
     else if (a === "value") { const x = draft.log[Number(d.i)]; if (x.seconds !== undefined) x.seconds = Math.max(5, Number(x.seconds) + 5 * n); else x.reps = Math.min(200, Math.max(0, Number(x.reps) + n)); }
     else if (a === "round") {
