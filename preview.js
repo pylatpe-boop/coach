@@ -1,6 +1,6 @@
 // Aperçu d'une séance avant de la démarrer.
 const Preview = (() => {
-  const FORMAT = { series: "Séries", circuit: "Circuit", amrap: "AMRAP", emom: "EMOM", tours: "Tours enchaînés" };
+  const FORMAT = { series: "Séries", circuit: "Circuit", amrap: "Le plus de tours (AMRAP)", emom: "À la minute (EMOM)", tours: "Tours enchaînés" };
   const FLEMME = ["curl2", "overshoulder", "pulloverstand"];
   let current = null, from = "home", phase = 0, last = 0;
   const ex = id => Exercises.LIST.find(e => e.id === id);

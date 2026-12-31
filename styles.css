@@ -224,7 +224,7 @@ h1.fr-name{font-size:24px}
 .pickrow{width:100%;text-align:left}
 .pickrow .muted{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .card.fold{padding:0}
-.fold>button{width:100%;margin:0;background:none;border:0;text-align:left;padding:18px;position:relative;font-weight:400}
+.fold>button{width:100%;margin:0;background:none;border:0;text-align:left;padding:18px 52px 18px 18px;position:relative;font-weight:400}
 .fold>button i{position:absolute;right:20px;top:50%;transform:translateY(-50%);font-style:normal;font-size:26px;color:#ff5a62}
 .folded{padding:0 12px 12px;display:flex;flex-direction:column;gap:8px}
 .folded .card{background:#242428;padding:14px}
@@ -344,3 +344,19 @@ input[type=date]{width:100%;font:inherit;min-height:50px;border-radius:12px;bord
 .pa-tip{padding:12px 14px;border:1px solid #6b1a22}.pa-tip button{margin-top:8px;min-height:44px}
 .fr-rest summary{font-size:14px;font-weight:400;color:#aaaab0;text-align:center}
 .cy-table select{margin:0;min-height:46px;padding:6px 4px;text-align:center;text-align-last:center;background:#242428;font-size:16px;-webkit-appearance:none;appearance:none}.cy-table>b{overflow-wrap:anywhere}
+/* Version 52 : saisie rapide, écrans allégés */
+.fr-n{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}.fr-n button{padding:0;margin:0;min-height:48px;font-size:18px}
+input[type=datetime-local]{width:100%;font:inherit;min-height:50px;border-radius:12px;border:2px solid #2c2c31;background:#17171a;color:#f4f4f5;padding:10px;color-scheme:dark;-webkit-appearance:none;appearance:none}
+.fold .tiles{padding:0 12px 12px;margin:0}.fold .tile{background:#242428}
+.help{border-bottom:1px solid #242428}.help summary{font-size:16px}
+/* Version 53 : superset et salles */
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.duo-col{background:#17171a;border-radius:18px;padding:12px 10px;text-align:center;display:flex;flex-direction:column;gap:4px}
+.duo-name{font-size:16px;line-height:1.25;min-height:40px;display:flex;align-items:center;justify-content:center}.duo-col .muted{font-size:13px}
+.duo-col .stepper{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 8px}.duo-col .stepper button{min-height:50px;padding:0;margin:0;background:#242428}.duo-col .stepper b{grid-column:1/3;grid-row:1;font-size:30px;line-height:1.2;text-align:center}
+.duo-col select{margin:0 0 6px;min-height:50px}.duo-none{min-height:92px;display:flex;align-items:center;justify-content:center;font-size:15px;margin-bottom:6px}.duo-last{flex:1;line-height:1.4}
+.mini-link{background:none;border:0;width:auto;margin:0;padding:8px;min-height:40px;font-size:14px;font-weight:400;color:#ff5a62;display:inline-block}
+.ss{font-style:normal;font-size:12px;font-weight:400;color:#f5982a;margin-left:8px}
+.an-gyms{display:flex;flex-direction:column;gap:6px;margin:4px 0 14px}.an-gyms>div{display:grid;grid-template-columns:26px 1fr;gap:0 10px;align-items:center}.an-gyms b{font-size:15px}.an-gyms span{grid-column:2;font-size:13px}
+.ed-round:has([data-by]){flex-wrap:wrap}.ed-round:has([data-by])>b{flex:1 0 100%}.ed-round:has([data-by]) .stepper{flex:1;justify-content:space-between}
+#ed-list .card{width:100%;margin:8px 0 0}

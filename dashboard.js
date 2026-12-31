@@ -157,13 +157,13 @@ const Dashboard = (() => {
   function records() {
     const best = {};
     sessions().forEach(s => (s.log || []).forEach(x => {
-      const b = (best[x.id] = best[x.id] || {});
+      const key = Gym.list().length && Gym.tied(Exercises.LIST.find(e => e.id === x.id)) ? `${x.id}|${Gym.place(s) || ""}` : x.id, b = (best[key] = best[key] || {});
       ["reps", "kg", "seconds"].forEach(k => { if (Number(x[k]) > (b[k] || 0)) b[k] = Number(x[k]); });
     }));
-    const rows = Object.entries(best).map(([id, b]) => [Exercises.LIST.find(e => e.id === id), b]).filter(r => r[0])
+    const rows = Object.entries(best).map(([key, b]) => { const [id, gym] = key.split("|"); return [Exercises.LIST.find(e => e.id === id), b, gym === undefined ? "" : ` · ${esc(Gym.label(gym))}`]; }).filter(r => r[0])
       .sort((a, b) => a[0].name.localeCompare(b[0].name, "fr"));
     if (!rows.length) return `<p class="muted">Vos records apparaîtront après vos séances.</p>`;
-    return `<div class="card">${rows.map(([e, b]) => `<p>${e.name}<br><span class="muted">${[b.kg ? `${fr(b.kg)} kg` : "", b.reps ? `${b.reps} rép.` : "", b.seconds ? `${b.seconds} s` : ""].filter(Boolean).join(" · ")}</span></p>`).join("")}</div>`;
+    return `<div class="card">${rows.map(([e, b, g]) => `<p>${e.name}${g}<br><span class="muted">${[b.kg ? `${fr(b.kg)} kg` : "", b.reps ? `${b.reps} rép.` : "", b.seconds ? `${b.seconds} s` : ""].filter(Boolean).join(" · ")}</span></p>`).join("")}</div>`;
   }
 
   function progress() {

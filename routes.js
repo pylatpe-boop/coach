@@ -1,6 +1,6 @@
 // Parcours kettlebell prêts à l'emploi, de 20 à 30 minutes.
 const Routes = (() => {
-  const FORMAT = { circuit: "Circuit", emom: "EMOM", amrap: "AMRAP" };
+  const FORMAT = { circuit: "Circuit", emom: "À la minute (EMOM)", amrap: "Le plus de tours (AMRAP)" };
   // Complexe complet : six mouvements à la suite, repos seulement à la fin du tour.
   const TOUR = ["curl2", "triceps", "pulloverstand", "kbupright", "kbpress2", "kbhalo"];
   let tours = 5, pauseRound = 150;

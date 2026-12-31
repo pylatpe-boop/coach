@@ -9,11 +9,11 @@ const Program = (() => {
   const PLANS = {
     upper: ["Haut du corps et gainage", [A,
       ["Circuit gainage", "circuit", [["deadbug"], ["plank"], ["sideplank"], ["superman"], ["crunch"]]],
-      ["EMOM kettlebell", "emom", EMOM],
-      ["AMRAP pousser et tirer", "amrap", [PUSH, ["kbhighpull", "dbrow", "bandpull", "prony"], ["pulloverstand", "bandfront", "shouldertap"], ["kbhalo", "pallof", "heeltap"]]]]],
+      ["Kettlebell à la minute", "emom", EMOM],
+      ["Pousser et tirer, le plus de tours", "amrap", [PUSH, ["kbhighpull", "dbrow", "bandpull", "prony"], ["pulloverstand", "bandfront", "shouldertap"], ["kbhalo", "pallof", "heeltap"]]]]],
     full: ["Corps complet", [A,
       ["Jambes et gainage", "circuit", [["goblet", "squat"], ["bridge"], ["deadlift", "goodmorning"], ["plank"], ["deadbug"]]],
-      ["EMOM haut", "emom", EMOM],
+      ["Haut du corps à la minute", "emom", EMOM],
       ["Circuit complet", "circuit", [["swing", "goodmorning"], PUSH, ["squat"], ROW, ["plank"]]]]]
   };
   // Programmes « Salle » : barre et machines d'abord, haltères ou poids du corps en repli.
@@ -29,7 +29,7 @@ const Program = (() => {
   const isGym = c => c.startsWith("gym");
   const hasGym = () => Exercises.LIST.some(e => ["bar", "machine"].includes(e.eq) && e.cat !== "Cardio" && Exercises.usable(e));
   const wanted = () => draft.content || D().content || null;
-  const FORMAT = { series: "Séries", circuit: "Circuit", emom: "EMOM", amrap: "AMRAP" };
+  const FORMAT = { series: "Séries", circuit: "Circuit", emom: "À la minute (EMOM)", amrap: "Le plus de tours (AMRAP)" };
   let draft = { weeks: 6, content: null };
 
   const ex = id => Exercises.LIST.find(e => e.id === id);
@@ -112,7 +112,7 @@ const Program = (() => {
   // Données de lancement : light vaut true pour la version allégée.
   function custom(n, light) {
     const base = light ? lighter(n.day) : n.day;
-    return { format: n.day.format, values: { ...base.values }, items: base.items.map(({ id, kg, band }) => ({ id, kg, band })), program: { id: n.p.id, key: n.day.key, light } };
+    return { format: n.day.format, values: { ...base.values }, items: base.items.map(({ id, kg, band }) => Gym.adapt({ id, kg, band })), program: { id: n.p.id, key: n.day.key, light } };
   }
 
   // Une hausse est proposée après deux réussites notées : effort « Soutenu » au plus, aucune douleur.

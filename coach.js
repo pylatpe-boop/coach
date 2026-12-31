@@ -10,7 +10,7 @@ const Coach = (() => {
   function records() {
     const last = sessions().at(-1), before = {}, out = [];
     if (!last) return out;
-    sessions().slice(0, -1).forEach(s => (s.log || []).forEach(x => ["kg", "reps"].forEach(k => { const key = x.id + k; before[key] = Math.max(before[key] || 0, Number(x[k]) || 0); })));
+    sessions().slice(0, -1).forEach(s => (s.log || []).filter(x => Gym.same(s, x.id, Gym.place(last))).forEach(x => ["kg", "reps"].forEach(k => { const key = x.id + k; before[key] = Math.max(before[key] || 0, Number(x[k]) || 0); })));
     (last.log || []).forEach(x => ["kg", "reps"].forEach(k => {
       const key = x.id + k, v = Number(x[k]) || 0;
       if (ex(x.id) && before[key] && v > before[key]) { before[key] = v; out.push(`${ex(x.id).name} : ${v} ${k === "kg" ? "kg" : "répétitions"}`); }

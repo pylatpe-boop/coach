@@ -37,7 +37,7 @@ const Path = (() => {
   function advice(id) {
     const g = gym(), e = ex(id);
     if (!g || !e || !Loads.has(e)) return null;
-    const last = (D().sessions || []).filter(s => (s.log || []).some(x => x.id === id && x.kg && x.reps)).at(-1);
+    const last = (D().sessions || []).filter(s => Gym.same(s, id) && (s.log || []).some(x => x.id === id && x.kg && x.reps)).at(-1);
     if (!last) return { kg: null, reps: g.reps, why: "Première fois : choisissez une charge que vous pourriez soulever 2 ou 3 fois de plus." };
     const sets = last.log.filter(x => x.id === id && x.kg && x.reps), kg = Math.max(...sets.map(x => Number(x.kg))), top = sets.filter(x => Number(x.kg) === kg), low = Math.min(...top.map(x => Number(x.reps)));
     if (last.pain >= PAIN) return { kg: Loads.down(e, kg), reps: g.reps, why: "Plus léger, car vous aviez noté une douleur." };
@@ -106,7 +106,7 @@ const Path = (() => {
   // ---------- Séance surprise ----------
   const ZONES = { all: ["Tout le corps", ["push", "legs", "pull", "core", "cardio", "legs"]], up: ["Haut du corps", ["push", "pull", "push", "pull", "core", "push"]], low: ["Jambes et fessiers", ["legs", "legs", "legs", "core", "legs", "legs"]], core: ["Abdos et gainage", ["core", "core", "core", "core", "core", "core"]], cardio: ["Cardio", ["cardio", "legs", "cardio", "core", "cardio", "push"]] };
   const GROUP = { push: ["pec", "epaules", "triceps"], pull: ["dos", "biceps"], legs: ["quadri", "fessiers", "ischio", "mollets", "adducteurs", "abducteurs"], core: ["abdos", "lombaires"] };
-  const HARD = "pistolbox jumplunge jumpsquat burpee archerpush pullup bandpullup chinup negpull hangleg hangknee abwheel dips squatthrust kbsnatch kbclean pike vsit pushdecline pushdiamond pushup pushwide pushpause kbwindmill benchdips skater dbrenegade hollow bulgare plankjack highknees jacks rope toetouch crossclimb climber".split(" ");
+  const HARD = "pistolbox jumplunge jumpsquat burpee archerpush pullup bandpullup chinup negpull hangleg hangknee abwheel dips dipslest squatthrust kbsnatch kbclean pike vsit pushdecline pushdiamond pushup pushwide pushpause kbwindmill benchdips skater dbrenegade hollow bulgare plankjack highknees jacks rope toetouch crossclimb climber".split(" ");
   let want = { minutes: 20, zone: "all" }, deal = null, from = "paths";
   const novice = () => ["Débutant", "Reprise après une pause"].includes([D().identity.level].flat()[0]);
   const fits = (e, type) => !e.complex && e.cat !== "Mobilité" && Exercises.usable(e) && !(novice() && HARD.includes(e.id)) && (type === "cardio" ? e.cat === "Cardio" : e.cat !== "Cardio" && Cycle.base(e).some(m => GROUP[type].includes(m)));

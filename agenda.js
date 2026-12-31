@@ -41,7 +41,7 @@ const Agenda = (() => {
       <p class="muted">${now ? "Touchez une séance pour la lancer, ou choisissez un jour pour la planifier." : `Touchez la séance à prévoir : ${label(when).toLowerCase()}.${planned(when) ? ` Elle remplacera « ${esc(resolve(planned(when).ref).title)} ».` : ""}`}</p>
       ${row({ t: "free" })}
       ${fold("kb", "Complexes kettlebell", "Complet, flemme et cinq parcours", () => Routes.hasKb() ? row({ t: "tour" }) + row({ t: "flemme" }) + Routes.names.map((_, k) => row({ t: "route", k })).join("") : `<p class="muted">Ajoutez d'abord une kettlebell à votre matériel.</p><button data-go="equipment">Ouvrir « Matériel »</button>`)}
-      ${fold("ready", "Séances prêtes", "Push, pull, jambes et par zone", () => `<div class="grid">${[45, 60].map(m => `<button data-ag="minutes" data-v="${m}" aria-pressed="${minutes === m}">${m} min</button>`).join("")}</div>${(Ready.set(minutes), Ready.list()).map(s => row({ t: "ready", n: s.n, m: minutes })).join("")}`)}
+      ${fold("ready", "Séances prêtes", "Poussée, tirage, jambes et par zone", () => `<div class="grid">${[45, 60].map(m => `<button data-ag="minutes" data-v="${m}" aria-pressed="${minutes === m}">${m} min</button>`).join("")}</div>${(Ready.set(minutes), Ready.list()).map(s => row({ t: "ready", n: s.n, m: minutes })).join("")}`)}
       ${fold("mine", "Mes séances", mine.length ? `${mine.length} enregistrée${mine.length > 1 ? "s" : ""}` : "Aucune pour le moment", () => mine.map(s => row({ t: "mine", id: s.id })).join("") + `<button data-db="create">Créer une séance</button>`)}
       ${now ? `<div class="grid"><button data-go="challenge">Défis pompes</button><button data-go="power">Powerlifting</button></div>` : `<p class="muted">L'application n'envoie pas de notification : la séance vous attendra sur l'accueil.</p>`}`;
   }
@@ -81,7 +81,7 @@ const Agenda = (() => {
     const made = doneOn(sel), future = sel >= today(), r = plan && resolve(plan.ref);
     return `<h2 class="cal-day">${long(sel)}</h2>
       ${Cycle.dayCard(sel, plan && (plan.ref.t === "flemme" ? { items: [{ id: "flemme" }] } : r.custom))}
-      ${made.map(s => `<div class="card"><b>${esc(name(s))} · faite</b><span class="muted">${Number(s.minutes)} min</span>${s.format === "amrap" ? `<p class="muted">${Number(s.rounds)} tours + ${Number(s.extra)} rép.</p>` : (s.log || []).length ? Session.summary(s.log) : ""}<button data-ed="open" data-n="${D().sessions.indexOf(s)}">Corriger</button></div>`).join("")}
+      ${made.map(s => `<div class="card"><b>${esc(name(s))} · faite</b><span class="muted">${Number(s.minutes)} min${Gym.tag(s)}</span>${s.format === "amrap" ? `<p class="muted">${Number(s.rounds)} tours + ${Number(s.extra)} rép.</p>` : (s.log || []).length ? Session.summary(s.log) : ""}<button data-ed="open" data-n="${D().sessions.indexOf(s)}">Corriger</button></div>`).join("")}
       ${Challenge.total(sel) ? `<div class="card"><b>Défi pompes</b><p>${Challenge.total(sel)} pompes ce jour-là</p></div>` : ""}
       ${plan ? `<div class="card hi"><b>${esc(r.title)} · prévue</b><span class="muted">${esc(r.sub)}</span>
         ${sel === today() ? `<button class="main" data-ag="go">Démarrer</button>` : ""}

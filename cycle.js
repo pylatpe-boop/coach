@@ -19,7 +19,7 @@ const Cycle = (() => {
   put("ischio fessiers dos", "deadlift bardl");
   put("fessiers adducteurs", "kbsumodl barsumo");
   put("fessiers epaules", "kbsnatch");
-  put("triceps pec", "dips pushdiamond closebench");
+  put("triceps pec", "dips dipslest pushdiamond closebench");
   put("dos biceps", "chinup");
   put("avantbras abdos", "kbfarmer dbfarmer dbsuitcase kbsuitcase");
   // Cardio et corps entier : aucun muscle principal.

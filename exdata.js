@@ -495,12 +495,13 @@
   const make = (id, base, cat, eq, name, muscles, how, o = {}) => { const b = from(base); L.push({ ...b, equip: undefined, needs: undefined, sides: undefined, uni: undefined, one: undefined, prop: b.prop, tip: b.tip, ...{
     id, name, muscles, cat, eq, kb: eq === "kb", band: eq === "band", legs: cat === "Jambes", how: how.split("|"), breath: TEXT[cat][0], posture: TEXT[cat][1], errors: TEXT[cat][2], ...o } }); };
   const SM = { equip: "Machine Smith (barre guidée)", tip: "Réglez les butées de sécurité avant de charger." }, LM = { equip: "Landmine" };
-  make("smithsquat", "backsquat", "Jambes", "machine", "Squat à la barre guidée (Smith)", "Cuisses, fessiers", "Barre sur le haut du dos, pieds un peu en avant.|Descendez en contrôlant.|Remontez en poussant dans tout le pied.", SM);
-  make("smithbulg", "bulgare", "Jambes", "machine", "Fente bulgare à la barre guidée (Smith)", "Cuisses, fessiers", "Pied arrière sur un banc, barre sur le haut du dos.|Descendez à la verticale.|Poussez sur la jambe avant, puis changez.", { ...SM, sides: true });
-  make("smithbench", "benchpress", "Poussée", "machine", "Développé couché à la barre guidée (Smith)", "Pectoraux, triceps", "Banc placé pour que la barre tombe au milieu de la poitrine.|Descendez jusqu'à effleurer la poitrine.|Repoussez.", SM);
-  make("smithohp", "barseatpress", "Poussée", "machine", "Développé épaules à la barre guidée (Smith)", "Épaules, triceps", "Assis, dossier presque vertical.|Poussez au-dessus de la tête.|Redescendez jusqu'au menton.", SM);
-  make("smithcalf", "barcalf", "Jambes", "machine", "Mollets à la barre guidée (Smith)", "Mollets", "Barre sur le haut du dos.|Montez sur les pointes.|Redescendez lentement.", SM);
-  make("smithhip", "barthrust", "Jambes", "machine", "Hip thrust à la barre guidée (Smith)", "Fessiers, arrière des cuisses", "Haut du dos sur un banc, barre protégée sur les hanches.|Montez le bassin.|Redescendez en contrôlant.", SM);
+  make("smithsquat", "backsquat", "Jambes", "machine", "Squat à la Smith", "Cuisses, fessiers", "Barre sur le haut du dos, pieds un peu en avant.|Descendez en contrôlant.|Remontez en poussant dans tout le pied.", SM);
+  make("smithbulg", "bulgare", "Jambes", "machine", "Fente bulgare à la Smith", "Cuisses, fessiers", "Pied arrière sur un banc, barre sur le haut du dos.|Descendez à la verticale.|Poussez sur la jambe avant, puis changez.", { ...SM, sides: true });
+  make("smithbench", "benchpress", "Poussée", "machine", "Développé couché à la Smith", "Pectoraux, triceps", "Banc placé pour que la barre tombe au milieu de la poitrine.|Descendez jusqu'à effleurer la poitrine.|Repoussez.", SM);
+  make("smithincl", "barincline", "Poussée", "machine", "Développé incliné à la Smith", "Haut des pectoraux, épaules, triceps", "Banc incliné vers 30°, placé pour que la barre tombe sur le haut de la poitrine.|Descendez en contrôlant.|Repoussez sans verrouiller les coudes.", SM);
+  make("smithohp", "barseatpress", "Poussée", "machine", "Développé épaules à la Smith", "Épaules, triceps", "Assis, dossier presque vertical.|Poussez au-dessus de la tête.|Redescendez jusqu'au menton.", SM);
+  make("smithcalf", "barcalf", "Jambes", "machine", "Mollets à la Smith", "Mollets", "Barre sur le haut du dos.|Montez sur les pointes.|Redescendez lentement.", SM);
+  make("smithhip", "barthrust", "Jambes", "machine", "Hip thrust à la Smith", "Fessiers, arrière des cuisses", "Haut du dos sur un banc, barre protégée sur les hanches.|Montez le bassin.|Redescendez en contrôlant.", SM);
   make("hacksquat", "legpress", "Jambes", "machine", "Hack squat", "Cuisses, fessiers", "Dos et épaules contre les coussins, pieds sur le plateau.|Débloquez la sécurité et descendez lentement.|Poussez sans verrouiller les genoux.", { equip: "Hack squat" });
   make("shouldermach", "barseatpress", "Poussée", "machine", "Développé épaules à la machine", "Épaules, triceps", "Réglez le siège : poignées à hauteur d'épaules.|Poussez vers le haut.|Redescendez sans relâcher.", { equip: "Machine à épaules" });
   make("inclmach", "chestmachine", "Poussée", "machine", "Développé incliné à la machine", "Haut des pectoraux, épaules, triceps", "Dos calé, poignées en haut de la poitrine.|Poussez vers l'avant et le haut.|Revenez lentement.", { equip: "Machine à pectoraux" });
@@ -559,9 +560,11 @@
   make("walklunge", "revlunge", "Jambes", "body", "Fentes marchées", "Cuisses, fessiers, équilibre", "Faites un grand pas devant et descendez.|Poussez sur le pied avant pour avancer.|Enchaînez avec l'autre jambe.");
   make("dbwalklunge", "revlunge", "Jambes", "db", "Fentes marchées haltères", "Cuisses, fessiers, équilibre", "Un haltère dans chaque main.|Faites un grand pas devant et descendez.|Avancez et changez de jambe.");
 
+  make("dipslest", "dips", "Poussée", "dips", "Dips lestés", "Triceps, pectoraux, épaules", "Lest accroché à une ceinture, disque entre les cuisses.|Descendez en pliant les coudes, sans laisser le disque balancer.|Arrêtez-vous bras à l'horizontale, puis repoussez.", { needs: "Barres à dips", lest: true, tip: "Ajoutez du lest quand vous réussissez 3 séries de 10 dips au poids du corps, sans douleur à l'épaule." });
+
   // Familles : un même mouvement, une seule fiche. Chaque version (id) garde ses charges et son historique.
   // nom | id Matériel[/Exécution], ...
-  const PDC = "Poids du corps", KB = "Kettlebell", DB = "Haltères", BAR = "Barre", EL = "Élastique", PO = "Poulie", MA = "Machine", SB = "Swiss ball", SG = "Barre guidée", LA = "Landmine";
+  const PDC = "Poids du corps", KB = "Kettlebell", DB = "Haltères", BAR = "Barre", EL = "Élastique", PO = "Poulie", MA = "Machine", SB = "Swiss ball", SG = "Smith", LA = "Landmine";
   Exercises.families = [
     ["Squat", ["squat", PDC], ["goblet", KB], ["dbsquat", DB], ["backsquat", BAR], ["bandsquat", EL], ["smithsquat", SG], ["lmsquat", LA]],
     ["Front squat", ["frontsquat", BAR], ["kbfrontsquat", KB], ["dbfrontsquat", DB]],
@@ -589,12 +592,13 @@
     ["Mollets assis", ["dbseatcalf", DB], ["seatcalfm", MA]],
     ["Extension de hanche", ["backkick", PDC], ["cablekick", PO]],
     ["Pompes", ["pushup", PDC], ["bandpushup", EL], ["sbpushup", SB]],
+    ["Dips", ["dips", PDC], ["dipslest", "Lesté"]],
     ["Développé épaules", ["press", KB, "Un bras"], ["kbpress2", KB, "Deux mains"], ["dbpress", DB, "Deux bras"], ["dbonepress", DB, "Un bras"], ["ohp", BAR], ["bandoverhead", EL]],
     ["Développé épaules assis", ["dbseatpress", DB], ["barseatpress", BAR], ["shouldermach", MA], ["smithohp", SG]],
     ["Push press", ["kbpushpress", KB], ["pushpressbar", BAR]],
     ["Thruster", ["thruster", KB], ["dbthruster", DB]],
-    ["Développé couché", ["dbbench", DB], ["benchpress", BAR], ["chestmachine", MA], ["smithbench", SG], ["cablechest", PO]],
-    ["Développé incliné", ["dbincline", DB], ["barincline", BAR], ["inclmach", MA]],
+    ["Développé couché", ["dbbench", DB], ["benchpress", BAR], ["smithbench", SG], ["chestmachine", MA], ["cablechest", PO]],
+    ["Développé incliné", ["dbincline", DB], ["barincline", BAR], ["smithincl", SG], ["inclmach", MA]],
     ["Développé au sol", ["floorpress", KB], ["dbfloor", DB], ["barfloor", BAR]],
     ["Élévations latérales", ["dblateral", DB, "Debout"], ["dbseatlat", DB, "Assis"], ["bandlateral", EL], ["cablelateral", PO], ["lateralm", MA]],
     ["Élévations frontales", ["dbfront", DB], ["barfront", BAR], ["bandfront", EL], ["cablefrontraise", PO]],

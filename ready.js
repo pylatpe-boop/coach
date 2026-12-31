@@ -3,8 +3,8 @@ const Ready = (() => {
   const ex = id => Exercises.LIST.find(e => e.id === id);
   // [groupe, nom, format, exercices de 45 min, exercices ajoutés pour 60 min]
   const BASE = [
-    ["ppl", "Push (poussée)", "series", ["benchpress", "dbincline", "dbseatpress", "cablefly", "dblateral", "cablepush"], ["chestmachine", "cableoverext"]],
-    ["ppl", "Pull (tirage)", "series", ["latpull", "barrow", "cablerow", "cablefacepull", "barcurl", "hammer"], ["dbonerow", "cablestraight"]],
+    ["ppl", "Poussée (push)", "series", ["benchpress", "dbincline", "dbseatpress", "cablefly", "dblateral", "cablepush"], ["chestmachine", "cableoverext"]],
+    ["ppl", "Tirage (pull)", "series", ["latpull", "barrow", "cablerow", "cablefacepull", "barcurl", "hammer"], ["dbonerow", "cablestraight"]],
     ["ppl", "Jambes", "series", ["backsquat", "barrdl", "legpress", "legcurl", "legext", "barcalf"], ["barthrust", "dbsplit"]],
     ["zone", "Pectoraux", "series", ["benchpress", "dbincline", "chestmachine", "cablefly", "dbfly", "pushup"], ["cableflylow", "pecdeck"]],
     ["zone", "Dos", "series", ["latpull", "barrow", "cablerow", "dbonerow", "cablestraight", "sbextension"], ["cableclose", "dbshrug"]],
@@ -33,7 +33,7 @@ const Ready = (() => {
       <details><summary>Comment ça marche ? (20 secondes)</summary><p>Choisissez la durée, puis « Démarrer ». Pour changer un exercice, ajoutez la séance à Mes séances et touchez « Modifier ».</p><p>La durée est approximative : elle dépend de vos repos et de l'échauffement.</p></details>
       ${note ? `<p class="ok">${esc(note)}</p>` : ""}
       <div class="chips">${[45, 60].map(m => `<button data-rd="minutes" data-v="${m}" aria-pressed="${minutes === m}">${m} min</button>`).join("")}</div>
-      <h2>Push · Pull · Jambes</h2>${all.filter(s => s.group === "ppl").map(card).join("")}
+      <h2>Poussée · Tirage · Jambes</h2>${all.filter(s => s.group === "ppl").map(card).join("")}
       <h2>Par zone</h2>${all.filter(s => s.group === "zone").map(card).join("")}`;
   }
   function click(d) {

@@ -292,7 +292,7 @@ const Exercises = (() => {
   // Recherche : nom, muscles et matériel, sans accents, tous les mots devant être présents.
   const plain = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const WORDS = { db: "dumbbell halteres", kb: "kettlebell kb", body: "pdc poids du corps", bar: "barbell barre", machine: "machine poulie", band: "elastique bande" };
-  const hay = e => plain(`${e.family ? e.family.name : ""} ${e.name} ${e.muscles} ${EQUIP[kind(e)]} ${WORDS[gearOf(e)] || ""}`);
+  const hay = e => plain(`${e.family ? e.family.name : ""} ${e.name} ${e.muscles} ${EQUIP[kind(e)]} ${WORDS[gearOf(e)] || ""} ${e.equip || ""}`);
   const hits = (text, query) => { const words = plain(query).split(/\s+/).filter(Boolean); return text.split("|").some(t => words.every(w => t.includes(w))); };
   // Regroupement par famille. Version ouverte : la dernière pratiquée, sinon la première possible avec le matériel.
   const famKey = e => e.family ? e.family.key : e.id;
